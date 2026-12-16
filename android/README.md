@@ -9,13 +9,15 @@ the galleries. No web server and no internet site are needed at runtime.
 The repo root contains a debug-signed build:
 
 ```
-../dist/FishTankSim-0.1.0-debug.apk
+../dist/FishTankSim-0.2.0-debug.apk
 ```
 
-Install it with:
+Version 0.2.0 adds the multi-tank library (eight presets), per-tank equipment and
+lighting model/dimmer, autosave via WebView DOM storage, and paused background
+tanks. Install it with:
 
 ```bash
-adb install -r ../dist/FishTankSim-0.1.0-debug.apk
+adb install -r ../dist/FishTankSim-0.2.0-debug.apk
 ```
 
 or copy it to the phone and open it (allow installing unknown apps). It is
@@ -75,6 +77,16 @@ WebView 158.0.8127.92):
   CO₂ to build up".
 - Tapping **+** twice zoomed the camera in and tapping **−** twice zoomed back
   out; pinch-zoom uses the same pointer-handling code.
+- v0.2: the compact HUD shows the tank selector, My Tanks button, light model and
+  dimmer inside Tank setup; the **My Tanks** overlay and **New Tank** form fit the
+  phone-landscape layout. The tank library uses WebView local storage, so created
+  tanks persist between launches (the desktop browser test covers create / switch /
+  rename / duplicate / delete / paused background tank / reload round-trip).
+- On the phone version 0.2.0 was installed on top of 0.1.0 and launched for the
+  final smoke test (`versionName='0.2.0'`, `versionCode=2`). A second tank was
+  then created through the New Tank form on the phone, the app was force-stopped
+  and relaunched, and My Tanks still showed both tanks — confirming WebView DOM
+  storage persistence on-device.
 
 To repeat the test on any authorized phone (USB debugging on, RSA prompt
 accepted):

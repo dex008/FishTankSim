@@ -218,6 +218,10 @@ export function createSubstrate(scene, TANK) {
   function heightAt(x, z) { return baseY + contour(x, z); }
 
   const initTex = makeTextures('natural');
+  // Keep grain size roughly constant in world units across tank sizes.
+  const repX = Math.max(1.4, W / 2.12), repY = Math.max(1.1, D / 1.84);
+  initTex.map.repeat.set(repX, repY);
+  initTex.normalMap.repeat.set(repX, repY);
   const baseMat = {
     map: initTex.map,
     normalMap: initTex.normalMap,
@@ -282,8 +286,8 @@ export function createSubstrate(scene, TANK) {
     }
     t.map.needsUpdate = true;
     t.normalMap.needsUpdate = true;
-    t.map.repeat.set(2.1, 1.5);
-    t.normalMap.repeat.set(2.1, 1.5);
+    t.map.repeat.set(repX, repY);
+    t.normalMap.repeat.set(repX, repY);
     current = kind;
     return current;
   }

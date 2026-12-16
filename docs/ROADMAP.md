@@ -1,0 +1,139 @@
+# FishTankSim roadmap
+
+Last updated: 2026-12-16. This is the working plan agreed for turning the single-tank
+prototype into a multi-tank aquarium simulator. Scope for this iteration is **v0.2:
+tank library + presets + lighting** (Phases 0–2). Later phases are deliberately not
+built yet.
+
+## Agreed decisions
+
+1. **Tank sizes:** start with the eight fixed presets below; a free-form custom tank
+   size creator comes later.
+2. **Background tanks:** pause all tanks except the one currently being viewed. Later,
+   simulate background tanks (including offline time catch-up) when returning to them.
+3. **Editing:** setup-mode editing (catalog selection + generated layouts) first;
+   free 3D placement/drag/rotate comes later.
+4. **Scope:** Phases 0–2 for this release; editor, catalog expansion and deep
+   simulation follow in later releases.
+5. **Economy:** free sandbox for now. Later, breeding and selling fish can become the
+   money source for buying tanks and equipment.
+
+## Tank presets (scene units = decimetres; W×D×H in cm)
+
+| Preset | Category | W×D×H (cm) | Gross L | Water L | Default light |
+|---|---|---|---:|---:|---|
+| Nano cube | Nano | 25×25×30 | 18.8 | 17 | Nano clip LED |
+| Mini | Mini | 35×25×30 | 26.3 | 24 | Nano clip LED |
+| Shallow stream | Shallow stream | 60×30×20 | 36.0 | 32 | Slim LED bar |
+| Normal 30 L | Normal | 40×25×30 | 30.0 | 27 | Slim LED bar |
+| Normal 40 L | Normal | 45×30×30 | 40.5 | 36 | Full-spectrum planted LED |
+| Normal 45 L | Normal | 50×30×30 | 45.0 | 41 | Full-spectrum planted LED |
+| Normal 60 L | Normal | 60×30×35 | 63.0 | 57 | Pendant LED |
+| Normal 90 L | Normal | 60×40×38 | 91.2 | 82 | Twin-tube LED bar |
+
+Each preset also seeds a starter fish roster, substrate, filter, CO₂ system, light
+model and dimmer level. Default fish are currently neon tetra, platy and (from 40 L
+up) angelfish; counts scale with tank size. Compatibility rules and broader stocking
+come with the catalog phase.
+
+## Phase 0 — Foundation (done in v0.2)
+
+- Per-tank runtime: each tank owns its scene content, fish, plants, substrate,
+  equipment, lighting, water chemistry and layout.
+- Tank records and storage under a versioned schema (`src/tanks.js`), local-only
+  persistence via `localStorage` (works in browser and Android WebView).
+- The single 40 L demo becomes the default record in a library.
+- Runtime cache: each visited tank is built once per session; switching shows/hides
+  the cached scene and simulation runs only for the active tank.
+- Corrected frame-timing bug so fish now travel at their intended speed while the
+  slower body/tail stroke stays matched to it.
+- Care/lighting advice, touch zoom and equipment controls retained.
+
+## Phase 1 — Tank library + presets (done in v0.2)
+
+- `My Tanks` overlay: cards show tank name (editable), preset, dimensions, water
+  volume, fish count, light model and active state.
+- Create tank wizard: name, preset, light, substrate, filter, CO₂; preset defaults
+  pre-fill the form. Tank-specific dimensions drive the glass, substrate, hardscape,
+  equipment, fish spawning and camera framing.
+- View/switch via the HUD tank selector or a card's View button. Switching persists
+  the current tank and closes care popovers.
+- Duplicate and two-step delete; the last remaining tank cannot be deleted.
+- Tank list and active tank survive reloads; a fresh start seeds one 40 L tank.
+- All eight presets available; auto-layout scales the curated aquascape to the
+  tank's proportions. Aquascape/plant/fish placement responds to tank size.
+- Paused background tanks verified: water chemistry and plant health of inactive
+  tanks do not change until viewed again.
+
+## Phase 2 — Lighting (done in v0.2)
+
+Five fixture models, each with a physical 3D fixture sized for the tank and a
+lighting contribution:
+
+| Model | Power | Coverage | Relative strength | Intended tanks |
+|---|---:|---:|---:|---|
+| Nano clip LED | 8 W | 30 cm | 0.85 | Nano / Mini |
+| Slim LED bar | 18 W | 45 cm | 0.97 | 30–45 cm |
+| Full-spectrum planted LED | 30 W | 55 cm | 1.12 | 40–60 cm |
+| Pendant LED | 45 W | 65 cm | 1.25 | 60–90 L |
+| Twin-tube LED bar | 55 W | 70 cm | 1.38 | 90 L |
+
+- Effective light = model strength × coverage relative to tank width × depth factor
+  (shallow tanks receive more light) × dimmer (0–100%). This now feeds the plant
+  simulation and care popover (advice can say turn light on, raise dimmer, or upgrade
+  the model).
+- Tank setup panel has a Light selector and Dimmer slider per tank; each tank keeps
+  its own light model, dimmer and on/off state. The global Light button remains.
+- Fixture visuals differ by model: clip arm, low-profile bar, deeper full-spectrum
+  housing, suspended pendant with wires, or twin-tube bar. Off/dim states visibly
+  darken the emitters.
+- Camera framing, shared key/glow lights and caustics adapt to tank size and light
+  output.
+
+## Phase 3 — Setup editor (next)
+
+- Edit-mode overlay for the active tank with tabs: Tank, Substrate, Lighting,
+  Filtration/CO₂/Aeration, Hardscape, Plants, Fish.
+- Generated layouts from style templates (e.g. forest, island, river, Dutch) with
+  density and regenerate controls; per-item swap/add/remove from the catalog.
+- Later Editor B: free 3D placement with drag/rotate/scale handles, snapping,
+  collision/clearance checks, undo/redo and touch-friendly controls.
+- Custom tank size creator (preset but editable dimensions) fits naturally here.
+
+## Phase 4 — Species + equipment catalog
+
+- Expand fish, shrimp/snails, plants, stones, wood, substrate, filters, CO₂ systems,
+  lights and other equipment.
+- Species care sheet: minimum tank volume/length, school size, swim layer,
+  temperature/pH, bioload, diet, compatibility, plant care needs.
+- Tank setup warnings (e.g. "Angelfish: 90 L minimum", "Neon tetra prefer 6+").
+- Reuse procedural builders; object data drives simulation parameters.
+
+## Phase 5 — Deep simulation
+
+- Volume- and stocking-driven waste, filtration load, dissolved oxygen and CO₂.
+- Spatial light, shading, flow, plant competition and growth/melting.
+- Water changes, maintenance, equipment ageing, temperature/heater options.
+- Background tanks continue simulating, with offline catch-up on return.
+- Breeding, selling and an economy for buying new tanks/equipment (replacing the
+  current free sandbox) once the simulation can support it.
+
+## Phase 6 — Android/polish
+
+- Performance and memory budgets for phones; touch editor handles; release signing.
+- Keep the APK self-contained and offline (Three.js is vendored; no CDN needed).
+
+## Current engineering notes
+
+- Units: 1 scene unit = 1 dm (0.1 m); gross litres = w × h × d in scene units.
+- Tank-local coordinates are centred on the glass, so floor = −h/2, top = +h/2.
+- `src/main.js` holds the shared renderer/camera/lights plus runtime manager, library
+  UI, plant care, fish behavior and loop.
+- `src/tanks.js`: presets, record normalization, library load/save.
+- `src/lighting.js`: light catalog, effective-light formula, 3D fixtures.
+- `src/substrate.js`, `src/aquascape.js`, `src/equipment.js`, `src/fishfactory.js`
+  are the procedural asset builders reused by each runtime.
+- Layout reuse: the curated aquascape/equipment is built in a 45×30×30 cm design
+  space and scaled to each tank's dimensions, with hardscape/plants snapped to the
+  local substrate height. A dedicated per-style layout generator is planned for the
+  editor phase.

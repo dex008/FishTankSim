@@ -1,10 +1,19 @@
 # FishTankSim
 
-An interactive freshwater aquarium prototype: a real-time 3D planted tank with
+An interactive freshwater aquarium simulator: a real-time 3D planted tank with
 swimming fish, a small water-chemistry simulation, and a fullscreen idle mode
 that works like a screensaver. Built with Three.js, no build step required.
 
-![Tank setup: black sand, canister filter and DIY CO₂](screenshots/tank-aquascape.png)
+**v0.2 adds a tank library:** keep several tanks, choose from eight fixed sizes
+(nano cube through 90 L), switch the active tank from the HUD or My Tanks, and
+give every tank its own substrate, filter, CO₂ system, light model with dimmer,
+fish roster, aquascape and water chemistry. Background tanks pause; everything
+is autosaved locally. See [`docs/ROADMAP.md`](docs/ROADMAP.md) for the agreed
+plan toward editors, a larger species catalog and deeper simulation.
+
+![Shallow stream tank running in TankSim v0.2](screenshots/tank-stream.png)
+
+![Tank library with multiple saved tanks](screenshots/tank-library.png)
 
 ![Scenery gallery](screenshots/scenery-gallery.png)
 
@@ -28,19 +37,21 @@ Controls:
 - **F** fullscreen
 - **S** screensaver mode (UI hides; camera drifts slowly)
 - Idle for 60 seconds to enter screensaver mode automatically
+- **Tank selector** (top-left) switches the active tank; **My Tanks** opens the
+  library (create, view, rename, duplicate, delete)
 - Dashboard buttons: **Feed**, **Light**, **Filter**, **Aerator**, **CO₂**, **Liquid fert**
-- **Plants** row is clickable: it opens a care popover that names the limiting factor for each unhappy species and what to do (turn CO₂/light on, root tabs, liquid fertilizer)
-- **Tank setup** panel (bottom-left): live selectors for **Substrate**, **Filter** and **CO₂ system**
-- Deep links, e.g. `?substrate=black&filter=canister&co2=diy` (choices: `substrate=natural|white|black|soil|gravel`; `filter=hob|hobCanister|canister|filterBox|fishToilet`; `co2=none|diy|pressurized`)
+- **Plants** row is clickable: it opens a care popover that names the limiting factor for each unhappy species and what to do (turn CO₂/light on or raise the dimmer, root tabs, liquid fertilizer)
+- **Tank setup** panel (bottom-left): per-tank live selectors for **Substrate**, **Filter**, **CO₂ system**, **Light** model and a **Dimmer** slider (0–100%)
+- Deep links, e.g. `?substrate=black&filter=canister&co2=diy&light=pendant&dim=70` (choices: `substrate=natural|white|black|soil|gravel`; `filter=hob|hobCanister|canister|filterBox|fishToilet`; `co2=none|diy|pressurized`; `light=nanoClip|slimLed|fullSpectrum|pendant|twinBar`; `dim=0..100`)
 - `?dist=3.4&pitch=0.10&yaw=0.55&still=1` gives a fixed close-up camera
 
 ## Android app
 
-A ready-to-install debug APK is in [`dist/FishTankSim-0.1.0-debug.apk`](dist/FishTankSim-0.1.0-debug.apk)
+A ready-to-install debug APK is in [`dist/FishTankSim-0.2.0-debug.apk`](dist/FishTankSim-0.2.0-debug.apk)
 (about 4.3 MB):
 
 ```bash
-adb install dist/FishTankSim-0.1.0-debug.apk
+adb install -r dist/FishTankSim-0.2.0-debug.apk
 # or copy the APK to the phone and open it (allow installing unknown apps)
 ```
 
@@ -58,19 +69,29 @@ adb install dist/FishTankSim-0.1.0-debug.apk
 - The bundled APK is debug-signed for sideloading/testing; make a signed
   release build before publishing to a store.
 - Touch layout: below 840 px wide or 500 px tall the HUD switches to a compact
-  phone-landscape layout; tap **Plants** for care advice, drag the tank to
-  orbit, pinch or use the round **− / +** buttons to zoom.
+  phone-landscape layout; the tank selector and **My Tanks** sit under the title,
+  tap **Plants** for care advice, drag the tank to orbit, pinch or use the round
+  **− / +** buttons to zoom. The library and New Tank form are touch-friendly and
+  do not auto-open the keyboard.
 - **Tested on a TECNO LJ8k** (Android 16 / API 36, WebView 158.0.8127.92):
-  installed, cold-launched, running at ~58–60 FPS after loading; touch
-  tests verified opening the Plant care popover, tapping **Turn CO₂ ON** inside
-  it (CO₂ started rising and the advice updated), and zooming in/out with the
-  **− / +** controls. The APK now loads `?models=0` so the optional missing
-  `.glb` fish files don't create 404 log noise.
+  installed, cold-launched, running at ~58–60 FPS after loading; touch tests
+  verified the Plant care popover and its **Turn CO₂ ON** action, **− / +** zoom,
+  the compact tank/lighting setup, and the **My Tanks** overlay. I created a
+  second tank on the phone, force-stopped and relaunched the app, and the library
+  still listed both tanks with the new one active. The v0.2 APK loads `?models=0`
+  so the optional missing `.glb` fish files create no 404 log noise. Tank library
+  data is stored with WebView DOM storage.
 - One-command device test (after connecting an authorized ADB phone):
   `node tools/test-android-device.mjs` — installs the APK, launches it, waits
   10 s, saves `screenshots/android-device.png` and prints relevant logcat lines.
+- Background tanks are paused while you view another tank; the roadmap covers
+  later background simulation with offline catch-up.
 
 ![FishTankSim running on a TECNO LJ8k in landscape](screenshots/android-device.png)
+
+![My Tanks overlay on the TECNO](screenshots/android-library.png)
+
+![New Tank form on the TECNO — fits without forcing the keyboard](screenshots/android-newtank.png)
 
 ![Plant care advice on the TECNO after tapping Plants](screenshots/android-care.png)
 
@@ -85,6 +106,81 @@ More pages:
 - [Photo → skin workbench](http://127.0.0.1:8080/tools/fish-skin.html) — extra
   tool for making a fish skin from a photo
 
+## Tanks, sizes and lighting (v0.2)
+
+### Tank presets (8)
+
+| Preset | Category | W×D×H (cm) | Gross L | Water L | Default light |
+|---|---|---|---:|---:|---|
+| Nano cube | Nano | 25×25×30 | 18.8 | 17 | Nano clip LED |
+| Mini | Mini | 35×25×30 | 26.3 | 24 | Nano clip LED |
+| Shallow stream | Shallow stream | 60×30×20 | 36.0 | 32 | Slim LED bar |
+| Normal 30 L | Normal | 40×25×30 | 30.0 | 27 | Slim LED bar |
+| Normal 40 L | Normal | 45×30×30 | 40.5 | 36 | Full-spectrum planted LED |
+| Normal 45 L | Normal | 50×30×30 | 45.0 | 41 | Full-spectrum planted LED |
+| Normal 60 L | Normal | 60×30×35 | 63.0 | 57 | Pendant LED |
+| Normal 90 L | Normal | 60×40×38 | 91.2 | 82 | Twin-tube LED bar |
+
+Units are decimetres (1 scene unit = 10 cm), so gross volume in litres is
+`w × h × d`. Nominal labels (e.g. "60 L") are preserved while the UI shows actual
+dimensions and water volume. Every preset also seeds a compatible starter fish
+roster, substrate, filter, CO₂ system, light and dimmer. **Free sandbox:** no
+prices, currency or unlock requirements yet.
+
+### Tank library
+
+- **My Tanks** (top-left) opens an overlay with a card per tank. Each card has a
+  tank-shape thumbnail, editable name, preset/dimensions/water volume, fish count,
+  light model/dimmer and **View / Duplicate / Delete** actions (delete needs a
+  second confirming tap; the last tank cannot be deleted).
+- The HUD **tank selector** switches the active tank instantly. Switching hides
+  the previous scene and shows the cached runtime for the new tank.
+- **+ New tank** opens a wizard: name, preset, light, substrate, filter and CO₂.
+  Changing the preset pre-fills that preset's defaults. The first time a tank is
+  viewed, its scene is built; later switches reuse the cached scene.
+- Each tank owns its own water chemistry, plant health, fish roster, growth/decay
+  timers, layout, substrate, equipment and lighting. **Only the viewed tank is
+  simulated** — background tanks are paused and resume exactly where they stopped.
+- Autosave: state is written to `localStorage` (browser and Android WebView DOM
+  storage) on edits, every ~4 s during simulation, on switching, and when the app
+  goes to the background. Reloading restores all tanks and the active one. First
+  launch seeds one normal 40 L tank.
+- Tank scenes are scaled from the curated 45×30×30 cm design to each preset's
+  dimensions; hardscape, plants, equipment, fish spawn bounds, caustics and camera
+  fit all follow the actual tank size. Per-style layout templates and a custom-size
+  wizard are planned in the editor phase.
+- A subtle bug in frame timing was fixed in v0.2: fish now travel at their intended
+  slow burst-and-coast pace, with the slower body/tail stroke and fin flutter matched
+  to that pace.
+
+### Lighting catalog (5 models)
+
+| Model | Power | Coverage | Relative strength | Intended tanks |
+|---|---:|---:|---:|---|
+| Nano clip LED | 8 W | 30 cm | 0.85 | Nano / Mini |
+| Slim LED bar | 18 W | 45 cm | 0.97 | 30–45 cm |
+| Full-spectrum planted LED | 30 W | 55 cm | 1.12 | 40–60 cm |
+| Pendant LED | 45 W | 65 cm | 1.25 | 60–90 L |
+| Twin-tube LED bar | 55 W | 70 cm | 1.38 | 90 L |
+
+Select a light model and dimmer (0–100%) per tank in **Tank setup**. Each model
+has its own 3D fixture (clip arm, slim bar, deep-spectrum housing, suspended
+pendant with wires, or twin-tube bar) and emitter strips that visibly dim/turn off.
+
+Effective plant light = model strength × coverage relative to tank width × depth
+factor (shallow tanks receive more light per watt) × dimmer. That value drives the
+plant simulation and the care popover, so a nano clip LED on a 90 L tank is
+genuinely too weak: the care card suggests raising the dimmer, turning the light
+on, or upgrading the model. The main **Light: ON/OFF** button still works; the
+dimmer and model are edited per tank.
+
+![Nano cube with its clip light](screenshots/tank-nano.png)
+
+![Normal 90 L with the twin-tube LED bar](screenshots/tank-90.png)
+
+See [`docs/ROADMAP.md`](docs/ROADMAP.md) for Phases 0–2 details, decisions and the
+next phases (editor, catalog expansion and deep simulation).
+
 ## What is in the tank
 
 ### Fish
@@ -92,11 +188,15 @@ More pages:
 - **Sunset platy** — yellow/orange livebearer
 - **Gold angelfish** — tall centerpiece with large sail fins
 
+The starter roster comes from the tank preset and scales with tank size: for
+example Nano cube = 4 tetras + 1 platy, Normal 40 L = 8 tetras + 3 platies +
+2 angelfish, Normal 90 L = 12 tetras + 4 platies + 2 angelfish. Angelfish are not
+stocked in the Nano, Mini or Shallow stream presets. A full species catalog with
+minimum tank size and compatibility rules is planned for Phase 4.
+
 Bodies are procedural lofted meshes whose profiles were fitted to reference
 photos. Body skins are projected from Wikimedia Commons photos (see credits
-below); fins are coloured, ray-striped translucent procedural meshes. Fish swim
-using slow burst-and-coast steering; the whole body and fins flex with a
-spine-bend vertex shader.
+below); fins are coloured, ray-striped translucent procedural meshes.
 
 ### Stones (5)
 Seiryu stone, Dragon stone (Ohko), Lava rock, Manten stone, Ryuoh stone.
@@ -172,10 +272,14 @@ buttons. Hovering Plants also shows the per-species health percentages.
 A once-per-second control loop drives the dashboard: temperature, pH, dissolved
 oxygen, CO₂, ammonia, nitrite and nitrate.
 
-- **Feeding** raises ammonia/nitrate; the installed **filter** converts wastes
-  at a rate set by its biological media capacity; the aerator raises oxygen.
-  Low oxygen makes fish rise and gasp.
-- **Light** (on/off) feeds plant growth but also drives nitrate consumption.
+- **Feeding** raises ammonia/nitrate; the dose is scaled by water volume, so a
+  small nano tank gets a sharper spike per feeding than a 90 L tank. The installed
+  **filter** converts wastes at a rate set by its biological media capacity; the
+  aerator raises oxygen. Low oxygen makes fish rise and gasp.
+- **Light** (on/off + model + dimmer) feeds plant growth, sets the visual
+  illumination/caustics and drives nitrate consumption. Effective light uses the
+  model's strength, coverage relative to tank width, a depth factor and dimmer;
+  it is recalculated for the current tank and shown in the care advice when low.
 - **CO₂** slowly builds toward the installed system's target (~28 ppm
   pressurised, ~15 ppm DIY), lowers pH, raises plant CO₂ availability and can
   lower oxygen when the aerator is off. Tiny CO₂ bubbles rise from the diffuser
@@ -190,25 +294,33 @@ oxygen, CO₂, ammonia, nitrite and nitrate.
   popover explains exactly what to dose or switch.
 - The fish state indicator, stripe fading and darting are driven from the water
   values. Fish use slow burst-and-coast travel with the body/tail flex animation
-  slowed to match that pace (not racing in place).
+  matched to that pace.
+- **Tank library/simulation scope:** one active tank is simulated at a time;
+  inactive tanks are paused. Water chemistry, plant health, fertiliser/root-tab
+  reserves and feeding timers are stored per tank and persisted locally.
 
-This is an early prototype: the equipment shop, currencies, breeding, multiple
-tanks and the full species-specific biology are designed but not built yet.
+Not built yet: the full editor/free placement, expanded species and equipment
+catalog, compatibility warnings, background-tank catch-up simulation, breeding,
+selling/economy and custom tank sizes. Those are staged in
+[`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## Project layout
 
 ```
 index.html              tank page + HUD
-src/main.js             Three.js scene, camera, fish steering, water sim
+src/main.js             shared renderer/camera, runtime manager, library UI, sim, fish
+src/tanks.js            tank presets, record schema/normalisation, localStorage library
+src/lighting.js         light catalog, effective-light formula, 3D fixtures
 src/fishfactory.js      procedural fish anatomy, photo skins, fin shaders
 src/aquascape.js        stone, wood and plant builders + layout
-src/substrate.js        sand/soil/gravel substrate beds
+src/substrate.js        sand/soil/gravel contoured substrate beds
 src/equipment.js        filters, CO2 systems and diffuser bubbles
-src/style.css           HUD styling
+src/style.css           HUD, library overlay and compact phone styling
+docs/ROADMAP.md         agreed multi-tank / editor / catalog / sim plan
 vendor/                 local Three.js 0.160 module + needed addons (offline)
 assets/skins/           photo-derived fish skins (PNG)
 android/                Android WebView wrapper project (see android/README.md)
-dist/                   built APK (FishTankSim-0.1.0-debug.apk)
+dist/                   built APK (FishTankSim-0.2.0-debug.apk)
 tools/make_skins.py     builds the skins from the reference photos
 tools/fetch-refs.mjs    downloads the reference photos
 tools/vendor-three.mjs  re-downloads the vendored Three.js files

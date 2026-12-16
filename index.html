@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>TankSim v0.1 — 40L Living Picture + Sim</title>
+  <title>TankSim — Aquarium Simulator</title>
+  <link rel="icon" href="data:," />
   <link rel="stylesheet" href="./src/style.css" />
   <script type="importmap">
   {
@@ -18,7 +19,11 @@
   <canvas id="scene"></canvas>
   <div id="hud">
     <div class="title">
-      <h1>TankSim <span>v0.1 test tank — 40L</span></h1>
+      <h1>TankSim <span id="tank-title">My 40 L planted tank</span></h1>
+      <div class="title-tools">
+        <select id="sel-tank" class="tank-select" aria-label="Active tank"></select>
+        <button id="b-library" type="button">My Tanks</button>
+      </div>
       <p>Drag to look &bull; Scroll / pinch or &plusmn; to zoom &bull; <b>F</b> fullscreen &bull; <b>S</b> screensaver &bull; idle 60s auto-hides &bull; <a href="./tools/fish-gallery.html" target="_blank">Fish gallery</a> &bull; <a href="./tools/scenery-gallery.html" target="_blank">Scenery gallery</a></p>
     </div>
     <div class="panel">
@@ -48,6 +53,8 @@
     <label class="equip-field"><span>Substrate</span><select id="sel-substrate"></select></label>
     <label class="equip-field"><span>Filter</span><select id="sel-filter"></select></label>
     <label class="equip-field"><span>CO₂ system</span><select id="sel-co2system"></select></label>
+    <label class="equip-field"><span>Light</span><select id="sel-light"></select></label>
+    <label class="equip-field"><span>Dimmer <b id="v-dim">80%</b></span><input id="rng-dim" type="range" min="0" max="100" step="5" value="80" /></label>
     <div class="equip-info" id="equip-info"></div>
   </div>
   <div id="care-panel" class="panel care-panel" hidden>
@@ -60,6 +67,37 @@
       <button id="care-light">Turn Light ON</button>
     </div>
     <div class="care-note">Root feeders: Cryptocoryne, Vallisneria, Monte Carlo. Water-column feeders: the rest. Aqua soil also feeds roots.</div>
+  </div>
+  <div id="library" class="overlay" hidden>
+    <div class="library-card" role="dialog" aria-modal="true" aria-labelledby="library-title">
+      <div class="library-head">
+        <div>
+          <h2 id="library-title">My Tanks</h2>
+          <div class="library-sub">Create several tanks · background tanks are paused · autosaved on this device</div>
+        </div>
+        <div class="library-head-actions">
+          <button id="b-new-tank" type="button">+ New tank</button>
+          <button id="b-lib-close" type="button">Back to tank</button>
+        </div>
+      </div>
+      <div id="new-tank-form" class="new-tank-form" hidden>
+        <div class="new-tank-grid">
+          <label class="equip-field"><span>Name</span><input id="new-name" type="text" maxlength="44" autocomplete="off" /></label>
+          <label class="equip-field"><span>Preset / size</span><select id="new-preset"></select></label>
+          <label class="equip-field"><span>Light</span><select id="new-light"></select></label>
+          <label class="equip-field"><span>Substrate</span><select id="new-substrate"></select></label>
+          <label class="equip-field"><span>Filter</span><select id="new-filter"></select></label>
+          <label class="equip-field"><span>CO₂ system</span><select id="new-co2"></select></label>
+        </div>
+        <div class="new-tank-actions">
+          <button id="new-create" type="button">Create tank</button>
+          <button id="new-cancel" type="button">Cancel</button>
+        </div>
+      </div>
+      <div id="lib-msg" class="lib-msg" role="status"></div>
+      <div id="tank-list" class="tank-list"></div>
+      <div class="library-foot">Each tank keeps its own substrate, filter, CO₂, light, plants, fish and water chemistry. Only the tank you are viewing is simulated.</div>
+    </div>
   </div>
   <div id="zoom" class="zoom-ctl" aria-label="Camera zoom">
     <button id="zoom-out" title="Zoom out" aria-label="Zoom out">&minus;</button>
@@ -85,7 +123,7 @@
     setTimeout(function () {
       var l = document.getElementById('loader');
       if (l && l.style.display !== 'none' && !window.__tanksimStarted) {
-        showErr('Still loading after 20s — likely the Three.js CDN (unpkg/jsdelivr) is blocked. Check internet / firewall / adblock, then Ctrl+F5.');
+        showErr('Still loading after 20s — if this persists, reload with Ctrl+F5 and check the browser console.');
       }
     }, 20000);
   </script>
