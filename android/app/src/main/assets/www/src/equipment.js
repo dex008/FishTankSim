@@ -164,26 +164,31 @@ function buildCanister() {
   return g;
 }
 
-function buildCo2System(kind) {
+function buildCo2System(kind, surfaceY) {
   const g = new THREE.Group();
   const tubeMat = kind === 'diy' ? M.tubeYellow : M.tubeGreen;
   const diffuserMat = kind === 'diy' ? M.light : M.ceramic;
-  // CO2 piping down the back glass to a ceramic diffuser
-  g.add(pipe([[1.96, 1.62, -1.28], [1.96, 0.8, -1.18], [1.96, -0.1, -1.08], [1.92, -0.75, -1.0], [1.88, -1.14, -0.96]], 0.012, tubeMat, 6, 26));
+  const baseY = surfaceY == null ? -1.27 : surfaceY;
+  // CO2 piping down the back glass to a ceramic diffuser sitting on the bed
+  g.add(pipe([[1.96, 1.62, -1.28], [1.96, 0.8, -1.18], [1.96, -0.1, -1.08], [1.92, baseY + 0.28, -1.0], [1.88, baseY + 0.07, -0.96]], 0.012, tubeMat, 6, 26));
   const diffuser = cyl(0.055, 0.060, 0.11, diffuserMat, 16);
-  diffuser.position.set(1.88, -1.27, -0.96); g.add(diffuser);
+  diffuser.position.set(1.88, baseY + 0.095, -0.96); g.add(diffuser);
   const base = cyl(0.075, 0.075, 0.025, M.dark, 14);
-  base.position.set(1.88, -1.345, -0.96); g.add(base);
+  base.position.set(1.88, baseY + 0.0125, -0.96); g.add(base);
   // small check valve / fitting at the top
   const valve = cyl(0.026, 0.026, 0.09, kind === 'diy' ? M.tubeYellow : M.steel, 10);
   valve.position.set(1.96, 1.68, -1.28); g.add(valve);
   return g;
 }
 
-export function createEquipment(scene, TANK) {
+export function createEquipment(scene, TANK, opts = {}) {
   const root = new THREE.Group();
   root.name = 'equipment';
   scene.add(root);
+  const surfaceAt = typeof opts.heightAt === 'function'
+    ? opts.heightAt
+    : () => (-TANK.h / 2 + 0.20);
+  const co2SurfaceY = surfaceAt(1.88, -0.96);
 
   const filterGroups = {
     hob: buildHob(),
@@ -194,8 +199,8 @@ export function createEquipment(scene, TANK) {
   };
   const co2Groups = {
     none: new THREE.Group(),
-    diy: buildCo2System('diy'),
-    pressurized: buildCo2System('pressurized')
+    diy: buildCo2System('diy', co2SurfaceY),
+    pressurized: buildCo2System('pressurized', co2SurfaceY)
   };
   for (const g of [...Object.values(filterGroups), ...Object.values(co2Groups)]) root.add(g);
   for (const k of Object.keys(filterGroups)) filterGroups[k].visible = false;
@@ -206,7 +211,7 @@ export function createEquipment(scene, TANK) {
   const bubbleGeo = new THREE.BufferGeometry();
   const bubblePos = new Float32Array(NB * 3);
   const bubbleSeed = new Float32Array(NB * 3);
-  const diffPos = new THREE.Vector3(1.88, -1.20, -0.96);
+  const diffPos = new THREE.Vector3(1.88, co2SurfaceY + 0.16, -0.96);
   for (let i = 0; i < NB; i++) {
     bubbleSeed[i * 3] = (Math.random() - 0.5) * 0.11;
     bubbleSeed[i * 3 + 1] = Math.random();

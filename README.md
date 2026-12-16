@@ -111,6 +111,16 @@ Natural sand, White sand, Black sand, Aqua soil and River gravel. Textured and
 normal-mapped; the sand has visible grains and the soil/gravel are made of
 rounded granules and pebbles.
 
+The bed now sits **inside the glass** (flush with the bottom, just inside the
+walls) instead of being a slab underneath the tank. Its top is a 120×76
+heightfield with sculpted dunes and islands — two back islands under the
+hardscape, two front dunes and a centre-front mound — plus valley shading so
+the contours read clearly. Rocks, wood, carpet patches and rooted plants are
+placed on the local surface height, and the fish floor rises above the tallest
+crest. The bed keeps its shape when you switch texture.
+
+![Contoured sand bed inside the tank with dunes and shaded hollows](screenshots/substrate-contours.png)
+
 ### Equipment (switchable live in Tank setup)
 Filters:
 

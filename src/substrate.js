@@ -1,5 +1,7 @@
 // TankSim substrate beds: natural / white / black sand, aqua soil and river gravel.
-// Creates the slab under the tank and lets the UI switch its texture at runtime.
+// The bed is built as a contoured heightfield INSIDE the glass (plus side walls
+// down to the tank floor), not as a slab underneath the tank. Switching texture
+// at runtime leaves the shape in place.
 import * as THREE from 'three';
 
 export const SUBSTRATES = {
@@ -157,32 +159,143 @@ function makeTextures(kind) {
   return out;
 }
 
+function buildSkirtGeometry(W, D, T) {
+  const pos = [], uv = [], idx = [];
+  const vSpan = T / D;
+  let base = 0;
+  function quad(p0, p1, p2, p3, u0, u1, v0, v1) {
+    for (const p of [p0, p1, p2, p3]) pos.push(...p);
+    for (const t of [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]) uv.push(...t);
+    idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    base += 4;
+  }
+  const hx = W / 2, hz = D / 2;
+  // front (+z), back (-z), right (+x), left (-x)
+  quad([-hx, -T, hz], [hx, -T, hz], [hx, 0, hz], [-hx, 0, hz], 0, 1, 0, vSpan);
+  quad([hx, -T, -hz], [-hx, -T, -hz], [-hx, 0, -hz], [hx, 0, -hz], 0, 1, 0, vSpan);
+  quad([hx, -T, hz], [hx, -T, -hz], [hx, 0, -hz], [hx, 0, hz], 0, 1, 0, vSpan);
+  quad([-hx, -T, -hz], [-hx, -T, hz], [-hx, 0, hz], [-hx, 0, -hz], 0, 1, 0, vSpan);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
 export function createSubstrate(scene, TANK) {
-  const W = TANK.w + 0.4, H = 0.35, D = TANK.d + 0.4;
-  const material = new THREE.MeshStandardMaterial({
-    map: makeTextures('natural').map,
-    normalMap: makeTextures('natural').normalMap,
+  // Fit just inside the glass: glass is TANK.w x TANK.d, centred at x=0,z=0.
+  const W = TANK.w - 0.04, D = TANK.d - 0.04;
+  const THICKNESS = 0.20;
+  const floorY = -TANK.h / 2;
+  const baseY = floorY + THICKNESS; // flat perimeter sits here
+  const EDGE = 0.10;                // narrow taper where the bed meets the glass
+
+  const gauss = (x, z, cx, cz, sx, sz) => {
+    const dx = (x - cx) / sx, dz = (z - cz) / sz;
+    return Math.exp(-0.5 * (dx * dx + dz * dz));
+  };
+  // Height above baseY: rolling sand plus asymmetric dunes/islands. The two
+  // larger back mounds sit under the main hardscape; two lower front dunes
+  // and a centre saddle keep the foreground visibly sculpted, not flat.
+  function contour(x, z) {
+    let h = 0.035
+      + 0.025 * Math.sin(x * 1.8 + 0.6) * Math.cos(z * 1.5 - 0.3)
+      + 0.012 * Math.sin(x * 4.2 - z * 3.1 + 1.1);
+    h += 0.32 * gauss(x, z, -0.85, -0.15, 0.78, 0.60);  // back-left island
+    h += 0.28 * gauss(x, z, 0.95, -0.25, 0.72, 0.62);   // right island
+    h += 0.22 * gauss(x, z, -1.15, 0.80, 0.52, 0.38);   // front-left dune
+    h += 0.19 * gauss(x, z, 1.08, 0.88, 0.48, 0.34);    // front-right dune
+    h += 0.09 * gauss(x, z, 0.15, 1.00, 0.50, 0.28);    // centre-front mound
+    h += 0.15 * gauss(x, z, -0.15, -0.95, 1.10, 0.40);  // back ridge
+    h += 0.06 * gauss(x, z, 0.15, 0.50, 0.70, 0.45);    // low centre rise
+    // Fade to flat at the glass so the top meets the side walls cleanly.
+    const ex = Math.min(1, Math.max(0, (W / 2 - Math.abs(x)) / EDGE));
+    const ez = Math.min(1, Math.max(0, (D / 2 - Math.abs(z)) / EDGE));
+    const sx = ex * ex * (3 - 2 * ex), sz = ez * ez * (3 - 2 * ez);
+    return Math.max(0, h) * sx * sz;
+  }
+  function heightAt(x, z) { return baseY + contour(x, z); }
+
+  const initTex = makeTextures('natural');
+  const baseMat = {
+    map: initTex.map,
+    normalMap: initTex.normalMap,
     normalScale: new THREE.Vector2(0.8, 0.8),
     roughness: 0.95,
-    metalness: 0.0
-  });
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(W, H, D), material);
-  mesh.position.y = -TANK.h / 2 - 0.12;
-  mesh.receiveShadow = true;
-  mesh.name = 'substrate';
-  scene.add(mesh);
+    metalness: 0.0,
+    side: THREE.DoubleSide
+  };
+  // Top gets vertex colors (valley shade -> crest light) so the dunes read
+  // clearly even under flat overhead lighting; sides use a plain copy.
+  const topMaterial = new THREE.MeshStandardMaterial({ ...baseMat, vertexColors: true });
+  const sideMaterial = new THREE.MeshStandardMaterial({ ...baseMat });
+
+  // Top heightfield.
+  const topGeo = new THREE.PlaneGeometry(W, D, 120, 76);
+  topGeo.rotateX(-Math.PI / 2);
+  const tpos = topGeo.attributes.position;
+  for (let i = 0; i < tpos.count; i++) {
+    tpos.setY(i, contour(tpos.getX(i), tpos.getZ(i)));
+  }
+  tpos.needsUpdate = true;
+  let maxH = 0;
+  for (let i = 0; i < tpos.count; i++) if (tpos.getY(i) > maxH) maxH = tpos.getY(i);
+  // Height-based tint: hollows a little darker/cooler, crests warmer/brighter.
+  {
+    const cols = new Float32Array(tpos.count * 3);
+    const lo = [0.72, 0.74, 0.76], hi = [1.0, 0.985, 0.94];
+    for (let i = 0; i < tpos.count; i++) {
+      const t = Math.pow(Math.min(1, tpos.getY(i) / (maxH || 1)), 0.8);
+      cols[i * 3] = lo[0] + (hi[0] - lo[0]) * t;
+      cols[i * 3 + 1] = lo[1] + (hi[1] - lo[1]) * t;
+      cols[i * 3 + 2] = lo[2] + (hi[2] - lo[2]) * t;
+    }
+    topGeo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  }
+  topGeo.computeVertexNormals();
+  const topMesh = new THREE.Mesh(topGeo, topMaterial);
+  topMesh.position.y = baseY;
+  topMesh.receiveShadow = true;
+  topMesh.name = 'substrate-top';
+
+  // Vertical side walls from the tank floor up to the perimeter of the top.
+  const sidesMesh = new THREE.Mesh(buildSkirtGeometry(W, D, THICKNESS), sideMaterial);
+  sidesMesh.position.y = baseY;
+  sidesMesh.receiveShadow = true;
+  sidesMesh.name = 'substrate-sides';
+
+  const group = new THREE.Group();
+  group.name = 'substrate';
+  group.add(topMesh, sidesMesh);
+  scene.add(group);
 
   let current = 'natural';
   function setType(kind) {
     if (!SUBSTRATES[kind]) return current;
     const t = makeTextures(kind);
-    material.map = t.map;
-    material.normalMap = t.normalMap;
-    material.normalMap.repeat.set(2.1, 1.5);
-    material.normalScale.set(kind === 'gravel' || kind === 'soil' ? 1.0 : 0.7, kind === 'gravel' || kind === 'soil' ? 1.0 : 0.7);
-    material.needsUpdate = true;
+    for (const m of [topMaterial, sideMaterial]) {
+      m.map = t.map;
+      m.normalMap = t.normalMap;
+      m.normalScale.set(kind === 'gravel' || kind === 'soil' ? 1.0 : 0.7, kind === 'gravel' || kind === 'soil' ? 1.0 : 0.7);
+      m.needsUpdate = true;
+    }
+    t.map.needsUpdate = true;
+    t.normalMap.needsUpdate = true;
+    t.map.repeat.set(2.1, 1.5);
+    t.normalMap.repeat.set(2.1, 1.5);
     current = kind;
     return current;
   }
-  return { mesh, setType, get type() { return current; } };
+  return {
+    group,
+    mesh: topMesh,
+    sides: sidesMesh,
+    setType,
+    heightAt,
+    baseY,
+    topY: baseY + maxH,
+    thickness: THICKNESS,
+    get type() { return current; }
+  };
 }

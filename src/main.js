@@ -136,8 +136,9 @@ const substrate = createSubstrate(scene, TANK);
 }
 
 // ---------- aquascape: stones, wood and live plants ----------
-const aquascape = createAquascape(scene, TANK, { seed: 7, groundY: -TANK.h / 2 + 0.055 });
-const equipment = createEquipment(scene, TANK);
+const aquascape = createAquascape(scene, TANK, { seed: 7, groundY: substrate.baseY, heightAt: substrate.heightAt });
+const equipment = createEquipment(scene, TANK, { heightAt: substrate.heightAt });
+const fishFloorY = substrate.topY + 0.20;
 
 // ---------- caustics ----------
 const causticsMat = new THREE.ShaderMaterial({
@@ -157,7 +158,7 @@ const causticsMat = new THREE.ShaderMaterial({
 {
   const p = new THREE.Mesh(new THREE.PlaneGeometry(TANK.w - 0.2, TANK.d - 0.2), causticsMat);
   p.rotation.x = -Math.PI / 2;
-  p.position.y = -TANK.h / 2 + 0.06;
+  p.position.y = substrate.topY + 0.012;
   scene.add(p);
 }
 
@@ -757,10 +758,10 @@ function animate() {
     p.addScaledVector(f.vel, dt);
     const bx = TANK.w / 2 - 0.35, by = TANK.h / 2 - 0.3, bz = TANK.d / 2 - 0.3;
     if (p.x > bx || p.x < -bx) f.vel.x *= -1;
-    if (p.y > by || p.y < -by) f.vel.y *= -1;
+    if (p.y > by || p.y < fishFloorY) f.vel.y *= -1;
     if (p.z > bz || p.z < -bz) f.vel.z *= -1;
     p.x = THREE.MathUtils.clamp(p.x, -bx, bx);
-    p.y = THREE.MathUtils.clamp(p.y, -by, by);
+    p.y = THREE.MathUtils.clamp(p.y, fishFloorY, by);
     p.z = THREE.MathUtils.clamp(p.z, -bz, bz);
     // face travel dir + bank (roll) into turns
     const turnAngle = px * f.vel.z - pz * f.vel.x;

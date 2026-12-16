@@ -1019,13 +1019,16 @@ export function createAquascape(scene, TANK, opts = {}) {
   root.name = 'aquascape';
   scene.add(root);
   const groundY = opts.groundY ?? (-TANK.h / 2 + 0.06);
+  // Optional callback returning the actual substrate surface height at (x,z).
+  // When omitted, everything sits at the flat groundY (old behaviour/galleries).
+  const heightAt = typeof opts.heightAt === 'function' ? opts.heightAt : () => groundY;
   const rng = mulberry32(opts.seed ?? 20260401);
 
   // stones: (type, seed, x, z, sy, sx, sz, yaw)
   const addRock = (type, seed, x, z, sy, sx, sz, ry = 0) => {
     const m = buildRock(type, seed);
     m.scale.set(sx, sy, sz);
-    m.position.set(x, groundY + sy * 0.72, z);
+    m.position.set(x, heightAt(x, z) + sy * 0.72, z);
     m.rotation.y = ry;
     root.add(m);
     return m;
@@ -1041,7 +1044,7 @@ export function createAquascape(scene, TANK, opts = {}) {
   // wood: (type, seed, x, z, scale, yaw)
   const addWood = (type, seed, x, z, scale, ry = 0) => {
     const m = buildWood(type, seed);
-    m.position.set(x, groundY, z);
+    m.position.set(x, heightAt(x, z), z);
     m.scale.setScalar(scale);
     m.rotation.y = ry;
     root.add(m);
@@ -1056,7 +1059,11 @@ export function createAquascape(scene, TANK, opts = {}) {
   // plants: (kind, seed, x, y, z, scale, yaw)
   const addPlant = (kind, seed, x, y, z, scale = 1, ry = 0, buildOpts = {}) => {
     const g = buildPlant(kind, seed, buildOpts);
-    g.position.set(x, y, z);
+    // anchored plants keep their offset above the local substrate surface;
+    // surface-floating Frogbit stays at its absolute surfaceY.
+    const floating = y > TANK.h / 2 - 0.5;
+    const worldY = floating ? y : heightAt(x, z) + (y - groundY);
+    g.position.set(x, worldY, z);
     g.scale.setScalar(scale);
     g.rotation.y = ry;
     root.add(g);
@@ -1084,15 +1091,15 @@ export function createAquascape(scene, TANK, opts = {}) {
 
   // foreground carpet patches
   const mcA = buildMonteCarloPatch(271, { radiusX: 0.55, radiusZ: 0.22, count: 260 });
-  mcA.position.set(-1.30, groundY, 0.82); root.add(mcA);
+  mcA.position.set(-1.30, heightAt(-1.30, 0.82), 0.82); root.add(mcA);
   const mcB = buildMonteCarloPatch(277, { radiusX: 0.50, radiusZ: 0.22, count: 220 });
-  mcB.position.set(1.12, groundY, 0.84); root.add(mcB);
+  mcB.position.set(1.12, heightAt(1.12, 0.84), 0.84); root.add(mcB);
 
   // moss clumps on hardscape
   const mossA = buildJavaMoss(281, { radiusX: 0.24, radiusY: 0.10, radiusZ: 0.18, count: 320 });
-  mossA.position.set(-0.12, groundY + 0.34, 0.46); root.add(mossA);
+  mossA.position.set(-0.12, heightAt(-0.12, 0.46) + 0.34, 0.46); root.add(mossA);
   const mossB = buildJavaMoss(283, { radiusX: 0.20, radiusY: 0.10, radiusZ: 0.16, count: 260 });
-  mossB.position.set(1.08, groundY + 0.30, 0.34); root.add(mossB);
+  mossB.position.set(1.08, heightAt(1.08, 0.34) + 0.30, 0.34); root.add(mossB);
 
   // floating Frogbit near the surface
   const surfaceY = opts.surfaceY ?? (TANK.h / 2 - 0.22);
