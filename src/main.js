@@ -290,7 +290,7 @@ scene.add(new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0x9fdcff, 
 const sim = {
   temp: 25.2, ph: 7.0, o2: 7.6, co2: 3.0, nh3: 0, no2: 0, no3: 5,
   light: true, filter: true, filterType: 'hob', air: true,
-  co2On: false, co2System: 'pressurized', fert: 0, foodClock: 0, substrate: 'natural'
+  co2On: false, co2System: 'pressurized', fert: 0, rootTabs: 0.3, foodClock: 0, substrate: 'natural'
 };
 // optional deep links, e.g. ?substrate=black&filter=canister&co2=diy
 {
@@ -315,26 +315,44 @@ function feed() {
     food.push({ mesh: m, vel: 0.25 + rand() * 0.2 });
   }
 }
+function doseLiquidFertilizer() {
+  sim.fert = Math.min(1, sim.fert + 0.45);
+  sim.no3 += 1.0;
+  msg.textContent = 'Liquid fertilizer dosed — water-column nutrients up.';
+}
+function addRootTabs() {
+  sim.rootTabs = Math.min(1, sim.rootTabs + 0.5);
+  sim.no3 += 0.4;
+  msg.textContent = 'Root tabs pushed under the root feeders — root nutrient reserve up.';
+}
 
 // Each species drifts toward a target health based on how well its light,
 // CO2 and nutrient needs are met by the tank right now.
 const PLANT_ORDER = Object.keys(PLANT_CARE);
 const plantHealth = Object.fromEntries(PLANT_ORDER.map((k) => [k, 0.85]));
+const plantFactors = {};
+let careOpen = false;
 
 function updatePlants() {
   const lightAvail = sim.light ? 1.0 : 0.2;
   const co2Avail = Math.min(1, Math.max(0, 0.35 + 0.65 * ((sim.co2 - 3) / 25)));
   const no3Score = Math.min(1, Math.max(0, (sim.no3 - 1) / 18));
-  const nutAvail = Math.min(1, Math.max(0, 0.25 + 0.45 * sim.fert + 0.30 * no3Score));
+  // Water-column feeders get nutrients from liquid fertilizer + nitrate.
+  const waterNut = Math.min(1, Math.max(0, 0.20 + 0.45 * sim.fert + 0.25 * no3Score));
+  // Root feeders draw from the substrate + root tabs + a little nitrate.
+  const rootBase = { natural: 0.14, white: 0.10, black: 0.12, soil: 0.42, gravel: 0.18 }[sim.substrate] ?? 0.12;
+  const rootNut = Math.min(1, Math.max(0, rootBase + 0.55 * sim.rootTabs + 0.20 * no3Score));
   let sum = 0;
   for (const kind of PLANT_ORDER) {
     const care = PLANT_CARE[kind];
+    const nutAvail = care.feed === 'root' ? rootNut : waterNut;
     const fl = Math.min(1, lightAvail / care.light);
     const fc = Math.min(1, co2Avail / care.co2);
     const fn = Math.min(1, nutAvail / care.nutrients);
     const target = 0.4 * fl + 0.3 * fc + 0.3 * fn;
     const next = plantHealth[kind] + (target - plantHealth[kind]) * 0.04;
     plantHealth[kind] = Math.max(0, Math.min(1, next));
+    plantFactors[kind] = { light: fl, co2: fc, nutrients: fn, feed: care.feed };
     setPlantCondition(kind, plantHealth[kind]);
     sum += plantHealth[kind];
   }
@@ -353,6 +371,7 @@ function updatePlants() {
     el.style.color = color;
     el.title = PLANT_ORDER.map((k) => `${PLANT_CARE[k].label}: ${Math.round(plantHealth[k] * 100)}%`).join('\n');
   }
+  if (careOpen) renderCarePanel();
   return avg;
 }
 
@@ -380,6 +399,7 @@ function tickSim() {
   sim.temp += (25.2 - sim.temp) * 0.05;
   sim.no3 = Math.max(0, sim.no3 - (sim.light ? 0.06 : 0.01));
   sim.fert = Math.max(0, sim.fert - 0.0025);
+  sim.rootTabs = Math.max(0, sim.rootTabs - 0.0006);
   sim.foodClock = Math.max(0, sim.foodClock - 0.2);
 
   $('v-temp').textContent = sim.temp.toFixed(1) + '°C';
@@ -432,9 +452,7 @@ $('b-co2').onclick = (e) => {
 };
 $('b-fert').onclick = (e) => {
   wake();
-  sim.fert = Math.min(1, sim.fert + 0.45);
-  sim.no3 += 1.0;
-  msg.textContent = 'Fertilizer dosed — macronutrients + trace mix up.';
+  doseLiquidFertilizer();
 };
 
 // ---------- tank setup: substrate, filter and CO2 system choices ----------
@@ -476,6 +494,7 @@ $('sel-substrate').onchange = (e) => {
   sim.substrate = e.target.value;
   substrate.setType(sim.substrate);
   msg.textContent = 'Substrate: ' + SUBSTRATES[sim.substrate].label + '.';
+  tickSim();
 };
 $('sel-filter').onchange = (e) => {
   wake();
@@ -494,6 +513,94 @@ $('sel-co2system').onchange = (e) => {
   equipment.setCo2Active(sim.co2On && sim.co2System !== 'none');
   msg.textContent = 'CO₂ system: ' + CO2_SYSTEMS[sim.co2System].label + '.';
 };
+
+// ---------- plant care popover ----------
+function renderCarePanel() {
+  const body = $('care-body');
+  if (!body) return;
+  const weak = PLANT_ORDER.filter((k) => plantHealth[k] < 0.75)
+    .sort((a, b) => plantHealth[a] - plantHealth[b]);
+  if (!weak.length) {
+    body.innerHTML = '<p class="care-ok">All 10 plant species are happy. Keep light, CO₂ and nutrients steady.</p>';
+  } else {
+    body.innerHTML = weak.map((k) => {
+      const care = PLANT_CARE[k], f = plantFactors[k];
+      const reasons = [], fixes = [];
+      if (f && f.light < 0.85) {
+        reasons.push('low light');
+        fixes.push('turn Light ON');
+      }
+      if (f && f.co2 < 0.85) {
+        reasons.push('low CO₂');
+        if (sim.co2System === 'none') fixes.push('install a CO₂ system in Tank setup');
+        else if (!sim.co2On) fixes.push('turn CO₂ ON');
+        else if (sim.co2System === 'diy') fixes.push('upgrade DIY CO₂ to pressurised');
+        else fixes.push('wait for CO₂ to build up');
+      }
+      if (f && f.nutrients < 0.85) {
+        if (f.feed === 'root') { reasons.push('low root nutrients'); fixes.push('push in root tabs'); }
+        else { reasons.push('low water-column nutrients'); fixes.push('dose liquid fertilizer'); }
+      }
+      if (!reasons.length) reasons.push('recovering');
+      if (!fixes.length) fixes.push('keep conditions steady');
+      return `<div class="care-item"><div class="care-item-head"><b>${care.label}</b><span>${Math.round(plantHealth[k] * 100)}%</span></div><div class="care-reason">${reasons.join(' · ')}</div><div class="care-fix">→ ${fixes.join(' · ')}</div></div>`;
+    }).join('');
+  }
+  const fert = $('care-fert'), root = $('care-root'), co2 = $('care-co2'), light = $('care-light');
+  if (fert) fert.textContent = 'Liquid fertilizer (' + Math.round(sim.fert * 100) + '%)';
+  if (root) root.textContent = 'Root tabs (' + Math.round(sim.rootTabs * 100) + '%)';
+  if (co2) {
+    if (sim.co2System === 'none') { co2.textContent = 'CO₂: no system'; co2.disabled = true; co2.classList.remove('on'); }
+    else if (sim.co2On) { co2.textContent = 'CO₂ ON'; co2.disabled = true; co2.classList.add('on'); }
+    else { co2.textContent = 'Turn CO₂ ON'; co2.disabled = false; co2.classList.remove('on'); }
+  }
+  if (light) {
+    if (sim.light) { light.textContent = 'Light ON'; light.disabled = true; light.classList.add('on'); }
+    else { light.textContent = 'Turn Light ON'; light.disabled = false; light.classList.remove('on'); }
+  }
+}
+function positionCarePanel() {
+  const panel = $('care-panel');
+  const stats = document.querySelector('#hud .panel');
+  if (!panel || !stats) return;
+  const rect = stats.getBoundingClientRect();
+  const top = Math.min(Math.max(rect.bottom + 10, 18), innerHeight - 120);
+  panel.style.top = top + 'px';
+  panel.style.maxHeight = Math.max(120, innerHeight - top - 18) + 'px';
+}
+function setCarePanel(open) {
+  careOpen = open;
+  const panel = $('care-panel');
+  if (panel) {
+    panel.hidden = !open;
+    if (open) positionCarePanel();
+  }
+  const row = $('row-plants');
+  if (row) row.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if (open) { wake(); renderCarePanel(); }
+}
+$('row-plants').addEventListener('click', (e) => { e.stopPropagation(); wake(); setCarePanel(!careOpen); });
+$('row-plants').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('row-plants').click(); }
+});
+$('care-close').onclick = (e) => { e.stopPropagation(); setCarePanel(false); };
+$('care-fert').onclick = (e) => {
+  e.stopPropagation(); wake(); doseLiquidFertilizer(); tickSim(); renderCarePanel();
+};
+$('care-root').onclick = (e) => {
+  e.stopPropagation(); wake(); addRootTabs(); tickSim(); renderCarePanel();
+};
+$('care-co2').onclick = (e) => {
+  e.stopPropagation(); wake();
+  if (!$('b-co2').disabled) $('b-co2').click();
+  tickSim(); renderCarePanel();
+};
+$('care-light').onclick = (e) => {
+  e.stopPropagation(); wake();
+  if (sim.light) return;
+  $('b-light').click();
+  tickSim(); renderCarePanel();
+};
 addEventListener('pointermove', () => { if (!screenMode) lastActive = performance.now(); });
 addEventListener('keydown', (e) => {
   if (e.key === 'f' || e.key === 'F') document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
@@ -502,6 +609,7 @@ addEventListener('keydown', (e) => {
   wake();
 });
 addEventListener('pointerdown', wake);
+addEventListener('resize', () => { if (careOpen) positionCarePanel(); });
 let dragging = false, px = 0, py = 0;
 canvas.addEventListener('pointerdown', (e) => { dragging = true; px = e.clientX; py = e.clientY; autoOrbit = false; });
 addEventListener('pointerup', () => dragging = false);

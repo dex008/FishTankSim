@@ -558,16 +558,16 @@ function leafMaterial(name) {
 // Plant care requirements (0..1, relative to "fully available" light/CO2/nutrients)
 // ---------------------------------------------------------------------------
 export const PLANT_CARE = {
-  bucephalandra: { label: 'Bucephalandra', light: 0.30, co2: 0.35, nutrients: 0.30 },
-  javafern: { label: 'Java fern', light: 0.30, co2: 0.30, nutrients: 0.28 },
-  anubias: { label: 'Anubias', light: 0.30, co2: 0.30, nutrients: 0.28 },
-  javamoss: { label: 'Java moss', light: 0.28, co2: 0.30, nutrients: 0.25 },
-  cryptocoryne: { label: 'Cryptocoryne', light: 0.42, co2: 0.42, nutrients: 0.38 },
-  vallisneria: { label: 'Vallisneria', light: 0.55, co2: 0.45, nutrients: 0.35 },
-  egeria: { label: 'Egeria densa', light: 0.62, co2: 0.55, nutrients: 0.42 },
-  frogbit: { label: 'Amazon frogbit', light: 0.55, co2: 0.20, nutrients: 0.30 },
-  rotala: { label: 'Rotala', light: 0.80, co2: 0.78, nutrients: 0.52 },
-  montecarlo: { label: 'Monte Carlo', light: 0.90, co2: 0.88, nutrients: 0.55 }
+  bucephalandra: { label: 'Bucephalandra', light: 0.30, co2: 0.35, nutrients: 0.30, feed: 'water' },
+  javafern: { label: 'Java fern', light: 0.30, co2: 0.30, nutrients: 0.28, feed: 'water' },
+  anubias: { label: 'Anubias', light: 0.30, co2: 0.30, nutrients: 0.28, feed: 'water' },
+  javamoss: { label: 'Java moss', light: 0.28, co2: 0.30, nutrients: 0.25, feed: 'water' },
+  cryptocoryne: { label: 'Cryptocoryne', light: 0.42, co2: 0.42, nutrients: 0.38, feed: 'root' },
+  vallisneria: { label: 'Vallisneria', light: 0.55, co2: 0.45, nutrients: 0.35, feed: 'root' },
+  egeria: { label: 'Egeria densa', light: 0.62, co2: 0.55, nutrients: 0.42, feed: 'water' },
+  frogbit: { label: 'Amazon frogbit', light: 0.55, co2: 0.20, nutrients: 0.30, feed: 'water' },
+  rotala: { label: 'Rotala', light: 0.80, co2: 0.78, nutrients: 0.52, feed: 'water' },
+  montecarlo: { label: 'Monte Carlo', light: 0.90, co2: 0.88, nutrients: 0.55, feed: 'root' }
 };
 
 const PLANT_LEAF_MATERIALS = {

@@ -10,8 +10,10 @@ that works like a screensaver. Built with Three.js, no build step required.
 
 ## Run it
 
-Requirements: Node.js 18+ and a browser. Internet access is needed for the
-Three.js CDN (unpkg) on first load.
+Requirements: Node.js 18+ and a browser. No install or build step, and **no
+internet connection is needed** — Three.js 0.160 is vendored in `vendor/`.
+(Only the optional photo-to-skin workbench's photo upload is local; everything
+runs from disk.)
 
 ```bash
 npm start
@@ -26,10 +28,40 @@ Controls:
 - **F** fullscreen
 - **S** screensaver mode (UI hides; camera drifts slowly)
 - Idle for 60 seconds to enter screensaver mode automatically
-- Dashboard buttons: **Feed**, **Light**, **Filter**, **Aerator**, **CO₂**, **Fertilize**
+- Dashboard buttons: **Feed**, **Light**, **Filter**, **Aerator**, **CO₂**, **Liquid fert**
+- **Plants** row is clickable: it opens a care popover that names the limiting factor for each unhappy species and what to do (turn CO₂/light on, root tabs, liquid fertilizer)
 - **Tank setup** panel (bottom-left): live selectors for **Substrate**, **Filter** and **CO₂ system**
 - Deep links, e.g. `?substrate=black&filter=canister&co2=diy` (choices: `substrate=natural|white|black|soil|gravel`; `filter=hob|hobCanister|canister|filterBox|fishToilet`; `co2=none|diy|pressurized`)
 - `?dist=3.4&pitch=0.10&yaw=0.55&still=1` gives a fixed close-up camera
+
+## Android app
+
+A ready-to-install debug APK is in [`dist/FishTankSim-0.1.0-debug.apk`](dist/FishTankSim-0.1.0-debug.apk)
+(about 4.3 MB):
+
+```bash
+adb install dist/FishTankSim-0.1.0-debug.apk
+# or copy the APK to the phone and open it (allow installing unknown apps)
+```
+
+- Minimum Android 8.0 (API 26), target SDK 35, landscape fullscreen, keeps the
+  screen on, auto-hides UI into screensaver mode after 60 s (tap to wake).
+- The whole web app — `src/`, `vendor/` Three.js, fish skins and galleries — is
+  bundled inside the APK and served locally through `WebViewAssetLoader`; no
+  web server and no internet site is loaded.
+- Native shell source lives in [`android/`](android/README.md). Built with AGP
+  8.9.1, Gradle 8.11.1, JDK 17+ and Android SDK 35. Open the folder in Android
+  Studio or run `cd android && ./gradlew assembleDebug` (on Windows
+  `gradlew.bat assembleDebug`).
+- After editing anything in the web app, re-sync the Android assets before
+  rebuilding: `node tools/sync-android-assets.mjs`.
+- The bundled APK is debug-signed for sideloading/testing; make a signed
+  release build before publishing to a store.
+- Touch layout: below 840 px wide or 500 px tall the HUD switches to a compact
+  phone-landscape layout; tap **Plants** for care advice and drag the tank to
+  orbit.
+
+![Compact phone-landscape HUD at 800x400](screenshots/phone-landscape.png)
 
 More pages:
 
@@ -94,9 +126,23 @@ of them sway independently.
 Each plant species also has **light, CO₂ and nutrient requirements** used by the
 simulation. Low-tech plants (Bucephalandra, Java fern, Anubias, Java moss,
 Cryptocoryne) are content with the light on and ambient CO₂; the high-tech
-plants (Rotala, Monte Carlo) want CO₂ injection and fertilizer. Leaf colours
-yellow/brown when a species is unhappy, and hovering the **Plants** row shows
-the per-species health breakdown.
+plants (Rotala, Monte Carlo) want CO₂ injection and feeding. Leaf colours
+yellow/brown when a species is unhappy.
+
+Feeding is split by plant type:
+
+- **Root feeders** — Cryptocoryne, Vallisneria, Monte Carlo — draw from the
+  substrate plus **root tabs** and nitrate. Aqua soil starts richer than sand.
+- **Water-column feeders** — Bucephalandra, Java fern, Anubias, Java moss,
+  Egeria, Amazon frogbit, Rotala — rely on **liquid fertilizer** plus nitrate.
+
+Click the **Plants** row in the HUD to open the care popover. It names each
+unhappy species, the limiting factors (low light / low CO₂ / low root or
+water-column nutrients) and the action to take. The popover has working
+**Liquid fertilizer**, **Root tabs**, **Turn CO₂ ON** and **Turn Light ON**
+buttons. Hovering Plants also shows the per-species health percentages.
+
+![Plant care popover with per-species status and quick actions](screenshots/care-panel.png)
 
 ## Simulation currently implemented
 
@@ -111,9 +157,14 @@ oxygen, CO₂, ammonia, nitrite and nitrate.
   pressurised, ~15 ppm DIY), lowers pH, raises plant CO₂ availability and can
   lower oxygen when the aerator is off. Tiny CO₂ bubbles rise from the diffuser
   while it is running.
-- **Fertilize** tops up nutrients (and nitrate) for the nutrient-hungry plants.
+- **Liquid fertilizer** tops up water-column nutrients (and a little nitrate);
+  **Root tabs** boost the substrate/root-feeder nutrient reserve. Both decay
+  slowly, so root tabs are a long-lasting feed and liquid fertilizer needs
+  re-dosing.
 - **Plant health** is tracked per species from 0–100% based on available light,
-  CO₂ and nutrients. It rises/falls slowly and controls leaf tinting.
+  CO₂ and its type-appropriate nutrients. It rises/falls slowly and controls
+  leaf tinting. Falling health shows as **needs care (n)**; opening the care
+  popover explains exactly what to dose or switch.
 - The fish state indicator, stripe fading and darting are driven from the water
   values. Fish use slow burst-and-coast travel with the body/tail flex animation
   slowed to match that pace (not racing in place).
@@ -131,9 +182,15 @@ src/aquascape.js        stone, wood and plant builders + layout
 src/substrate.js        sand/soil/gravel substrate beds
 src/equipment.js        filters, CO2 systems and diffuser bubbles
 src/style.css           HUD styling
+vendor/                 local Three.js 0.160 module + needed addons (offline)
 assets/skins/           photo-derived fish skins (PNG)
+android/                Android WebView wrapper project (see android/README.md)
+dist/                   built APK (FishTankSim-0.1.0-debug.apk)
 tools/make_skins.py     builds the skins from the reference photos
 tools/fetch-refs.mjs    downloads the reference photos
+tools/vendor-three.mjs  re-downloads the vendored Three.js files
+tools/sync-android-assets.mjs  copies the web app into the Android assets
+tools/make_android_icons.py    generates launcher icons
 tools/refs/             reference photos + CREDITS.md
 tools/fish-gallery.html
 tools/scenery-gallery.html
@@ -161,7 +218,8 @@ Fish skins are adapted from these Wikimedia Commons photos; the derived PNGs in
 
 See [`tools/refs/CREDITS.md`](tools/refs/CREDITS.md) for full notes. The stones,
 wood, plants, geometry and remaining textures are original procedural work.
-Three.js is MIT licensed.
+Three.js 0.160 is MIT licensed and vendored under `vendor/` (its licence is in
+`vendor/THREE-LICENSE.txt`).
 
 If you publish or redistribute this project, keep the credits above visible and
 respect the CC BY / CC BY-SA terms. No project-wide code licence has been chosen

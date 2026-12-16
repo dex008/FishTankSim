@@ -1,5 +1,5 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: #020608; font-family: Inter, system-ui, sans-serif; }
-#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 #hud { position: fixed; inset: 0; pointer-events: none; display: flex; justify-content: space-between; align-items: flex-start; padding: 18px; transition: opacity .8s; }
 #hud.hidden { opacity: 0; }
 .title h1 { color: #dff6ff; margin: 0; font-size: 20px; letter-spacing: .5px; text-shadow: 0 2px 18px rgba(0,200,255,.4); }
@@ -27,3 +27,49 @@ body.screen #equip { opacity: 0; pointer-events: none; }
 .equip-field select { width: 100%; background: #0b3547; color: #d6f6ff; border: 1px solid rgba(120,220,255,.35); border-radius: 7px; padding: 5px 6px; font-size: 12px; outline: none; }
 .equip-field select:focus { border-color: rgba(140,235,255,.8); }
 .equip-info { font-size: 11px; line-height: 1.4; color: #a8d9e8; margin-top: 9px; padding-top: 8px; border-top: 1px dashed rgba(140,220,255,.12); white-space: pre-line; }
+.row.clickable { cursor: pointer; pointer-events: auto; border-radius: 6px; padding: 4px 6px; margin: 0 -6px; transition: background .15s; }
+.row.clickable:hover, .row.clickable:focus-visible { background: rgba(120,220,255,.12); outline: none; }
+.care-tag { font-size: 9px; letter-spacing: .3px; text-transform: uppercase; color: #8fe9ff; border: 1px solid rgba(140,225,255,.35); border-radius: 4px; padding: 0 3px; margin-left: 3px; vertical-align: 1px; opacity: .8; }
+#care-panel { position: fixed; right: 18px; top: 420px; width: 276px; box-sizing: border-box; max-height: calc(100vh - 438px); overflow-y: auto; z-index: 6; transition: opacity .8s; }
+body.screen #care-panel { opacity: 0; pointer-events: none; }
+.care-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; }
+.care-head span { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: #a9e4f5; }
+#care-close { flex: 0 0 auto; padding: 2px 7px; font-size: 12px; line-height: 1.2; border-radius: 6px; }
+.care-ok { margin: 4px 0; font-size: 12px; line-height: 1.45; color: #b6ff9e; }
+.care-item { padding: 7px 0; border-bottom: 1px dashed rgba(140,220,255,.12); }
+.care-item:last-child { border-bottom: none; }
+.care-item-head { display: flex; justify-content: space-between; font-size: 12px; }
+.care-item-head span { color: #ffd07a; }
+.care-reason { font-size: 11px; color: #a8d9e8; margin-top: 2px; }
+.care-fix { font-size: 11px; color: #8fe9ff; margin-top: 2px; line-height: 1.35; }
+.care-actions { margin-top: 8px; }
+.care-actions button { font-size: 11px; padding: 6px 5px; }
+.care-note { font-size: 10px; color: #86b7c7; margin-top: 7px; line-height: 1.35; }
+
+/* Compact HUD for phones / Android WebView landscape */
+@media (max-width: 840px), (max-height: 500px) {
+  #hud { padding: 8px; }
+  .title h1 { font-size: 15px; }
+  .title h1 span { font-size: 11px; }
+  .title p { display: none; }
+  .panel { width: 190px; padding: 8px; border-radius: 10px; }
+  .row { font-size: 10.5px; padding: 2px 0; }
+  .row.clickable { padding: 3px 5px; margin: 0 -5px; }
+  .btns { gap: 4px; margin-top: 6px; }
+  button { flex: 1 1 30%; font-size: 10px; padding: 4px 3px; border-radius: 6px; }
+  .hint { font-size: 9.5px; margin-top: 5px; line-height: 1.25; }
+  #equip { width: 178px; left: 8px; bottom: 8px; }
+  .equip-title { font-size: 10px; margin-bottom: 5px; }
+  .equip-field { font-size: 9.5px; margin-bottom: 5px; }
+  .equip-field select { font-size: 10px; padding: 3px 4px; }
+  .equip-info { display: none; }
+  #care-panel { top: auto !important; bottom: 8px !important; right: 8px !important; width: 240px !important; max-height: 80vh !important; padding: 8px; }
+  .care-head span { font-size: 10px; }
+  .care-item { padding: 5px 0; }
+  .care-item-head { font-size: 10.5px; }
+  .care-reason, .care-fix { font-size: 9.5px; }
+  .care-note { display: none; }
+  .care-actions button { font-size: 9.5px; padding: 4px 3px; }
+  .care-tag { font-size: 8px; }
+  #wake { font-size: 10px; bottom: 6px; }
+}

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>TankSim v0.1 — 40L Living Picture + Sim</title>
+  <link rel="stylesheet" href="./src/style.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three.module.js",
+      "three/addons/": "./vendor/addons/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+  <div id="hud">
+    <div class="title">
+      <h1>TankSim <span>v0.1 test tank — 40L</span></h1>
+      <p>Drag to look &bull; Scroll to zoom &bull; <b>F</b> fullscreen &bull; <b>S</b> screensaver &bull; idle 60s auto-hides &bull; <a href="./tools/fish-gallery.html" target="_blank">Fish gallery</a> &bull; <a href="./tools/scenery-gallery.html" target="_blank">Scenery gallery</a></p>
+    </div>
+    <div class="panel">
+      <div class="row"><span>Temp</span><b id="v-temp">25.0°C</b></div>
+      <div class="row"><span>pH</span><b id="v-ph">7.0</b></div>
+      <div class="row"><span>O₂</span><b id="v-o2">7.5 mg/L</b></div>
+      <div class="row"><span>CO₂</span><b id="v-co2">3.0 ppm</b></div>
+      <div class="row"><span>NH₃</span><b id="v-nh3">0.00 ppm</b></div>
+      <div class="row"><span>NO₂</span><b id="v-no2">0.00 ppm</b></div>
+      <div class="row"><span>NO₃</span><b id="v-no3">5.0 ppm</b></div>
+      <div class="row clickable" id="row-plants" role="button" tabindex="0" aria-expanded="false" title="Click for a plant-care diagnosis and remedies"><span>Plants <small class="care-tag">care</small></span><b id="v-plants">growing</b></div>
+      <div class="row"><span>Fish state</span><b id="v-fish">schooling</b></div>
+      <div class="btns">
+        <button id="b-feed">Feed</button>
+        <button id="b-light" class="on">Light: ON</button>
+        <button id="b-filter" class="on">Filter: ON</button>
+        <button id="b-air" class="on">Aerator: ON</button>
+        <button id="b-co2">CO₂: OFF</button>
+        <button id="b-fert">Liquid fert</button>
+        <button id="b-screen">Screensaver</button>
+      </div>
+      <div class="hint" id="msg">Low-tech plants are happy. Click the Plants row for care advice — root tabs and liquid fertilizer help the rest.</div>
+    </div>
+  </div>
+  <div id="equip" class="panel">
+    <div class="equip-title">Tank setup</div>
+    <label class="equip-field"><span>Substrate</span><select id="sel-substrate"></select></label>
+    <label class="equip-field"><span>Filter</span><select id="sel-filter"></select></label>
+    <label class="equip-field"><span>CO₂ system</span><select id="sel-co2system"></select></label>
+    <div class="equip-info" id="equip-info"></div>
+  </div>
+  <div id="care-panel" class="panel care-panel" hidden>
+    <div class="care-head"><span>Plant care</span><button id="care-close" aria-label="Close plant care">✕</button></div>
+    <div id="care-body" class="care-body"></div>
+    <div class="btns care-actions">
+      <button id="care-fert">Liquid fertilizer</button>
+      <button id="care-root">Root tabs</button>
+      <button id="care-co2">Turn CO₂ ON</button>
+      <button id="care-light">Turn Light ON</button>
+    </div>
+    <div class="care-note">Root feeders: Cryptocoryne, Vallisneria, Monte Carlo. Water-column feeders: the rest. Aqua soil also feeds roots.</div>
+  </div>
+  <div id="wake">move mouse / tap / press key to wake</div>
+  <div id="loader">loading water…</div>
+  <div id="err"></div>
+  <script>
+    window.__bootErrors = [];
+    function showErr(m) {
+      var e = document.getElementById('err');
+      e.style.display = 'block';
+      e.textContent += m + '\n';
+      var l = document.getElementById('loader');
+      if (l) l.style.display = 'none';
+    }
+    window.addEventListener('error', function (e) { showErr('Error: ' + (e.message || e.error)); });
+    window.addEventListener('unhandledrejection', function (e) { showErr('Failed: ' + (e.reason && e.reason.message || e.reason)); });
+    if (location.protocol === 'file:') {
+      showErr('You opened index.html directly (file://). Modules are blocked — open http://127.0.0.1:8080/ instead (run: node server.js 8080).');
+    }
+    setTimeout(function () {
+      var l = document.getElementById('loader');
+      if (l && l.style.display !== 'none' && !window.__tanksimStarted) {
+        showErr('Still loading after 20s — likely the Three.js CDN (unpkg/jsdelivr) is blocked. Check internet / firewall / adblock, then Ctrl+F5.');
+      }
+    }, 20000);
+  </script>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

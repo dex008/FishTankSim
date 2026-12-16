@@ -2,14 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>TankSim v0.1 — 40L Living Picture + Sim</title>
   <link rel="stylesheet" href="./src/style.css" />
   <script type="importmap">
   {
     "imports": {
-      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      "three": "./vendor/three.module.js",
+      "three/addons/": "./vendor/addons/"
     }
   }
   </script>
@@ -29,7 +29,7 @@
       <div class="row"><span>NH₃</span><b id="v-nh3">0.00 ppm</b></div>
       <div class="row"><span>NO₂</span><b id="v-no2">0.00 ppm</b></div>
       <div class="row"><span>NO₃</span><b id="v-no3">5.0 ppm</b></div>
-      <div class="row"><span>Plants</span><b id="v-plants">growing</b></div>
+      <div class="row clickable" id="row-plants" role="button" tabindex="0" aria-expanded="false" title="Click for a plant-care diagnosis and remedies"><span>Plants <small class="care-tag">care</small></span><b id="v-plants">growing</b></div>
       <div class="row"><span>Fish state</span><b id="v-fish">schooling</b></div>
       <div class="btns">
         <button id="b-feed">Feed</button>
@@ -37,10 +37,10 @@
         <button id="b-filter" class="on">Filter: ON</button>
         <button id="b-air" class="on">Aerator: ON</button>
         <button id="b-co2">CO₂: OFF</button>
-        <button id="b-fert">Fertilize</button>
+        <button id="b-fert">Liquid fert</button>
         <button id="b-screen">Screensaver</button>
       </div>
-      <div class="hint" id="msg">Low-tech plants are happy. Try CO₂ ON + Fertilize for the carpet and stems.</div>
+      <div class="hint" id="msg">Low-tech plants are happy. Click the Plants row for care advice — root tabs and liquid fertilizer help the rest.</div>
     </div>
   </div>
   <div id="equip" class="panel">
@@ -50,7 +50,18 @@
     <label class="equip-field"><span>CO₂ system</span><select id="sel-co2system"></select></label>
     <div class="equip-info" id="equip-info"></div>
   </div>
-  <div id="wake">move mouse / press key to wake</div>
+  <div id="care-panel" class="panel care-panel" hidden>
+    <div class="care-head"><span>Plant care</span><button id="care-close" aria-label="Close plant care">✕</button></div>
+    <div id="care-body" class="care-body"></div>
+    <div class="btns care-actions">
+      <button id="care-fert">Liquid fertilizer</button>
+      <button id="care-root">Root tabs</button>
+      <button id="care-co2">Turn CO₂ ON</button>
+      <button id="care-light">Turn Light ON</button>
+    </div>
+    <div class="care-note">Root feeders: Cryptocoryne, Vallisneria, Monte Carlo. Water-column feeders: the rest. Aqua soil also feeds roots.</div>
+  </div>
+  <div id="wake">move mouse / tap / press key to wake</div>
   <div id="loader">loading water…</div>
   <div id="err"></div>
   <script>

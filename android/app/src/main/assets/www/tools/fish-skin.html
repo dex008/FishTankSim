@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TankSim — Fish Skin Workbench (photo → 3D skin)</title>
+  <style>
+    body { margin: 0; background: #06141b; color: #d9f4ff; font-family: Inter, system-ui, sans-serif; display: flex; height: 100vh; }
+    #left { width: 340px; padding: 16px; border-right: 1px solid rgba(120,220,255,.2); overflow-y: auto; }
+    #right { flex: 1; position: relative; }
+    #preview { width: 100%; height: 100%; display: block; }
+    h1 { font-size: 17px; margin: 0 0 4px; }
+    p.sub { font-size: 12px; color: #9fd8e8; margin: 0 0 12px; line-height: 1.5; }
+    canvas#photo { width: 100%; border-radius: 8px; border: 1px solid rgba(120,220,255,.3); margin-top: 8px; display: none; }
+    .row { margin: 10px 0; font-size: 13px; }
+    .row label { display: flex; justify-content: space-between; margin-bottom: 4px; }
+    input[type=range] { width: 100%; }
+    .btns { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    button, .filebtn { background: #0e6b8a; color: #e6faff; border: 1px solid rgba(120,220,255,.4); border-radius: 8px; padding: 8px 12px; cursor: pointer; font-size: 13px; }
+    button:hover, .filebtn:hover { filter: brightness(1.25); }
+    button:disabled { opacity: .4; cursor: default; }
+    .swatches { display: flex; gap: 6px; margin-top: 6px; }
+    .sw { width: 34px; height: 22px; border-radius: 4px; border: 1px solid #0006; }
+    #shapebtns button.off { background: #0b3547; }
+    ol { font-size: 12px; color: #a8d9e8; line-height: 1.6; padding-left: 18px; }
+    #badge { position: absolute; top: 12px; left: 12px; font-size: 12px; background: rgba(4,20,28,.8); padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(120,220,255,.3); }
+  </style>
+  <script type="importmap">
+  { "imports": { "three": "../vendor/three.module.js" } }
+  </script>
+</head>
+<body>
+  <div id="left">
+    <h1>🐟 Fish Skin Workbench</h1>
+    <p class="sub">Upload a <b>side-view</b> fish photo → this reads its real colors and repaints the 3D model. Preview spins on the right.</p>
+    <label class="filebtn" for="up">1 · Upload fish photo</label>
+    <input type="file" id="up" accept="image/*" style="display:none" />
+    <canvas id="photo" width="256" height="128"></canvas>
+    <div class="row"><b>2 · Body shape</b></div>
+    <div class="btns" id="shapebtns">
+      <button data-shape="tetra" class="off">Tetra</button>
+      <button data-shape="platy">Platy</button>
+      <button data-shape="angel" class="off">Angel</button>
+    </div>
+    <div class="row"><label>Stripe strength <span id="v-stripe">70%</span></label>
+      <input type="range" id="s-stripe" min="0" max="100" value="70" /></div>
+    <div class="row"><label>Speckles <span id="v-speck">50%</span></label>
+      <input type="range" id="s-speck" min="0" max="100" value="50" /></div>
+    <div class="row"><label>Contrast <span id="v-con">20%</span></label>
+      <input type="range" id="s-con" min="0" max="60" value="20" /></div>
+    <div class="row"><b>Detected colors</b><div class="swatches" id="sw"></div></div>
+    <div class="btns">
+      <button id="b-dl" disabled>3 · Download skin PNG + params</button>
+    </div>
+    <ol>
+      <li>Upload → skin applies instantly to the preview fish.</li>
+      <li>Tune sliders until it looks right.</li>
+      <li>Download → you get <code>skin-&lt;shape&gt;.png</code> + <code>.json</code>.</li>
+      <li>Put both in <code>assets/skins/</code>, tell the assistant — tank auto-loads them next round.</li>
+    </ol>
+  </div>
+  <div id="right"><canvas id="preview"></canvas><div id="badge">upload a photo to begin</div></div>
+
+<script type="module">
+import * as THREE from 'three';
+
+let shape = 'platy';
+let profile = null; // {back:[r,g,b], mid, belly, stripeRow (0..1 from top), stripe:[r,g,b]}
+const pc = document.getElementById('photo');
+const badge = document.getElementById('badge');
+
+// ---------- 3D preview ----------
+const canvas = document.getElementById('preview');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+function sizePreview() {
+  const r = canvas.parentElement.getBoundingClientRect();
+  renderer.setSize(r.width, r.height, false);
+  camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
+}
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x06141b);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 50);
+camera.position.set(0, 0.4, 2.4);
+scene.add(new THREE.AmbientLight(0xbcd8e2, 0.9));
+const key = new THREE.DirectionalLight(0xffffff, 2.0);
+key.position.set(2, 3, 2); scene.add(key);
+const rim = new THREE.DirectionalLight(0x66d9ff, 1.2);
+rim.position.set(-2, 1, -2); scene.add(rim);
+
+const SHAPES = {
+  tetra: { r: 0.30, sx: 0.50, sy: 0.62, sz: 1.9 },
+  platy: { r: 0.34, sx: 0.55, sy: 0.80, sz: 1.6 },
+  angel: { r: 0.50, sx: 0.34, sy: 1.30, sz: 1.2 }
+};
+let fishGroup = null, skinTex = null, tailMesh = null;
+function buildFish() {
+  if (fishGroup) scene.remove(fishGroup);
+  fishGroup = new THREE.Group();
+  const c = SHAPES[shape];
+  const mat = new THREE.MeshStandardMaterial({ roughness: 0.38, metalness: 0.35 });
+  if (skinTex) mat.map = skinTex;
+  else mat.color = new THREE.Color(0x9fb4ba);
+  const body = new THREE.Mesh(new THREE.SphereGeometry(c.r, 40, 28), mat);
+  body.scale.set(c.sx, c.sy, c.sz);
+  fishGroup.add(body);
+  const s = new THREE.Shape();
+  s.moveTo(0, 0);
+  s.quadraticCurveTo(-0.3, -0.05, -0.34, -0.2);
+  s.quadraticCurveTo(-0.2, -0.2, -0.14, -0.1);
+  s.quadraticCurveTo(-0.1, 0, -0.14, 0.1);
+  s.quadraticCurveTo(-0.2, 0.2, -0.34, 0.2);
+  s.quadraticCurveTo(-0.3, 0.05, 0, 0);
+  tailMesh = new THREE.Mesh(new THREE.ShapeGeometry(s, 8),
+    new THREE.MeshStandardMaterial({ color: 0xd8f2fa, transparent: true, opacity: 0.65, side: THREE.DoubleSide, roughness: 0.5 }));
+  tailMesh.rotation.y = Math.PI / 2;
+  tailMesh.position.z = -c.r * c.sz * 0.95;
+  fishGroup.add(tailMesh);
+  // eyes — the #1 realism cue
+  const eyeW = new THREE.Mesh(new THREE.SphereGeometry(c.r * 0.11, 12, 10),
+    new THREE.MeshStandardMaterial({ color: 0x14181a, roughness: 0.15 }));
+  const glint = new THREE.Mesh(new THREE.SphereGeometry(c.r * 0.035, 8, 6),
+    new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  for (const side of [-1, 1]) {
+    const e = eyeW.clone();
+    e.position.set(side * c.r * c.sx * 0.72, c.r * 0.28, c.r * c.sz * 0.62);
+    fishGroup.add(e);
+    const gl = glint.clone();
+    gl.position.set(side * c.r * c.sx * 0.78, c.r * 0.33, c.r * c.sz * 0.66);
+    fishGroup.add(gl);
+  }
+  scene.add(fishGroup);
+  sizePreview();
+}
+buildFish();
+
+const clock = new THREE.Clock();
+(function loop() {
+  requestAnimationFrame(loop);
+  const t = clock.getElapsedTime();
+  if (fishGroup) {
+    fishGroup.rotation.y = Math.sin(t * 0.4) * 0.7;
+    fishGroup.position.y = Math.sin(t * 1.2) * 0.03;
+    if (tailMesh) tailMesh.rotation.y = Math.PI / 2 + Math.sin(t * 4) * 0.35;
+  }
+  renderer.render(scene, camera);
+})();
+addEventListener('resize', sizePreview);
+
+// ---------- photo -> color profile ----------
+function rgbStr(a) { return `rgb(${a[0]|0},${a[1]|0},${a[2]|0})`; }
+document.getElementById('up').addEventListener('change', (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const img = new Image();
+  img.onload = () => {
+    const x = pc.getContext('2d');
+    pc.style.display = 'block';
+    // cover-crop to 2:1, keep center
+    const srcAR = img.width / img.height, wantAR = 2;
+    let sw, sh, sx, sy;
+    if (srcAR > wantAR) { sh = img.height; sw = sh * wantAR; sx = (img.width - sw) / 2; sy = 0; }
+    else { sw = img.width; sh = sw / wantAR; sx = 0; sy = (img.height - sh) / 2; }
+    x.drawImage(img, sx, sy, sw, sh, 0, 0, 256, 128);
+    URL.revokeObjectURL(img.src);
+    analyze();
+  };
+  img.src = URL.createObjectURL(f);
+});
+
+function analyze() {
+  const x = pc.getContext('2d');
+  const d = x.getImageData(0, 0, 256, 128).data;
+  const rows = [];
+  for (let r = 0; r < 128; r++) {
+    let R = 0, G = 0, B = 0, n = 0;
+    for (let c = 40; c < 216; c++) { // ignore edges (often background)
+      const i = (r * 256 + c) * 4;
+      R += d[i]; G += d[i + 1]; B += d[i + 2]; n++;
+    }
+    rows.push([R / n, G / n, B / n]);
+  }
+  const sat = ([r, g, b]) => (Math.max(r, g, b) - Math.min(r, g, b)) / 255;
+  const bri = ([r, g, b]) => (r + g + b) / 3 / 255;
+  // stripe = most vivid row in upper-middle band
+  let stripeRow = 48, best = -1;
+  for (let r = 20; r < 90; r++) {
+    const s = sat(rows[r]) * 0.7 + bri(rows[r]) * 0.3;
+    if (s > best) { best = s; stripeRow = r; }
+  }
+  profile = {
+    back: rows[8].slice(), mid: rows[64].slice(), belly: rows[118].slice(),
+    stripe: rows[stripeRow].slice(), stripeRow: stripeRow / 128
+  };
+  const sw = document.getElementById('sw');
+  sw.innerHTML = '';
+  for (const k of ['back', 'stripe', 'mid', 'belly']) {
+    const div = document.createElement('div');
+    div.className = 'sw'; div.title = k; div.style.background = rgbStr(profile[k]);
+    sw.appendChild(div);
+  }
+  badge.textContent = 'skin live — tune sliders, then download';
+  document.getElementById('b-dl').disabled = false;
+  repaint();
+}
+
+function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+function shade(a, f) { return [a[0] * f, a[1] * f, a[2] * f]; }
+
+function repaint() {
+  if (!profile) return;
+  const stripeAmt = document.getElementById('s-stripe').value / 100;
+  const speckAmt = document.getElementById('s-speck').value / 100;
+  const con = 1 + document.getElementById('s-con').value / 100;
+  document.getElementById('v-stripe').textContent = document.getElementById('s-stripe').value + '%';
+  document.getElementById('v-speck').textContent = document.getElementById('s-speck').value + '%';
+  document.getElementById('v-con').textContent = document.getElementById('s-con').value + '%';
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+  const x = c.getContext('2d');
+  const img = x.createImageData(256, 128);
+  const sr = profile.stripeRow * 128;
+  let seed = 42;
+  const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+  for (let r = 0; r < 128; r++) {
+    const t01 = r / 128;
+    // vertical gradient: back -> mid -> belly, with contrast around mid grey
+    let col = t01 < 0.5 ? mix(profile.back, profile.mid, t01 * 2) : mix(profile.mid, profile.belly, (t01 - 0.5) * 2);
+    col = col.map(v => Math.max(0, Math.min(255, 128 + (v - 128) * con)));
+    // stripe band
+    const ds = Math.abs(r - sr);
+    if (ds < 7) {
+      const k = (1 - ds / 7) * stripeAmt;
+      col = mix(col, profile.stripe, k);
+    }
+    for (let cc2 = 0; cc2 < 256; cc2++) {
+      let R = col[0], G = col[1], B = col[2];
+      // scale-row shading
+      const rowWave = Math.sin(r * 0.9) * Math.sin(cc2 * 0.7) * 8;
+      R += rowWave; G += rowWave; B += rowWave;
+      // speckles
+      if (rnd() < speckAmt * 0.06) { const d = (rnd() - 0.6) * 60; R += d; G += d; B += d; }
+      const i = (r * 256 + cc2) * 4;
+      img.data[i] = R; img.data[i + 1] = G; img.data[i + 2] = B; img.data[i + 3] = 255;
+    }
+  }
+  x.putImageData(img, 0, 0);
+  if (skinTex) skinTex.dispose();
+  skinTex = new THREE.CanvasTexture(c);
+  skinTex.colorSpace = THREE.SRGBColorSpace;
+  buildFish();
+  // stash canvas for download
+  repaint._canvas = c;
+}
+for (const id of ['s-stripe', 's-speck', 's-con'])
+  document.getElementById(id).addEventListener('input', repaint);
+
+document.getElementById('shapebtns').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  shape = b.dataset.shape;
+  document.querySelectorAll('#shapebtns button').forEach(o => o.classList.add('off'));
+  b.classList.remove('off');
+  badge.textContent = shape + ' preview' + (profile ? ' — with your skin' : '');
+  buildFish();
+});
+
+document.getElementById('b-dl').addEventListener('click', () => {
+  if (!repaint._canvas) return;
+  const a = document.createElement('a');
+  a.download = 'skin-' + shape + '.png';
+  a.href = repaint._canvas.toDataURL('image/png');
+  a.click();
+  const params = {
+    shape, stripeRow: profile.stripeRow,
+    sliders: {
+      stripe: +document.getElementById('s-stripe').value,
+      speckles: +document.getElementById('s-speck').value,
+      contrast: +document.getElementById('s-con').value
+    }
+  };
+  const b = document.createElement('a');
+  b.download = 'skin-' + shape + '.json';
+  b.href = URL.createObjectURL(new Blob([JSON.stringify(params, null, 2)], { type: 'application/json' }));
+  b.click();
+});
+</script>
+</body>
+</html>
