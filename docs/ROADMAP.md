@@ -36,6 +36,24 @@ model and dimmer level. Default fish are currently neon tetra, platy and (from 4
 up) angelfish; counts scale with tank size. Compatibility rules and broader stocking
 come with the catalog phase.
 
+## Patch 0.2.1 — Backup & restore (done)
+
+- Portable whole-library backup: one JSON file containing every tank's preset,
+  layout seed, fish roster, equipment/lighting settings, substrate, water
+  chemistry and plant health. Not scene geometry or images — those are rebuilt
+  from the catalog/presets, so backups stay small (~4 KB for 3 tanks).
+- Android: system Storage Access Framework dialogs via a WebView JavaScript
+  bridge (`window.TankBackup`), no storage permissions. Save to Downloads/Drive/SD
+  card or any document provider, then open the same file after reinstalling.
+- Web: Blob download, hidden file input and a paste-text restore fallback.
+- Restore shows a preview (tank count/names/export date) and requires a second
+  confirmation; it replaces the current library and rebuilds the active tank.
+- Backup format is versioned (`fishtanksim-backup`, backupVersion 1); records pass
+  through the same normalisation as the live library, with unrecognised presets
+  skipped and duplicate tank ids regenerated.
+- Device test: save to Downloads via the Android picker, uninstall the app,
+  reinstall, restore the file and confirm both tanks return.
+
 ## Phase 0 — Foundation (done in v0.2)
 
 - Per-tank runtime: each tank owns its scene content, fish, plants, substrate,

@@ -9,15 +9,14 @@ the galleries. No web server and no internet site are needed at runtime.
 The repo root contains a debug-signed build:
 
 ```
-../dist/FishTankSim-0.2.0-debug.apk
+../dist/FishTankSim-0.2.1-debug.apk
 ```
 
-Version 0.2.0 adds the multi-tank library (eight presets), per-tank equipment and
-lighting model/dimmer, autosave via WebView DOM storage, and paused background
-tanks. Install it with:
+Version 0.2.1 adds portable backup & restore on top of v0.2's multi-tank library.
+Install it with:
 
 ```bash
-adb install -r ../dist/FishTankSim-0.2.0-debug.apk
+adb install -r ../dist/FishTankSim-0.2.1-debug.apk
 ```
 
 or copy it to the phone and open it (allow installing unknown apps). It is
@@ -87,6 +86,35 @@ WebView 158.0.8127.92):
   then created through the New Tank form on the phone, the app was force-stopped
   and relaunched, and My Tanks still showed both tanks — confirming WebView DOM
   storage persistence on-device.
+- v0.2.1 backup/restore is verified on-device through the full reinstall cycle:
+  My Tanks → Backup all tanks → save to Downloads via the system picker, uninstall
+  the app, install 0.2.1 again, My Tanks → Restore from file → pick the backup →
+  confirm, and both tanks are back (names, presets, active tank, light/substrate/
+  CO₂ settings and plant health).
+
+## Backup & restore internals
+
+- `MainActivity.BackupBridge` is exposed to the WebView as `window.TankBackup`.
+  - `exportBackup(filename, payload)` stages the JSON in the app cache and opens
+    `ACTION_CREATE_DOCUMENT`; on success the chosen URI is written through
+    `ContentResolver`.
+  - `importBackup()` opens `ACTION_OPEN_DOCUMENT`; the selected file is read
+    (max 5 MB) and handed to `window.__tankBackupResult('import','ok',text)`.
+  - Results are returned to the page via `window.__tankBackupResult`, with
+    `ok`, `cancel` or `error` status. The native side also keeps the last result
+    in a pending queue (`pullPendingBackupResult` / `ackBackupResult`) because
+    the WebView can be suspended or recreated while the system picker is in
+    front. If the immediate callback is lost, the page pulls the queued result
+    once it is ready, opens My Tanks if needed, and shows the restore preview
+    instead of silently dropping the action.
+- The browser fallback uses a Blob download and a hidden `<input type="file">`
+  plus a paste-text restore path. Both paths share the same JSON backup format
+  (`format: "fishtanksim-backup"`, `backupVersion: 1`), validated by
+  `parseBackupText` in `src/tanks.js`.
+- Restoring replaces the current library (after preview and a second
+  confirmation), rebuilds the active tank runtime, and persists everything.
+- No Android storage permissions are required — the system picker grants access
+  to just the chosen file.
 
 To repeat the test on any authorized phone (USB debugging on, RSA prompt
 accepted):

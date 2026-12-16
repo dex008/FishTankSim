@@ -8,7 +8,7 @@ import { createEquipment, FILTERS, CO2_SYSTEMS } from './equipment.js';
 import { LIGHTS, lightingMetrics, createLighting } from './lighting.js';
 import {
   TANK_PRESETS, TANK_PRESET_LIST, createTankRecord, cloneTankRecord,
-  loadLibrary, saveLibrary, tankVolumes, fishCount
+  loadLibrary, saveLibrary, tankVolumes, fishCount, makeBackup, parseBackupText
 } from './tanks.js';
 
 // ---------- utils ----------
@@ -26,6 +26,7 @@ const msg = $('msg');
 const qp = new URLSearchParams(location.search);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const REF_TANK = { w: 4.5, h: 3.0, d: 3.0 };
+const APP_VERSION = '0.2.1';
 const PLANT_ORDER = Object.keys(PLANT_CARE);
 const FISH_ORDER = ['angel', 'platy', 'tetra'];
 
@@ -142,6 +143,7 @@ let fishFloorY = -1, bubGeo = null, bubPos = null, NB = 90, preset = null, water
 let careOpen = false, libraryOpen = false, screenMode = false;
 let lastActive = performance.now(), lastSaveAt = 0;
 let newTankNameEdited = false;
+let pendingRestore = null, backupBusy = false;
 
 function persist(force = false) {
   if (!library) return false;
@@ -839,9 +841,15 @@ function deleteTank(id) {
 function openLibrary() {
   if (!library) return;
   if (careOpen) setCarePanel(false);
+  resetRestorePreview();
+  setBackupStatus('');
   libraryOpen = true;
   const overlay = $('library');
-  if (overlay) overlay.hidden = false;
+  if (overlay) {
+    overlay.hidden = false;
+    const card = overlay.querySelector('.library-card');
+    if (card) card.scrollTop = 0;
+  }
   const form = $('new-tank-form');
   if (form) form.hidden = true;
   showLibMsg('');
@@ -923,6 +931,128 @@ function createTankFromForm() {
   switchActiveTank(record.id);
   showLibMsg(`Created "${record.name}".`);
 }
+
+// ---------- backup / restore ----------
+function backupFilename() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  return `fishtanksim-backup-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`;
+}
+function setBackupStatus(text, kind = '') {
+  const el = $('backup-status');
+  if (!el) return;
+  el.textContent = text || '';
+  el.className = 'backup-status' + (kind ? ' ' + kind : '');
+}
+function resetRestorePreview() {
+  pendingRestore = null;
+  const btn = $('b-restore-confirm');
+  if (btn) btn.hidden = true;
+}
+function createBackupText() {
+  if (activeRecord) persist(true);
+  return JSON.stringify(makeBackup(library, APP_VERSION), null, 2);
+}
+function startBackup() {
+  if (backupBusy || !library) return;
+  let text;
+  try { text = createBackupText(); } catch (e) { setBackupStatus('Could not create backup: ' + e.message, 'err'); return; }
+  const filename = backupFilename();
+  if (window.TankBackup && typeof window.TankBackup.exportBackup === 'function') {
+    backupBusy = true;
+    setBackupStatus('Choose where to save "' + filename + '" (Downloads recommended)…', '');
+    try { window.TankBackup.exportBackup(filename, text); }
+    catch (e) { backupBusy = false; setBackupStatus('Could not open the Android file picker: ' + e.message, 'err'); }
+  } else {
+    try {
+      const blob = new Blob([text], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename; a.style.display = 'none';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
+      setBackupStatus('Backup downloaded: ' + filename + ' — ' + library.tanks.length + ' tank' + (library.tanks.length === 1 ? '' : 's') + '.', 'ok');
+    } catch (e) { setBackupStatus('Could not download backup: ' + e.message, 'err'); }
+  }
+}
+function startRestoreFromFile() {
+  if (window.TankBackup && typeof window.TankBackup.importBackup === 'function') {
+    setBackupStatus('Choose a FishTankSim backup file…', '');
+    try { window.TankBackup.importBackup(); }
+    catch (e) { setBackupStatus('Could not open the Android file picker: ' + e.message, 'err'); }
+  } else {
+    const inp = $('backup-file');
+    if (inp) { inp.value = ''; inp.click(); }
+  }
+}
+function previewRestoreFromText(text) {
+  resetRestorePreview();
+  let result;
+  try { result = parseBackupText(text); }
+  catch (e) { setBackupStatus(e.message, 'err'); return; }
+  for (const rec of result.library.tanks) sanitizeRecordAgainstCatalog(rec);
+  pendingRestore = result.library;
+  const lib = result.library;
+  const names = lib.tanks.map((t) => t.name);
+  const label = names.slice(0, 4).join(', ') + (names.length > 4 ? ', …' : '');
+  const when = result.exportedAt ? new Date(result.exportedAt).toLocaleString() : 'unknown date';
+  const btn = $('b-restore-confirm');
+  if (btn) {
+    btn.hidden = false;
+    btn.textContent = 'Replace my tanks with this backup (' + lib.tanks.length + ')';
+  }
+  const skipped = result.skippedTankCount ? ' (' + result.skippedTankCount + ' unrecognised record(s) skipped)' : '';
+  setBackupStatus('Backup ready — ' + lib.tanks.length + ' tank' + (lib.tanks.length === 1 ? '' : 's') + ' from ' + when + ': ' + label + skipped + '. Restoring will replace the current ' + library.tanks.length + ' tank' + (library.tanks.length === 1 ? '' : 's') + '.', '');
+}
+function confirmRestore() {
+  if (!pendingRestore) return;
+  const restored = pendingRestore;
+  pendingRestore = null;
+  const btn = $('b-restore-confirm');
+  if (btn) btn.hidden = true;
+  for (const rt of runtimeCache.values()) scene.remove(rt.root);
+  runtimeCache.clear();
+  active = null;
+  activeRecord = null;
+  library = restored;
+  if (!library.tanks.some((t) => t.id === library.activeTankId)) library.activeTankId = library.tanks[0].id;
+  const form = $('new-tank-form');
+  if (form) form.hidden = true;
+  const rec = library.tanks.find((t) => t.id === library.activeTankId) || library.tanks[0];
+  const rt = ensureRuntime(rec);
+  bindRuntime(rt);
+  refreshTankSelect();
+  renderLibrary();
+  persist(true);
+  setBackupStatus('Restored ' + library.tanks.length + ' tank' + (library.tanks.length === 1 ? '' : 's') + ' — active: ' + rec.name + '. Keep this backup file safe for next time.', 'ok');
+}
+window.__tankBackupResult = function (action, status, payload, fromNative = true) {
+  backupBusy = false;
+  console.log('[tanksim] backup result:', action, status, typeof payload === 'string' ? payload.length + ' chars' : '');
+  try {
+    if (action === 'export') {
+      if (status === 'ok') {
+        if (!libraryOpen) openLibrary();
+        setBackupStatus('Backup saved. Keep it somewhere safe (Downloads, Google Drive, SD card).', 'ok');
+      } else if (status === 'cancel') setBackupStatus('Backup cancelled — no file was written.', '');
+      else setBackupStatus('Backup failed: ' + (payload || 'unknown error'), 'err');
+    } else if (action === 'import') {
+      if (status === 'ok') {
+        // The WebView can be suspended/recreated while the Android picker is open;
+        // make sure the library overlay is visible before showing the restore preview.
+        if (!libraryOpen) openLibrary();
+        previewRestoreFromText(payload);
+      } else if (status === 'cancel') setBackupStatus('Restore cancelled.', '');
+      else setBackupStatus('Could not open backup: ' + (payload || 'unknown error'), 'err');
+    }
+  } finally {
+    try {
+      if (window.TankBackup && typeof window.TankBackup.ackBackupResult === 'function') {
+        window.TankBackup.ackBackupResult();
+      }
+    } catch (e) { /* bridge was torn down with the page */ }
+  }
+};
 
 // ---------- event wiring ----------
 let screenModeInit = false;
@@ -1075,6 +1205,38 @@ $('new-preset').onchange = (e) => { wake(); applyPresetToNewForm(e.target.value,
 $('new-name').addEventListener('input', () => { newTankNameEdited = true; });
 $('new-create').onclick = (e) => { e.stopPropagation(); createTankFromForm(); };
 $('library').addEventListener('pointerdown', (e) => { if (e.target === $('library')) closeLibrary(); });
+
+// backup / restore controls
+$('b-backup').onclick = (e) => { e.stopPropagation(); wake(); startBackup(); };
+$('b-restore-file').onclick = (e) => {
+  e.stopPropagation(); wake();
+  resetRestorePreview();
+  startRestoreFromFile();
+};
+$('b-restore-text').onclick = (e) => {
+  e.stopPropagation(); wake();
+  const ta = $('backup-text');
+  const text = ta ? ta.value : '';
+  if (!text || !text.trim()) {
+    resetRestorePreview();
+    setBackupStatus('Paste a backup JSON into the box first, then press "Read pasted backup".', 'err');
+    return;
+  }
+  previewRestoreFromText(text);
+};
+$('b-restore-confirm').onclick = (e) => { e.stopPropagation(); wake(); confirmRestore(); };
+$('backup-file').addEventListener('change', async (e) => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  if (file.size > 5 * 1024 * 1024) { setBackupStatus('Backup file is too large (max 5 MB).', 'err'); return; }
+  try {
+    const text = await file.text();
+    previewRestoreFromText(text);
+  } catch (err) {
+    setBackupStatus('Could not read that file: ' + err.message, 'err');
+  }
+});
 
 // keyboard + pointer controls
 addEventListener('pointermove', () => { if (!screenMode) lastActive = performance.now(); });
@@ -1344,7 +1506,22 @@ window.__tankSim = {
     switchActiveTank(r.id);
     return r.id;
   },
-  tick: () => tickSim(true)
+  tick: () => tickSim(true),
+  backupText: () => createBackupText()
 };
 
 animate();
+
+// A picker result can arrive while the WebView is being recreated; pull any
+// queued native result now that the page and handlers are alive.
+if (window.TankBackup && typeof window.TankBackup.pullPendingBackupResult === 'function') {
+  try {
+    const raw = window.TankBackup.pullPendingBackupResult();
+    if (raw) {
+      const r = JSON.parse(raw);
+      window.__tankBackupResult(r.action, r.status, r.payload, false);
+    }
+  } catch (e) {
+    console.warn('[tanksim] could not read pending backup result', e);
+  }
+}

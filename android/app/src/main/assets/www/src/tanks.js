@@ -203,3 +203,54 @@ export function saveLibrary(lib) {
     return false;
   }
 }
+
+// ---------- portable backup / restore ----------
+export const BACKUP_FORMAT = 'fishtanksim-backup';
+export const BACKUP_VERSION = 1;
+
+export function makeBackup(lib, appVersion = '0.2.1') {
+  return {
+    format: BACKUP_FORMAT,
+    backupVersion: BACKUP_VERSION,
+    appVersion,
+    exportedAt: new Date().toISOString(),
+    library: normalizeLibrary(lib)
+  };
+}
+
+// Strict-ish reader: a file must carry our magic format and at least one
+// recognised tank preset. Other fields are merged with defaults by
+// normalizeLibrary, so backups stay compatible across small schema additions.
+export function parseBackupText(text) {
+  if (typeof text !== 'string' || !text.trim()) throw new Error('No backup text provided.');
+  let data;
+  try { data = JSON.parse(text); } catch (e) { throw new Error('That is not valid JSON.'); }
+  if (!data || typeof data !== 'object' || data.format !== BACKUP_FORMAT) {
+    throw new Error('This is not a FishTankSim backup file.');
+  }
+  const bv = Number(data.backupVersion) || 0;
+  if (bv < 1) throw new Error('Backup version is missing or unsupported.');
+  if (bv > BACKUP_VERSION) throw new Error('This backup was made with a newer FishTankSim version.');
+  const rawLib = data.library;
+  if (!rawLib || typeof rawLib !== 'object' || !Array.isArray(rawLib.tanks)) {
+    throw new Error('The backup does not contain a tank library.');
+  }
+  const valid = rawLib.tanks.filter((t) => t && typeof t === 'object' && TANK_PRESETS[t.presetId]);
+  if (!valid.length) throw new Error('The backup contains no valid tanks.');
+  const library = normalizeLibrary({ ...rawLib, tanks: valid });
+  // Two records with the same id would share a cached scene; make ids unique.
+  const seen = new Set();
+  for (const t of library.tanks) {
+    if (seen.has(t.id)) t.id = newTankId();
+    seen.add(t.id);
+  }
+  if (!library.tanks.some((t) => t.id === library.activeTankId)) library.activeTankId = library.tanks[0].id;
+  return {
+    library,
+    exportedAt: data.exportedAt || null,
+    appVersion: data.appVersion || null,
+    backupVersion: bv,
+    originalTankCount: rawLib.tanks.length,
+    skippedTankCount: rawLib.tanks.length - valid.length
+  };
+}

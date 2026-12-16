@@ -8,8 +8,11 @@ that works like a screensaver. Built with Three.js, no build step required.
 (nano cube through 90 L), switch the active tank from the HUD or My Tanks, and
 give every tank its own substrate, filter, CO₂ system, light model with dimmer,
 fish roster, aquascape and water chemistry. Background tanks pause; everything
-is autosaved locally. See [`docs/ROADMAP.md`](docs/ROADMAP.md) for the agreed
-plan toward editors, a larger species catalog and deeper simulation.
+is autosaved locally. **v0.2.1 adds portable backup & restore:** save the whole
+library to one JSON file (Android system file picker; browser download/file
+input/paste) and restore it after reinstalling the app. See
+[`docs/ROADMAP.md`](docs/ROADMAP.md) for the agreed plan toward editors, a larger
+species catalog and deeper simulation.
 
 ![Shallow stream tank running in TankSim v0.2](screenshots/tank-stream.png)
 
@@ -47,11 +50,11 @@ Controls:
 
 ## Android app
 
-A ready-to-install debug APK is in [`dist/FishTankSim-0.2.0-debug.apk`](dist/FishTankSim-0.2.0-debug.apk)
+A ready-to-install debug APK is in [`dist/FishTankSim-0.2.1-debug.apk`](dist/FishTankSim-0.2.1-debug.apk)
 (about 4.3 MB):
 
 ```bash
-adb install -r dist/FishTankSim-0.2.0-debug.apk
+adb install -r dist/FishTankSim-0.2.1-debug.apk
 # or copy the APK to the phone and open it (allow installing unknown apps)
 ```
 
@@ -78,9 +81,16 @@ adb install -r dist/FishTankSim-0.2.0-debug.apk
   verified the Plant care popover and its **Turn CO₂ ON** action, **− / +** zoom,
   the compact tank/lighting setup, and the **My Tanks** overlay. I created a
   second tank on the phone, force-stopped and relaunched the app, and the library
-  still listed both tanks with the new one active. The v0.2 APK loads `?models=0`
-  so the optional missing `.glb` fish files create no 404 log noise. Tank library
+  still listed both tanks with the new one active. The APK loads `?models=0` so
+  the optional missing `.glb` fish files create no 404 log noise. Tank library
   data is stored with WebView DOM storage.
+- **v0.2.1 backup/restore was tested end-to-end on the phone:** My Tanks →
+  **Backup all tanks** → saved `fishtanksim-backup-20261216-1533.json` in Downloads
+  through the Android system picker; **`adb uninstall`** cleared the app data;
+  installed 0.2.1 fresh; My Tanks → **Restore from file** → picked the JSON from
+  Downloads → the restore preview showed 2 tanks → **Replace my tanks** restored
+  both tanks with `Normal 40 L` active. The result is saved as
+  `screenshots/android-library.png` below.
 - One-command device test (after connecting an authorized ADB phone):
   `node tools/test-android-device.mjs` — installs the APK, launches it, waits
   10 s, saves `screenshots/android-device.png` and prints relevant logcat lines.
@@ -89,7 +99,9 @@ adb install -r dist/FishTankSim-0.2.0-debug.apk
 
 ![FishTankSim running on a TECNO LJ8k in landscape](screenshots/android-device.png)
 
-![My Tanks overlay on the TECNO](screenshots/android-library.png)
+![My Tanks overlay on the TECNO — two tanks restored after a reinstall](screenshots/android-library.png)
+
+![Backup saved via the Android system file picker on the TECNO](screenshots/android-backup-saved.png)
 
 ![New Tank form on the TECNO — fits without forcing the keyboard](screenshots/android-newtank.png)
 
@@ -149,6 +161,17 @@ prices, currency or unlock requirements yet.
   dimensions; hardscape, plants, equipment, fish spawn bounds, caustics and camera
   fit all follow the actual tank size. Per-style layout templates and a custom-size
   wizard are planned in the editor phase.
+- **Backup & restore** inside **My Tanks**: **Backup all tanks** writes one JSON
+  file containing every tank (preset, layout seed, fish roster, settings, water
+  chemistry and plant health). On Android this opens the system file picker
+  (Storage Access Framework; no storage permission needed); in a browser it
+  downloads a file. **Restore from file** opens the picker/file input, previews
+  the backup, then replaces the current library on confirmation. A paste-text
+  fallback lives under “Restore by pasting backup text”. Backups are
+  reinstall-safe if you keep the file outside the app (Downloads, Drive, SD card).
+
+  ![Backup preview in My Tanks before confirming a restore](screenshots/backup-preview.png)
+
 - A subtle bug in frame timing was fixed in v0.2: fish now travel at their intended
   slow burst-and-coast pace, with the slower body/tail stroke and fin flutter matched
   to that pace.
@@ -320,7 +343,7 @@ docs/ROADMAP.md         agreed multi-tank / editor / catalog / sim plan
 vendor/                 local Three.js 0.160 module + needed addons (offline)
 assets/skins/           photo-derived fish skins (PNG)
 android/                Android WebView wrapper project (see android/README.md)
-dist/                   built APK (FishTankSim-0.2.0-debug.apk)
+dist/                   built APK (FishTankSim-0.2.1-debug.apk)
 tools/make_skins.py     builds the skins from the reference photos
 tools/fetch-refs.mjs    downloads the reference photos
 tools/vendor-three.mjs  re-downloads the vendored Three.js files

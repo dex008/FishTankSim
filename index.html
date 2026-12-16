@@ -80,6 +80,24 @@
           <button id="b-lib-close" type="button">Back to tank</button>
         </div>
       </div>
+      <div class="backup-bar">
+        <div class="backup-info">
+          <div class="backup-title">Backup &amp; restore</div>
+          <div class="backup-sub">Save every tank to one JSON file. Keep it in Downloads or Drive; after reinstalling, come back here and restore it.</div>
+        </div>
+        <div class="backup-actions">
+          <button id="b-backup" type="button">Backup all tanks</button>
+          <button id="b-restore-file" type="button">Restore from file</button>
+          <input id="backup-file" type="file" accept=".json,application/json,text/plain" hidden />
+        </div>
+        <details class="backup-advanced">
+          <summary>Restore by pasting backup text</summary>
+          <textarea id="backup-text" placeholder="Paste a FishTankSim backup JSON here…" spellcheck="false"></textarea>
+          <button id="b-restore-text" type="button">Read pasted backup</button>
+        </details>
+        <button id="b-restore-confirm" type="button" hidden>Replace my tanks with this backup</button>
+        <div id="backup-status" class="backup-status" role="status"></div>
+      </div>
       <div id="new-tank-form" class="new-tank-form" hidden>
         <div class="new-tank-grid">
           <label class="equip-field"><span>Name</span><input id="new-name" type="text" maxlength="44" autocomplete="off" /></label>

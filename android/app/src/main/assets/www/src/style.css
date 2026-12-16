@@ -88,6 +88,21 @@ body.screen #care-panel { opacity: 0; pointer-events: none; }
 .tank-actions button[disabled] { opacity: .45; }
 .tank-actions button[data-act="delete"] { background: #4a1820; border-color: rgba(255,120,120,.35); color: #ffd4d4; }
 .library-foot { font-size: 10.5px; color: #86b7c7; margin-top: 10px; line-height: 1.4; }
+.backup-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 12px; padding: 10px 12px; border: 1px solid rgba(120,220,255,.2); border-radius: 10px; background: rgba(7,30,42,.55); }
+.backup-info { flex: 1 1 260px; min-width: 0; }
+.backup-title { font-size: 11px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; color: #a9e4f5; }
+.backup-sub { font-size: 10.5px; color: #9fd8e8; margin-top: 2px; line-height: 1.35; }
+.backup-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.backup-actions button, .backup-bar button { flex: 0 0 auto; padding: 6px 10px; font-size: 11px; }
+#b-backup { background: #0e6b8a; }
+.backup-advanced { flex: 1 1 100%; font-size: 11px; color: #9fd8e8; }
+.backup-advanced summary { cursor: pointer; pointer-events: auto; }
+.backup-advanced textarea { width: 100%; box-sizing: border-box; min-height: 68px; max-height: 150px; margin-top: 6px; background: #0b1f29; color: #d6f6ff; border: 1px solid rgba(120,220,255,.3); border-radius: 7px; padding: 6px; font: 10.5px/1.35 ui-monospace, Consolas, monospace; resize: vertical; }
+.backup-advanced button { margin-top: 6px; }
+#b-restore-confirm { background: #0e6b8a; }
+.backup-status { flex: 1 1 100%; min-height: 14px; font-size: 10.5px; color: #ffd07a; line-height: 1.35; }
+.backup-status.ok { color: #b6ff9e; }
+.backup-status.err { color: #ff9b9b; }
 body.screen #library { display: none; }
 
 /* Compact HUD for phones / Android WebView landscape */
@@ -134,4 +149,10 @@ body.screen #library { display: none; }
   .tank-name-input { font-size: 11px; }
   .tank-meta { font-size: 9.5px; }
   .tank-actions button { font-size: 9.5px; padding: 3px 6px; }
+  .backup-bar { padding: 8px; gap: 6px; }
+  .backup-title { font-size: 10px; }
+  .backup-sub { font-size: 9.5px; }
+  .backup-actions { gap: 5px; }
+  .backup-actions button, .backup-bar button { font-size: 10px; padding: 5px 8px; }
+  .backup-advanced { font-size: 10px; }
 }
