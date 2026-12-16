@@ -24,7 +24,7 @@ Then open **http://127.0.0.1:8080/**.
 
 Controls:
 
-- **Drag** to orbit, **scroll** to zoom
+- **Drag** to orbit; **scroll**, **pinch**, or the on-screen **− / +** buttons to zoom (min/max clamped)
 - **F** fullscreen
 - **S** screensaver mode (UI hides; camera drifts slowly)
 - Idle for 60 seconds to enter screensaver mode automatically
@@ -58,10 +58,23 @@ adb install dist/FishTankSim-0.1.0-debug.apk
 - The bundled APK is debug-signed for sideloading/testing; make a signed
   release build before publishing to a store.
 - Touch layout: below 840 px wide or 500 px tall the HUD switches to a compact
-  phone-landscape layout; tap **Plants** for care advice and drag the tank to
-  orbit.
+  phone-landscape layout; tap **Plants** for care advice, drag the tank to
+  orbit, pinch or use the round **− / +** buttons to zoom.
+- **Tested on a TECNO LJ8k** (Android 16 / API 36, WebView 158.0.8127.92):
+  installed, cold-launched, running at ~58–60 FPS after loading; touch
+  tests verified opening the Plant care popover, tapping **Turn CO₂ ON** inside
+  it (CO₂ started rising and the advice updated), and zooming in/out with the
+  **− / +** controls. The APK now loads `?models=0` so the optional missing
+  `.glb` fish files don't create 404 log noise.
+- One-command device test (after connecting an authorized ADB phone):
+  `node tools/test-android-device.mjs` — installs the APK, launches it, waits
+  10 s, saves `screenshots/android-device.png` and prints relevant logcat lines.
 
-![Compact phone-landscape HUD at 800x400](screenshots/phone-landscape.png)
+![FishTankSim running on a TECNO LJ8k in landscape](screenshots/android-device.png)
+
+![Plant care advice on the TECNO after tapping Plants](screenshots/android-care.png)
+
+![Zoomed-in camera using the on-screen + button on the TECNO](screenshots/android-zoom-in.png)
 
 More pages:
 
@@ -190,6 +203,7 @@ tools/make_skins.py     builds the skins from the reference photos
 tools/fetch-refs.mjs    downloads the reference photos
 tools/vendor-three.mjs  re-downloads the vendored Three.js files
 tools/sync-android-assets.mjs  copies the web app into the Android assets
+tools/test-android-device.mjs  installs + launches the APK on a connected phone
 tools/make_android_icons.py    generates launcher icons
 tools/refs/             reference photos + CREDITS.md
 tools/fish-gallery.html

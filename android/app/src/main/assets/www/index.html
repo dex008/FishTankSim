@@ -19,7 +19,7 @@
   <div id="hud">
     <div class="title">
       <h1>TankSim <span>v0.1 test tank — 40L</span></h1>
-      <p>Drag to look &bull; Scroll to zoom &bull; <b>F</b> fullscreen &bull; <b>S</b> screensaver &bull; idle 60s auto-hides &bull; <a href="./tools/fish-gallery.html" target="_blank">Fish gallery</a> &bull; <a href="./tools/scenery-gallery.html" target="_blank">Scenery gallery</a></p>
+      <p>Drag to look &bull; Scroll / pinch or &plusmn; to zoom &bull; <b>F</b> fullscreen &bull; <b>S</b> screensaver &bull; idle 60s auto-hides &bull; <a href="./tools/fish-gallery.html" target="_blank">Fish gallery</a> &bull; <a href="./tools/scenery-gallery.html" target="_blank">Scenery gallery</a></p>
     </div>
     <div class="panel">
       <div class="row"><span>Temp</span><b id="v-temp">25.0°C</b></div>
@@ -60,6 +60,10 @@
       <button id="care-light">Turn Light ON</button>
     </div>
     <div class="care-note">Root feeders: Cryptocoryne, Vallisneria, Monte Carlo. Water-column feeders: the rest. Aqua soil also feeds roots.</div>
+  </div>
+  <div id="zoom" class="zoom-ctl" aria-label="Camera zoom">
+    <button id="zoom-out" title="Zoom out" aria-label="Zoom out">&minus;</button>
+    <button id="zoom-in" title="Zoom in" aria-label="Zoom in">+</button>
   </div>
   <div id="wake">move mouse / tap / press key to wake</div>
   <div id="loader">loading water…</div>

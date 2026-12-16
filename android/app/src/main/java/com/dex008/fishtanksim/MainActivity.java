@@ -25,7 +25,7 @@ import androidx.webkit.WebViewAssetLoader;
  * work without a web server or internet connection.
  */
 public class MainActivity extends Activity {
-    private static final String START_URL = "https://appassets.androidplatform.net/assets/www/index.html";
+    private static final String START_URL = "https://appassets.androidplatform.net/assets/www/index.html?models=0";
     private WebView webView;
     private WebViewAssetLoader assetLoader;
 

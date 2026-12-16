@@ -47,9 +47,12 @@ Open the `android/` folder in Android Studio as an alternative. Create
 - `MainActivity.java` creates a full-screen WebView, hides the system bars,
   keeps the screen on and intercepts requests through `WebViewAssetLoader`.
 - The web app is loaded from the local origin
-  `https://appassets.androidplatform.net/assets/www/index.html`; that makes
-  ES modules, import maps, `fetch` and WebGL textures work exactly as in the
-  browser.
+  `https://appassets.androidplatform.net/assets/www/index.html?models=0`; that
+  makes ES modules, import maps, `fetch` and WebGL textures work exactly as in
+  the browser. `models=0` tells the web app to skip the optional `.glb` fish
+  overrides, so the bundled build needs no missing-asset requests.
+- Touch camera controls: one finger drags/orbits, two fingers pinch-zoom, and
+  round **− / +** buttons at bottom center zoom in/out with a tap.
 - Files under `app/src/main/assets/www/` are generated copies from the main
   web app. After editing the web files, run from the repo root:
 
@@ -58,6 +61,33 @@ Open the `android/` folder in Android Studio as an alternative. Create
   ```
 
   then rebuild the APK.
+
+## Tested on a Tecno phone
+
+A debug build was installed and tested on a **TECNO LJ8k** (Android 16, API 36,
+WebView 158.0.8127.92):
+
+- Cold launch, fullscreen landscape; frame rate settled at ~60 FPS after the
+  first few loading frames.
+- Tapping **Plants CARE** opened the care popover over the tank; it listed
+  Rotala / Monte Carlo health and reasons, and tapping **Turn CO₂ ON** inside
+  the popover started CO₂ injection and changed the advice to "wait for
+  CO₂ to build up".
+- Tapping **+** twice zoomed the camera in and tapping **−** twice zoomed back
+  out; pinch-zoom uses the same pointer-handling code.
+
+To repeat the test on any authorized phone (USB debugging on, RSA prompt
+accepted):
+
+```bash
+node tools/test-android-device.mjs
+```
+
+The helper re-installs the APK, launches it, wakes the screen, saves
+`screenshots/android-device.png` and prints relevant WebView/logcat lines. If
+no authorized device is visible it prints phone USB-debugging instructions
+(including Tecno HiOS steps). For wireless debugging, pair with
+`adb pair <ip>:<pair-port>` and connect with `adb connect <ip>:<port>` first.
 
 ## Notes
 
@@ -69,3 +99,8 @@ Open the `android/` folder in Android Studio as an alternative. Create
 - The app declares the INTERNET permission because Android WebView expects it
   for its network stack, but every asset is served locally and no external
   site is loaded.
+- After changing web files, run `node tools/sync-android-assets.mjs` before
+  rebuilding so the bundled copy stays in sync; otherwise the APK keeps the
+  previous web build.
+- The helper writes a full logcat dump to `tools/android-device-logcat.txt`
+  (gitignored) for debugging.

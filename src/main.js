@@ -184,16 +184,22 @@ const MODEL_CONF = {
   platy: { size: 0.40, rotY: 0 },
   angel: { size: 0.62, rotY: 0 }
 };
-try {
-  const gltfLoader = new GLTFLoader();
-  for (const k of Object.keys(MODEL_CONF)) {
-    try {
-      const gltf = await gltfLoader.loadAsync('./assets/fish/' + k + '.glb');
-      MODELS[k] = gltf.scene;
-      console.log('[tanksim] real model loaded:', k);
-    } catch (e) { console.log('[tanksim] no model for ' + k + ' — procedural stand-in'); }
-  }
-} catch (e) { console.warn('[tanksim] model loading disabled', e); }
+// The Android shell loads ?models=0 so the missing optional GLB files do not
+// cause 404 log noise in the bundled app.
+if (new URLSearchParams(location.search).get('models') === '0') {
+  console.log('[tanksim] optional GLB fish models skipped');
+} else {
+  try {
+    const gltfLoader = new GLTFLoader();
+    for (const k of Object.keys(MODEL_CONF)) {
+      try {
+        const gltf = await gltfLoader.loadAsync('./assets/fish/' + k + '.glb');
+        MODELS[k] = gltf.scene;
+        console.log('[tanksim] real model loaded:', k);
+      } catch (e) { console.log('[tanksim] no model for ' + k + ' — procedural stand-in'); }
+    }
+  } catch (e) { console.warn('[tanksim] model loading disabled', e); }
+}
 
 function makeModelFish(kind, i, g) {
   const cfg = MODEL_CONF[kind];
@@ -610,16 +616,68 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('pointerdown', wake);
 addEventListener('resize', () => { if (careOpen) positionCarePanel(); });
-let dragging = false, px = 0, py = 0;
-canvas.addEventListener('pointerdown', (e) => { dragging = true; px = e.clientX; py = e.clientY; autoOrbit = false; });
-addEventListener('pointerup', () => dragging = false);
+// Pointer / touch camera controls: one finger orbits, two fingers pinch-zoom,
+// and mouse wheel / on-screen buttons zoom. touch-action: none on #scene keeps
+// Android WebView from scrolling or page-zooming while the canvas is in use.
+const pointers = new Map();
+let dragging = false, px = 0, py = 0, pinchDist = 0;
+function pairDistance() {
+  const pts = [...pointers.values()];
+  if (pts.length < 2) return 0;
+  return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+}
+function zoomBy(factor) {
+  dist = Math.max(4.5, Math.min(11, dist * factor));
+}
+function releasePointer(e) {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.delete(e.pointerId);
+  pinchDist = 0;
+  if (pointers.size === 1) {
+    const p = pointers.values().next().value;
+    dragging = true; px = p.x; py = p.y; autoOrbit = false;
+  } else if (pointers.size === 0) {
+    dragging = false;
+  }
+}
+canvas.addEventListener('pointerdown', (e) => {
+  if (screenMode) return;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  try { canvas.setPointerCapture(e.pointerId); } catch {}
+  autoOrbit = false;
+  if (pointers.size === 1) {
+    dragging = true; px = e.clientX; py = e.clientY;
+  } else if (pointers.size === 2) {
+    dragging = false; pinchDist = pairDistance();
+  }
+});
 addEventListener('pointermove', (e) => {
+  if (!pointers.has(e.pointerId)) {
+    if (!screenMode) lastActive = performance.now();
+    return;
+  }
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size >= 2) {
+    const d = pairDistance();
+    if (pinchDist > 0 && d > 0) {
+      // fingers apart -> d grows -> factor < 1 -> dist shrinks -> zoom in
+      zoomBy(pinchDist / d);
+    }
+    pinchDist = d;
+    lastActive = performance.now();
+    return;
+  }
   if (!dragging || screenMode) return;
-  yaw -= (e.clientX - px) * 0.005; pitch += (e.clientY - py) * 0.003;
+  yaw -= (e.clientX - px) * 0.005;
+  pitch += (e.clientY - py) * 0.003;
   pitch = Math.max(0.05, Math.min(1.1, pitch));
   px = e.clientX; py = e.clientY; lastActive = performance.now();
 });
-addEventListener('wheel', (e) => { if (!screenMode) dist = Math.max(4.5, Math.min(11, dist + e.deltaY * 0.003)); }, { passive: true });
+addEventListener('pointerup', releasePointer);
+addEventListener('pointercancel', releasePointer);
+addEventListener('wheel', (e) => { if (!screenMode) zoomBy(1 + e.deltaY * 0.0012); }, { passive: true });
+$('zoom-in').addEventListener('click', (e) => { e.stopPropagation(); wake(); zoomBy(0.85); });
+$('zoom-out').addEventListener('click', (e) => { e.stopPropagation(); wake(); zoomBy(1 / 0.85); });
 
 // ---------- loop ----------
 const clock = new THREE.Clock();
