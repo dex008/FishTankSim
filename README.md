@@ -26,7 +26,7 @@ Controls:
 - **F** fullscreen
 - **S** screensaver mode (UI hides; camera drifts slowly)
 - Idle for 60 seconds to enter screensaver mode automatically
-- Dashboard buttons: **Feed**, **Light**, **Filter**, **Aerator**
+- Dashboard buttons: **Feed**, **Light**, **Filter**, **Aerator**, **CO₂**, **Fertilize**
 - `?dist=3.4&pitch=0.10&yaw=0.55&still=1` gives a fixed close-up camera
 
 More pages:
@@ -65,13 +65,28 @@ Vallisneria, Anubias, Cryptocoryne wendtii, Rotala rotundifolia, Monte Carlo
 carpet and Java moss. Leaves have per-species shapes, vein textures, and many
 of them sway independently.
 
+Each plant species also has **light, CO₂ and nutrient requirements** used by the
+simulation. Low-tech plants (Bucephalandra, Java fern, Anubias, Java moss,
+Cryptocoryne) are content with the light on and ambient CO₂; the high-tech
+plants (Rotala, Monte Carlo) want CO₂ injection and fertilizer. Leaf colours
+yellow/brown when a species is unhappy, and hovering the **Plants** row shows
+the per-species health breakdown.
+
 ## Simulation currently implemented
 
-A small striped-control loop runs once per second and drives the dashboard:
-temperature, pH, dissolved oxygen, ammonia, nitrite and nitrate. Feeding raises
-ammonia/nitrate, the filter converts wastes, the aerator raises oxygen, and a
-low-oxygen water state makes the fish rise to the surface and gasp. The fish
-state indicator, stripe fading and darting are driven from those values.
+A once-per-second control loop drives the dashboard: temperature, pH, dissolved
+oxygen, CO₂, ammonia, nitrite and nitrate.
+
+- **Feeding** raises ammonia/nitrate; the filter converts wastes; the aerator
+  raises oxygen. Low oxygen makes fish rise and gasp.
+- **Light** (on/off) feeds plant growth but also drives nitrate consumption.
+- **CO₂** slowly builds up to ~28 ppm, lowers pH, raises plant CO₂ availability
+  and can lower oxygen when the aerator is off.
+- **Fertilize** tops up nutrients (and nitrate) for the nutrient-hungry plants.
+- **Plant health** is tracked per species from 0–100% based on available light,
+  CO₂ and nutrients. It rises/falls slowly and controls leaf tinting.
+- The fish state indicator, stripe fading and darting are driven from the water
+  values.
 
 This is an early prototype: the equipment shop, currencies, breeding, multiple
 tanks and the full species-specific biology are designed but not built yet.

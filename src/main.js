@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createProceduralFish, setFishEnvironment, setFishSkins } from './fishfactory.js';
-import { createAquascape } from './aquascape.js';
+import { createAquascape, PLANT_CARE, setPlantCondition } from './aquascape.js';
 
 // ---------- utils ----------
 function mulberry32(seed) {
@@ -304,8 +304,11 @@ for (let i = 0; i < ND; i++) {
 dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
 scene.add(new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0x9fdcff, size: 0.015, transparent: true, opacity: 0.45 })));
 
-// ---------- minimal water sim ----------
-const sim = { temp: 25.2, ph: 7.0, o2: 7.6, nh3: 0, no2: 0, no3: 5, light: true, filter: true, air: true, foodClock: 0 };
+// ---------- water + plant sim ----------
+const sim = {
+  temp: 25.2, ph: 7.0, o2: 7.6, co2: 3.0, nh3: 0, no2: 0, no3: 5,
+  light: true, filter: true, air: true, co2On: false, fert: 0, foodClock: 0
+};
 const $ = (id) => document.getElementById(id);
 const msg = $('msg');
 function feed() {
@@ -318,31 +321,86 @@ function feed() {
     food.push({ mesh: m, vel: 0.25 + rand() * 0.2 });
   }
 }
-setInterval(() => {
+
+// Each species drifts toward a target health based on how well its light,
+// CO2 and nutrient needs are met by the tank right now.
+const PLANT_ORDER = Object.keys(PLANT_CARE);
+const plantHealth = Object.fromEntries(PLANT_ORDER.map((k) => [k, 0.85]));
+
+function updatePlants() {
+  const lightAvail = sim.light ? 1.0 : 0.2;
+  const co2Avail = Math.min(1, Math.max(0, 0.35 + 0.65 * ((sim.co2 - 3) / 25)));
+  const no3Score = Math.min(1, Math.max(0, (sim.no3 - 1) / 18));
+  const nutAvail = Math.min(1, Math.max(0, 0.25 + 0.45 * sim.fert + 0.30 * no3Score));
+  let sum = 0;
+  for (const kind of PLANT_ORDER) {
+    const care = PLANT_CARE[kind];
+    const fl = Math.min(1, lightAvail / care.light);
+    const fc = Math.min(1, co2Avail / care.co2);
+    const fn = Math.min(1, nutAvail / care.nutrients);
+    const target = 0.4 * fl + 0.3 * fc + 0.3 * fn;
+    const next = plantHealth[kind] + (target - plantHealth[kind]) * 0.04;
+    plantHealth[kind] = Math.max(0, Math.min(1, next));
+    setPlantCondition(kind, plantHealth[kind]);
+    sum += plantHealth[kind];
+  }
+  const avg = sum / PLANT_ORDER.length;
+  const worst = Math.min(...PLANT_ORDER.map((k) => plantHealth[k]));
+  const weak = PLANT_ORDER.filter((k) => plantHealth[k] < 0.75);
+  const el = $('v-plants');
+  let label = 'growing', color = '#d9f4ff';
+  if (worst < 0.45) { label = 'melting (' + weak.length + ')'; color = '#ff7b7b'; }
+  else if (weak.length) { label = 'needs care (' + weak.length + ')'; color = '#ffd07a'; }
+  else if (avg > 0.88 && worst > 0.82) { label = 'thriving'; color = '#b6ff9e'; }
+  else if (avg > 0.65) { label = 'growing'; color = '#d9f4ff'; }
+  else { label = 'stressed'; color = '#ffb27a'; }
+  if (el) {
+    el.textContent = label;
+    el.style.color = color;
+    el.title = PLANT_ORDER.map((k) => `${PLANT_CARE[k].label}: ${Math.round(plantHealth[k] * 100)}%`).join('\n');
+  }
+  return avg;
+}
+
+function tickSim() {
   if (sim.filter) { sim.nh3 *= 0.9; sim.no2 *= 0.92; sim.no3 += 0.05; }
   else { sim.nh3 += 0.02; }
   if (sim.nh3 > 0.05) { sim.no2 += sim.nh3 * 0.06; sim.nh3 *= 0.97; }
   if (sim.no2 > 0.05) { sim.no3 += sim.no2 * 0.08; sim.no2 *= 0.97; }
-  sim.o2 += ((sim.air ? 7.8 : 5.6) - sim.o2) * 0.15 + (sim.light ? 0.03 : -0.05);
+  // pressurised CO2 is slow to build up / degas
+  const co2Target = sim.co2On ? 28 : 3;
+  sim.co2 += (co2Target - sim.co2) * 0.025;
+  // CO2 forms carbonic acid; dark periods also nudge pH down a little
+  const phTarget = (sim.light ? 7.0 : 6.85) - (sim.co2On ? 0.55 : 0);
+  sim.ph += (phTarget - sim.ph) * 0.04;
+  // CO2 injection competes with oxygen, especially with the aerator off
+  const o2Target = (sim.air ? 7.8 : 5.6) - (sim.co2On ? 0.35 : 0);
+  sim.o2 += (o2Target - sim.o2) * 0.15 + (sim.light ? 0.03 : -0.05);
   sim.o2 = Math.max(4.5, Math.min(8.6, sim.o2));
-  sim.ph += ((sim.light ? 7.0 : 6.85) - sim.ph) * 0.05;
   sim.temp += (25.2 - sim.temp) * 0.05;
   sim.no3 = Math.max(0, sim.no3 - (sim.light ? 0.06 : 0.01));
+  sim.fert = Math.max(0, sim.fert - 0.0025);
   sim.foodClock = Math.max(0, sim.foodClock - 0.2);
+
   $('v-temp').textContent = sim.temp.toFixed(1) + '°C';
   $('v-ph').textContent = sim.ph.toFixed(2);
   $('v-o2').textContent = sim.o2.toFixed(1) + ' mg/L';
+  const co2El = $('v-co2');
+  if (co2El) { co2El.textContent = sim.co2.toFixed(1) + ' ppm'; co2El.style.color = sim.co2 > 32 ? '#ff9b6b' : '#d9f4ff'; }
   const nh3 = $('v-nh3');
   nh3.textContent = sim.nh3.toFixed(2) + ' ppm';
   nh3.style.color = sim.nh3 > 0.15 ? '#ff7b7b' : '#d9f4ff';
   $('v-no2').textContent = sim.no2.toFixed(2) + ' ppm';
   $('v-no3').textContent = sim.no3.toFixed(1) + ' ppm';
+  updatePlants();
   const st = $('v-fish');
   if (sim.o2 < 6) { st.textContent = 'gasping at surface! (turn aerator ON)'; st.style.color = '#ff9b6b'; }
   else if (sim.nh3 > 0.15) { st.textContent = 'stressed — darting'; st.style.color = '#ff7b7b'; }
   else if (sim.foodClock > 0) { st.textContent = 'feeding frenzy'; st.style.color = '#b6ff9e'; }
   else { st.textContent = 'schooling'; st.style.color = '#d9f4ff'; }
-}, 1000);
+}
+tickSim();
+setInterval(tickSim, 1000);
 
 // ---------- UI ----------
 let screenMode = false;
@@ -358,6 +416,19 @@ $('b-light').onclick = (e) => { const b = e.target; wake(); sim.light = !sim.lig
 $('b-filter').onclick = (e) => { const b = e.target; wake(); sim.filter = !sim.filter; b.textContent = 'Filter: ' + (sim.filter ? 'ON' : 'OFF'); b.classList.toggle('on', sim.filter); if (!sim.filter) msg.textContent = 'Filter OFF — ammonia will climb. Turn it back on!'; };
 $('b-air').onclick = (e) => { const b = e.target; wake(); sim.air = !sim.air; b.textContent = 'Aerator: ' + (sim.air ? 'ON' : 'OFF'); b.classList.toggle('on', sim.air); };
 $('b-screen').onclick = (e) => { e.stopPropagation(); setScreen(!screenMode); };
+$('b-co2').onclick = (e) => {
+  const b = e.target; wake(); sim.co2On = !sim.co2On;
+  b.textContent = 'CO₂: ' + (sim.co2On ? 'ON' : 'OFF'); b.classList.toggle('on', sim.co2On);
+  msg.textContent = sim.co2On
+    ? 'CO₂ injection ON — high-tech plants respond over the next minute. Watch O₂ if the aerator is off.'
+    : 'CO₂ OFF — plants return to ambient CO₂.';
+};
+$('b-fert').onclick = (e) => {
+  wake();
+  sim.fert = Math.min(1, sim.fert + 0.45);
+  sim.no3 += 1.0;
+  msg.textContent = 'Fertilizer dosed — macronutrients + trace mix up.';
+};
 addEventListener('pointermove', () => { if (!screenMode) lastActive = performance.now(); });
 addEventListener('keydown', (e) => {
   if (e.key === 'f' || e.key === 'F') document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();

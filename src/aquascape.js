@@ -554,6 +554,50 @@ function leafMaterial(name) {
   return mat;
 }
 
+// ---------------------------------------------------------------------------
+// Plant care requirements (0..1, relative to "fully available" light/CO2/nutrients)
+// ---------------------------------------------------------------------------
+export const PLANT_CARE = {
+  bucephalandra: { label: 'Bucephalandra', light: 0.30, co2: 0.35, nutrients: 0.30 },
+  javafern: { label: 'Java fern', light: 0.30, co2: 0.30, nutrients: 0.28 },
+  anubias: { label: 'Anubias', light: 0.30, co2: 0.30, nutrients: 0.28 },
+  javamoss: { label: 'Java moss', light: 0.28, co2: 0.30, nutrients: 0.25 },
+  cryptocoryne: { label: 'Cryptocoryne', light: 0.42, co2: 0.42, nutrients: 0.38 },
+  vallisneria: { label: 'Vallisneria', light: 0.55, co2: 0.45, nutrients: 0.35 },
+  egeria: { label: 'Egeria densa', light: 0.62, co2: 0.55, nutrients: 0.42 },
+  frogbit: { label: 'Amazon frogbit', light: 0.55, co2: 0.20, nutrients: 0.30 },
+  rotala: { label: 'Rotala', light: 0.80, co2: 0.78, nutrients: 0.52 },
+  montecarlo: { label: 'Monte Carlo', light: 0.90, co2: 0.88, nutrients: 0.55 }
+};
+
+const PLANT_LEAF_MATERIALS = {
+  bucephalandra: ['buce', 'buceNew'],
+  javafern: ['javafern'],
+  anubias: ['anubias'],
+  javamoss: ['javamoss'],
+  cryptocoryne: ['crypt'],
+  vallisneria: ['vallisneria'],
+  egeria: ['egeria'],
+  frogbit: ['frogbit'],
+  rotala: ['rotalaGreen', 'rotalaPink'],
+  montecarlo: ['montecarlo']
+};
+
+// Tint leaf materials as plant health falls: healthy = natural texture,
+// stressed = yellowing / browning. Health is 0..1.
+export function setPlantCondition(kind, health) {
+  const names = PLANT_LEAF_MATERIALS[kind];
+  if (!names) return;
+  const stress = 1 - clamp(health, 0, 1);
+  const r = 1 - 0.30 * stress;
+  const g = 1 - 0.07 * stress;
+  const b = 1 - 0.48 * stress;
+  for (const name of names) {
+    const mat = leafMatCache[name];
+    if (mat) mat.color.setRGB(r, g, b);
+  }
+}
+
 const stemMat = new THREE.MeshStandardMaterial({ color: 0x4a6b2c, roughness: 0.75 });
 const rootMat = new THREE.MeshStandardMaterial({ color: 0xd4d0b4, roughness: 0.95, side: THREE.DoubleSide });
 const rhizomeMat = new THREE.MeshStandardMaterial({ color: 0x52391f, roughness: 0.9 });
