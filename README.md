@@ -4,7 +4,7 @@ An interactive freshwater aquarium prototype: a real-time 3D planted tank with
 swimming fish, a small water-chemistry simulation, and a fullscreen idle mode
 that works like a screensaver. Built with Three.js, no build step required.
 
-![Tank](screenshots/tank-aquascape.png)
+![Tank setup: black sand, canister filter and DIY CO₂](screenshots/tank-aquascape.png)
 
 ![Scenery gallery](screenshots/scenery-gallery.png)
 
@@ -27,6 +27,8 @@ Controls:
 - **S** screensaver mode (UI hides; camera drifts slowly)
 - Idle for 60 seconds to enter screensaver mode automatically
 - Dashboard buttons: **Feed**, **Light**, **Filter**, **Aerator**, **CO₂**, **Fertilize**
+- **Tank setup** panel (bottom-left): live selectors for **Substrate**, **Filter** and **CO₂ system**
+- Deep links, e.g. `?substrate=black&filter=canister&co2=diy` (choices: `substrate=natural|white|black|soil|gravel`; `filter=hob|hobCanister|canister|filterBox|fishToilet`; `co2=none|diy|pressurized`)
 - `?dist=3.4&pitch=0.10&yaw=0.55&still=1` gives a fixed close-up camera
 
 More pages:
@@ -59,6 +61,30 @@ Each has displaced geometry, colour/pore/vein texture and a normal map.
 Driftwood/bogwood, Spider wood, Manzanita wood, Malaysian driftwood, Cholla
 wood (pale hollow tube with alpha-tested holes).
 
+### Substrates (5, switchable live)
+Natural sand, White sand, Black sand, Aqua soil and River gravel. Textured and
+normal-mapped; the sand has visible grains and the soil/gravel are made of
+rounded granules and pebbles.
+
+### Equipment (switchable live in Tank setup)
+Filters:
+
+| Filter | Flow | Bio media | Power | Notes |
+|---|---|---|---|---|
+| Hang-on filter (HOB) | 300 L/h | 55% | 5 W | cheap, medium biological capacity |
+| Hang-on canister filter | 420 L/h | 78% | 8 W | clear body with visible media trays on the rim |
+| Canister filter | 600 L/h | 100% | 12 W | external canister + glass lily pipes inside |
+| Filter box | 350 L/h | 62% | 6 W | internal box with slotted intake |
+| Fish toilet | 280 L/h | 45% | 6 W | internal waste-trap filter, high mechanical pickup |
+
+CO₂ systems:
+
+- **None** — CO₂ button disabled, ~3 ppm ambient
+- **DIY yeast + piping** — translucent tube to a diffuser, ~15 ppm target
+- **Pressurised + diffuser** — green CO₂ piping + ceramic diffuser, ~28 ppm target
+
+![River gravel with the Fish toilet filter and a pressurised CO₂ diffuser](screenshots/tank-fishtoilet-gravel.png)
+
 ### Plants (10)
 Bucephalandra, Java fern, Egeria densa, Amazon frogbit (floating with roots),
 Vallisneria, Anubias, Cryptocoryne wendtii, Rotala rotundifolia, Monte Carlo
@@ -77,16 +103,20 @@ the per-species health breakdown.
 A once-per-second control loop drives the dashboard: temperature, pH, dissolved
 oxygen, CO₂, ammonia, nitrite and nitrate.
 
-- **Feeding** raises ammonia/nitrate; the filter converts wastes; the aerator
-  raises oxygen. Low oxygen makes fish rise and gasp.
+- **Feeding** raises ammonia/nitrate; the installed **filter** converts wastes
+  at a rate set by its biological media capacity; the aerator raises oxygen.
+  Low oxygen makes fish rise and gasp.
 - **Light** (on/off) feeds plant growth but also drives nitrate consumption.
-- **CO₂** slowly builds up to ~28 ppm, lowers pH, raises plant CO₂ availability
-  and can lower oxygen when the aerator is off.
+- **CO₂** slowly builds toward the installed system's target (~28 ppm
+  pressurised, ~15 ppm DIY), lowers pH, raises plant CO₂ availability and can
+  lower oxygen when the aerator is off. Tiny CO₂ bubbles rise from the diffuser
+  while it is running.
 - **Fertilize** tops up nutrients (and nitrate) for the nutrient-hungry plants.
 - **Plant health** is tracked per species from 0–100% based on available light,
   CO₂ and nutrients. It rises/falls slowly and controls leaf tinting.
 - The fish state indicator, stripe fading and darting are driven from the water
-  values.
+  values. Fish use slow burst-and-coast travel with the body/tail flex animation
+  slowed to match that pace (not racing in place).
 
 This is an early prototype: the equipment shop, currencies, breeding, multiple
 tanks and the full species-specific biology are designed but not built yet.
@@ -98,6 +128,8 @@ index.html              tank page + HUD
 src/main.js             Three.js scene, camera, fish steering, water sim
 src/fishfactory.js      procedural fish anatomy, photo skins, fin shaders
 src/aquascape.js        stone, wood and plant builders + layout
+src/substrate.js        sand/soil/gravel substrate beds
+src/equipment.js        filters, CO2 systems and diffuser bubbles
 src/style.css           HUD styling
 assets/skins/           photo-derived fish skins (PNG)
 tools/make_skins.py     builds the skins from the reference photos

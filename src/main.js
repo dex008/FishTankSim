@@ -3,6 +3,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createProceduralFish, setFishEnvironment, setFishSkins } from './fishfactory.js';
 import { createAquascape, PLANT_CARE, setPlantCondition } from './aquascape.js';
+import { createSubstrate, SUBSTRATES } from './substrate.js';
+import { createEquipment, FILTERS, CO2_SYSTEMS } from './equipment.js';
 
 // ---------- utils ----------
 function mulberry32(seed) {
@@ -102,28 +104,7 @@ scene.add(backLight);
 }
 
 // ---------- substrate ----------
-function sandTexture() {
-  const c = document.createElement('canvas'); c.width = c.height = 256;
-  const x = c.getContext('2d');
-  x.fillStyle = '#54575c'; x.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 5200; i++) {
-    const r = rand();
-    x.fillStyle = r < 0.5 ? '#46494e' : r < 0.8 ? '#6a6e74' : '#33363b';
-    x.fillRect(rand() * 256, rand() * 256, 1.4, 1.4);
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 2);
-  return t;
-}
-{
-  const sand = new THREE.Mesh(
-    new THREE.BoxGeometry(TANK.w + 0.4, 0.35, TANK.d + 0.4),
-    new THREE.MeshStandardMaterial({ map: sandTexture(), roughness: 0.95, color: 0x8f959c })
-  );
-  sand.position.y = -TANK.h / 2 - 0.12;
-  sand.receiveShadow = true;
-  scene.add(sand);
-}
+const substrate = createSubstrate(scene, TANK);
 
 // ---------- glass + rim + light bar ----------
 {
@@ -156,6 +137,7 @@ function sandTexture() {
 
 // ---------- aquascape: stones, wood and live plants ----------
 const aquascape = createAquascape(scene, TANK, { seed: 7, groundY: -TANK.h / 2 + 0.055 });
+const equipment = createEquipment(scene, TANK);
 
 // ---------- caustics ----------
 const causticsMat = new THREE.ShaderMaterial({
@@ -307,8 +289,20 @@ scene.add(new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0x9fdcff, 
 // ---------- water + plant sim ----------
 const sim = {
   temp: 25.2, ph: 7.0, o2: 7.6, co2: 3.0, nh3: 0, no2: 0, no3: 5,
-  light: true, filter: true, air: true, co2On: false, fert: 0, foodClock: 0
+  light: true, filter: true, filterType: 'hob', air: true,
+  co2On: false, co2System: 'pressurized', fert: 0, foodClock: 0, substrate: 'natural'
 };
+// optional deep links, e.g. ?substrate=black&filter=canister&co2=diy
+{
+  const p = new URLSearchParams(location.search);
+  if (SUBSTRATES[p.get('substrate')]) sim.substrate = p.get('substrate');
+  if (FILTERS[p.get('filter')]) sim.filterType = p.get('filter');
+  if (CO2_SYSTEMS[p.get('co2')]) sim.co2System = p.get('co2');
+  if (sim.co2System === 'none') sim.co2On = false;
+  substrate.setType(sim.substrate);
+  equipment.setFilter(sim.filterType);
+  equipment.setCo2System(sim.co2System);
+}
 const $ = (id) => document.getElementById(id);
 const msg = $('msg');
 function feed() {
@@ -363,12 +357,18 @@ function updatePlants() {
 }
 
 function tickSim() {
-  if (sim.filter) { sim.nh3 *= 0.9; sim.no2 *= 0.92; sim.no3 += 0.05; }
-  else { sim.nh3 += 0.02; }
+  // Biological filtration scales with the installed filter's media capacity.
+  const filterSpec = FILTERS[sim.filterType];
+  if (sim.filter) {
+    sim.nh3 *= 1 - 0.20 * filterSpec.bio;
+    sim.no2 *= 1 - 0.16 * filterSpec.bio;
+    sim.no3 += 0.03 + 0.03 * filterSpec.bio;
+  } else { sim.nh3 += 0.02; }
   if (sim.nh3 > 0.05) { sim.no2 += sim.nh3 * 0.06; sim.nh3 *= 0.97; }
   if (sim.no2 > 0.05) { sim.no3 += sim.no2 * 0.08; sim.no2 *= 0.97; }
-  // pressurised CO2 is slow to build up / degas
-  const co2Target = sim.co2On ? 28 : 3;
+  // each CO2 system has its own equilibrium concentration
+  const system = CO2_SYSTEMS[sim.co2System];
+  const co2Target = sim.co2On && system.target ? system.target : 3;
   sim.co2 += (co2Target - sim.co2) * 0.025;
   // CO2 forms carbonic acid; dark periods also nudge pH down a little
   const phTarget = (sim.light ? 7.0 : 6.85) - (sim.co2On ? 0.55 : 0);
@@ -393,6 +393,7 @@ function tickSim() {
   $('v-no2').textContent = sim.no2.toFixed(2) + ' ppm';
   $('v-no3').textContent = sim.no3.toFixed(1) + ' ppm';
   updatePlants();
+  equipment.setCo2Active(sim.co2On && sim.co2System !== 'none');
   const st = $('v-fish');
   if (sim.o2 < 6) { st.textContent = 'gasping at surface! (turn aerator ON)'; st.style.color = '#ff9b6b'; }
   else if (sim.nh3 > 0.15) { st.textContent = 'stressed — darting'; st.style.color = '#ff7b7b'; }
@@ -417,8 +418,14 @@ $('b-filter').onclick = (e) => { const b = e.target; wake(); sim.filter = !sim.f
 $('b-air').onclick = (e) => { const b = e.target; wake(); sim.air = !sim.air; b.textContent = 'Aerator: ' + (sim.air ? 'ON' : 'OFF'); b.classList.toggle('on', sim.air); };
 $('b-screen').onclick = (e) => { e.stopPropagation(); setScreen(!screenMode); };
 $('b-co2').onclick = (e) => {
-  const b = e.target; wake(); sim.co2On = !sim.co2On;
-  b.textContent = 'CO₂: ' + (sim.co2On ? 'ON' : 'OFF'); b.classList.toggle('on', sim.co2On);
+  wake();
+  if (sim.co2System === 'none') {
+    msg.textContent = 'No CO₂ system installed — choose one in Tank setup.';
+    return;
+  }
+  sim.co2On = !sim.co2On;
+  updateCo2Button();
+  equipment.setCo2Active(sim.co2On && sim.co2System !== 'none');
   msg.textContent = sim.co2On
     ? 'CO₂ injection ON — high-tech plants respond over the next minute. Watch O₂ if the aerator is off.'
     : 'CO₂ OFF — plants return to ambient CO₂.';
@@ -428,6 +435,64 @@ $('b-fert').onclick = (e) => {
   sim.fert = Math.min(1, sim.fert + 0.45);
   sim.no3 += 1.0;
   msg.textContent = 'Fertilizer dosed — macronutrients + trace mix up.';
+};
+
+// ---------- tank setup: substrate, filter and CO2 system choices ----------
+function fillOptions(id, defs, current) {
+  const sel = $(id);
+  if (!sel) return;
+  sel.innerHTML = '';
+  for (const [key, def] of Object.entries(defs)) {
+    const opt = document.createElement('option');
+    opt.value = key;
+    opt.textContent = def.label || key;
+    if (key === current) opt.selected = true;
+    sel.appendChild(opt);
+  }
+}
+function updateCo2Button() {
+  const b = $('b-co2');
+  b.textContent = 'CO₂: ' + (sim.co2On ? 'ON' : 'OFF');
+  b.classList.toggle('on', sim.co2On);
+  b.disabled = sim.co2System === 'none';
+}
+function updateEquipInfo() {
+  const info = $('equip-info');
+  if (!info) return;
+  const f = FILTERS[sim.filterType], c = CO2_SYSTEMS[sim.co2System];
+  info.textContent =
+    `${f.label}: ${f.flow} L/h · bio ${Math.round(f.bio * 100)}% · ${f.power} W\n` +
+    `${f.note}\n` +
+    `CO₂: ${c.label}${c.target ? ' · ~' + c.target + ' ppm' : ''} — ${c.note}`;
+}
+fillOptions('sel-substrate', SUBSTRATES, sim.substrate);
+fillOptions('sel-filter', FILTERS, sim.filterType);
+fillOptions('sel-co2system', CO2_SYSTEMS, sim.co2System);
+updateCo2Button();
+updateEquipInfo();
+
+$('sel-substrate').onchange = (e) => {
+  wake();
+  sim.substrate = e.target.value;
+  substrate.setType(sim.substrate);
+  msg.textContent = 'Substrate: ' + SUBSTRATES[sim.substrate].label + '.';
+};
+$('sel-filter').onchange = (e) => {
+  wake();
+  sim.filterType = e.target.value;
+  equipment.setFilter(sim.filterType);
+  updateEquipInfo();
+  msg.textContent = FILTERS[sim.filterType].label + ' installed — ' + FILTERS[sim.filterType].note;
+};
+$('sel-co2system').onchange = (e) => {
+  wake();
+  sim.co2System = e.target.value;
+  equipment.setCo2System(sim.co2System);
+  if (sim.co2System === 'none') sim.co2On = false;
+  updateCo2Button();
+  updateEquipInfo();
+  equipment.setCo2Active(sim.co2On && sim.co2System !== 'none');
+  msg.textContent = 'CO₂ system: ' + CO2_SYSTEMS[sim.co2System].label + '.';
 };
 addEventListener('pointermove', () => { if (!screenMode) lastActive = performance.now(); });
 addEventListener('keydown', (e) => {
@@ -469,6 +534,7 @@ function animate() {
   rays.forEach((r, i) => { r.material.opacity = (sim.light ? 0.055 : 0.008) + Math.sin(t * 1.3 + i) * 0.012; });
 
   aquascape.update(t);
+  equipment.update(t, dt);
 
   for (let i = food.length - 1; i >= 0; i--) {
     const f = food[i];
@@ -539,15 +605,15 @@ function animate() {
       f.g.lookAt(look);
       f.g.rotateZ(f.bank);
     }
-    // tail beats fast in bursts, barely moves while gliding
-    const beat = 2.2 + f.throttle * 5.0;
-    if (f.tail) f.tail.rotation.y = Math.PI / 2 + Math.sin(t * beat + f.phase) * (0.18 + f.throttle * 0.35);
+    // slow burst-and-coast stroke: the body wave now matches the lazy travel speed
+    const beat = 0.85 + f.throttle * 1.9;
+    if (f.tail) f.tail.rotation.y = Math.PI / 2 + Math.sin(t * beat + f.phase) * (0.14 + f.throttle * 0.26);
     if (f.shaders) for (const sh of f.shaders) {
       sh.uniforms.uSwimPh.value = t * beat + f.phase;
-      sh.uniforms.uSwimAmp.value = (0.25 + f.throttle * 0.75) * (f.swimAmp || 1);
+      sh.uniforms.uSwimAmp.value = (0.16 + f.throttle * 0.55) * (f.swimAmp || 1);
     }
     if (f.pecs) for (const pc of f.pecs) {
-      pc.mesh.rotation.y = pc.base + Math.sin(t * 5.5 + f.phase + (pc.side > 0 ? 0 : 1.1)) * 0.22 * (0.5 + f.throttle);
+      pc.mesh.rotation.y = pc.base + Math.sin(t * 2.6 + f.phase + (pc.side > 0 ? 0 : 1.1)) * 0.13 * (0.4 + f.throttle);
     }
     if (f.stripe) f.stripe.material.color.setHex(stressed ? 0x1a5a6e : 0x2fd8ff);
   }
@@ -568,6 +634,8 @@ window.__tanksimStarted = true;
 {
   const l = document.getElementById('loader');
   if (l) l.style.display = 'none';
+  const e = document.getElementById('err');
+  if (e) { e.style.display = 'none'; e.textContent = ''; }
 }
 animate();
 

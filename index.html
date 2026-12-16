@@ -43,6 +43,13 @@
       <div class="hint" id="msg">Low-tech plants are happy. Try CO₂ ON + Fertilize for the carpet and stems.</div>
     </div>
   </div>
+  <div id="equip" class="panel">
+    <div class="equip-title">Tank setup</div>
+    <label class="equip-field"><span>Substrate</span><select id="sel-substrate"></select></label>
+    <label class="equip-field"><span>Filter</span><select id="sel-filter"></select></label>
+    <label class="equip-field"><span>CO₂ system</span><select id="sel-co2system"></select></label>
+    <div class="equip-info" id="equip-info"></div>
+  </div>
   <div id="wake">move mouse / press key to wake</div>
   <div id="loader">loading water…</div>
   <div id="err"></div>
@@ -63,9 +70,9 @@
     setTimeout(function () {
       var l = document.getElementById('loader');
       if (l && l.style.display !== 'none' && !window.__tanksimStarted) {
-        showErr('Still loading after 12s — likely the Three.js CDN (unpkg/jsdelivr) is blocked. Check internet / firewall / adblock, then Ctrl+F5.');
+        showErr('Still loading after 20s — likely the Three.js CDN (unpkg/jsdelivr) is blocked. Check internet / firewall / adblock, then Ctrl+F5.');
       }
-    }, 12000);
+    }, 20000);
   </script>
   <script type="module" src="./src/main.js"></script>
 </body>
