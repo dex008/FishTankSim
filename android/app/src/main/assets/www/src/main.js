@@ -1,7 +1,5 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createProceduralFish, setFishEnvironment, setFishSkins } from './fishfactory.js';
 import { createAquascape, PLANT_CARE, setPlantCondition } from './aquascape.js';
 import { createSubstrate, SUBSTRATES } from './substrate.js';
 import { createEquipment, FILTERS, CO2_SYSTEMS } from './equipment.js';
@@ -26,9 +24,26 @@ const msg = $('msg');
 const qp = new URLSearchParams(location.search);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const REF_TANK = { w: 4.5, h: 3.0, d: 3.0 };
-const APP_VERSION = '0.2.1';
+const APP_VERSION = '0.2.2';
 const PLANT_ORDER = Object.keys(PLANT_CARE);
 const FISH_ORDER = ['angel', 'platy', 'tetra'];
+// Temporary molly-only roster: every fish uses one of the built molly GLBs.
+// The old record keys (tetra/platy/angel) remain only as hidden behaviour groups.
+const MOLLY_CATALOG = [
+  { id: 'calico_round', file: 'molly/calico_round.glb' },
+  { id: 'dalmatian_veil', file: 'molly/dalmatian_veil.glb' },
+  { id: 'sakura_veil', file: 'molly/sakura_veil.glb' },
+  { id: 'lemonhead_round', file: 'molly/lemonhead_round.glb' },
+  { id: 'dalmatian_lyre', file: 'molly/dalmatian_lyre.glb' },
+  { id: 'sakura_round', file: 'molly/sakura_round.glb' },
+  { id: 'lemonhead_veil', file: 'molly/lemonhead_veil.glb' },
+  { id: 'dalmatian_round', file: 'molly/dalmatian_round.glb' },
+  { id: 'lemonhead_lyre', file: 'molly/lemonhead_lyre.glb' },
+  { id: 'sakura_lyre', file: 'molly/sakura_lyre.glb' },
+  { id: 'dalmatian_classic', file: 'molly/dalmatian_classic.glb' }
+];
+// Balloon molly length in this roster: 5–7 cm. One scene unit is 1 dm = 10 cm.
+const MOLLY_SIZE_MIN = 0.50, MOLLY_SIZE_MAX = 0.70;
 
 // ---------- renderer / scene ----------
 const canvas = document.getElementById('scene');
@@ -43,32 +58,6 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x03121a);
 scene.fog = new THREE.FogExp2(0x06222e, 0.045);
-// Image-based reflections give fish skins their wet sheen.
-{
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  setFishEnvironment(pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture);
-  pmrem.dispose();
-}
-// Photo-projected skins (tools/make_skins.py).
-{
-  const loader = new THREE.TextureLoader();
-  const files = { tetra: 'tetra_skin.png', platy: 'platy_skin.png', angel: 'angel_skin.png' };
-  const skins = {};
-  for (const [kind, file] of Object.entries(files)) {
-    try {
-      const tex = await loader.loadAsync('./assets/skins/' + file);
-      tex.flipY = false;
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 8;
-      tex.needsUpdate = true;
-      skins[kind] = tex;
-      console.log('[tanksim] photo skin loaded:', kind);
-    } catch (e) {
-      console.warn('[tanksim] photo skin missing, using painted skin:', kind);
-    }
-  }
-  setFishSkins(skins);
-}
 
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 100);
 let yaw = 0.5, pitch = 0.32, dist = 7.2, fitDist = 7.2, minDist = 4.5, maxDist = 11.6;
@@ -110,26 +99,21 @@ scene.add(backLight);
   scene.add(p2);
 }
 
-// ---------- optional GLB fish models ----------
+// ---------- molly GLB fish models ----------
 const MODELS = {};
-const MODEL_CONF = {
-  tetra: { size: 0.34, rotY: 0 },
-  platy: { size: 0.40, rotY: 0 },
-  angel: { size: 0.62, rotY: 0 }
-};
-if (qp.get('models') === '0') {
-  console.log('[tanksim] optional GLB fish models skipped');
-} else {
-  try {
-    const gltfLoader = new GLTFLoader();
-    for (const k of Object.keys(MODEL_CONF)) {
-      try {
-        const gltf = await gltfLoader.loadAsync('./assets/fish/' + k + '.glb');
-        MODELS[k] = gltf.scene;
-        console.log('[tanksim] real model loaded:', k);
-      } catch (e) { console.log('[tanksim] no model for ' + k + ' — procedural stand-in'); }
+{
+  const gltfLoader = new GLTFLoader();
+  const loaded = await Promise.all(MOLLY_CATALOG.map(async (variant) => {
+    try {
+      const gltf = await gltfLoader.loadAsync('./assets/fish/' + variant.file);
+      return [variant.id, gltf.scene];
+    } catch (e) {
+      console.warn('[tanksim] molly model missing:', variant.id, e && e.message ? e.message : e);
+      return null;
     }
-  } catch (e) { console.warn('[tanksim] model loading disabled', e); }
+  }));
+  for (const item of loaded) if (item) MODELS[item[0]] = item[1];
+  console.log('[tanksim] molly models loaded:', Object.keys(MODELS).length + '/' + MOLLY_CATALOG.length);
 }
 
 // ---------- library + active-tank bindings ----------
@@ -140,6 +124,7 @@ const runtimeCache = new Map();
 let TANK = null, tankRoot = null, substrate = null, aquascape = null, equipment = null, lighting = null;
 let sim = null, plantHealth = null, plantFactors = {}, fishes = [], food = [], rays = [], causticsMat = null;
 let fishFloorY = -1, bubGeo = null, bubPos = null, NB = 90, preset = null, waterLiters = 36;
+let spawnTaken = [];
 let careOpen = false, libraryOpen = false, screenMode = false;
 let lastActive = performance.now(), lastSaveAt = 0;
 let newTankNameEdited = false;
@@ -170,27 +155,41 @@ function sanitizeRecordAgainstCatalog(record) {
 
 // ---------- fish construction ----------
 function fishSpawn() {
-  const bx = Math.max(0.25, TANK.w / 2 - 0.55);
-  const bz = Math.max(0.25, TANK.d / 2 - 0.50);
-  const y0 = fishFloorY + 0.28;
-  const y1 = TANK.h / 2 - 0.42;
-  const y = y0 + rand() * Math.max(0.12, y1 - y0);
-  return new THREE.Vector3((rand() - 0.5) * 2 * bx * 0.8, Math.min(y, y1), (rand() - 0.5) * 2 * bz * 0.8);
+  const bx = Math.max(0.20, TANK.w / 2 - 0.46);
+  const bz = Math.max(0.20, TANK.d / 2 - 0.44);
+  const y0 = fishFloorY + 0.24;
+  const y1 = TANK.h / 2 - 0.38;
+  let p = null;
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const y = y0 + rand() * Math.max(0.10, y1 - y0);
+    p = new THREE.Vector3((rand() - 0.5) * 2 * bx * 0.92, Math.min(y, y1), (rand() - 0.5) * 2 * bz * 0.92);
+    if (spawnTaken.every((q) => q.distanceToSquared(p) > 0.16)) break;
+  }
+  spawnTaken.push(p.clone());
+  return p;
 }
 
-function makeModelFish(kind, i, g) {
-  const cfg = MODEL_CONF[kind];
-  const m = MODELS[kind].clone(true);
-  m.rotation.y = cfg.rotY || 0;
+function makeModelFish(variant, kind, i, g) {
+  let source = MODELS[variant.id];
+  if (!source) {
+    const any = MOLLY_CATALOG.find((v) => MODELS[v.id]);
+    if (!any) return null;
+    source = MODELS[any.id];
+  }
+  const m = source.clone(true);
   const box = new THREE.Box3().setFromObject(m);
   const size = new THREE.Vector3(); box.getSize(size);
   const center = new THREE.Vector3(); box.getCenter(center);
-  const s = cfg.size / (Math.max(size.x, size.y, size.z) || 1);
+  // Adult molly length 7–9 cm (0.70–0.90 scene units).
+  const length = MOLLY_SIZE_MIN + rand() * (MOLLY_SIZE_MAX - MOLLY_SIZE_MIN);
+  const s = length / (Math.max(size.x, size.y, size.z) || 1);
   m.scale.setScalar(s);
   m.position.sub(center.multiplyScalar(s));
   g.add(m);
   const shaders = [];
-  const zLen = Math.max(size.z * s, 0.001);
+  // The vertex shader runs in geometry-local space; the model's local length
+  // is ~1 along Z (glTF head +Z). Use that local length for the spine wave.
+  const localLen = Math.max(size.z, 0.001);
   m.traverse((o) => {
     if (o.isMesh) {
       o.material = o.material.clone();
@@ -198,44 +197,41 @@ function makeModelFish(kind, i, g) {
       o.material.onBeforeCompile = (sh) => {
         sh.uniforms.uSwimPh = { value: i * 1.7 };
         sh.uniforms.uSwimAmp = { value: 0.5 };
-        sh.uniforms.uLen = { value: zLen };
+        sh.uniforms.uLen = { value: localLen };
         sh.vertexShader = 'uniform float uSwimPh;\nuniform float uSwimAmp;\nuniform float uLen;\n' +
           sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-            float swimW = smoothstep(0.45, -0.5, transformed.z / uLen);
-            transformed.x += sin(uSwimPh - transformed.z / uLen * 7.0) * 0.09 * uSwimAmp * swimW;
-            transformed.y += cos(uSwimPh * 0.6 - transformed.z / uLen * 5.0) * 0.02 * uSwimAmp * swimW;`);
+            float along = clamp(transformed.z / uLen, -0.55, 0.55);
+            float bodyW = (1.0 - smoothstep(-0.35, 0.42, along)) * 0.62;
+            float tailW = smoothstep(0.06, 0.50, -along) * 0.78;
+            float swimW = bodyW + tailW;
+            float ph = uSwimPh - along * 5.4;
+            transformed.x += sin(ph) * 0.085 * uSwimAmp * swimW;
+            transformed.x += sin(ph * 0.5 + 0.8) * 0.018 * uSwimAmp * smoothstep(-0.05, 0.45, -along);
+            transformed.y += cos(ph * 0.8 + 0.4) * 0.016 * uSwimAmp * swimW;`);
         shaders.push(sh);
       };
       o.material.needsUpdate = true;
     }
   });
-  const cruise = kind === 'angel' ? 0.27 : kind === 'platy' ? 0.36 : 0.42;
+  // Gentle molly cruise (scene units/s) and smooth steering state.
+  const cruise = 0.40 * (0.90 + rand() * 0.20);
+  const heading = new THREE.Vector3(rand() - 0.5, (rand() - 0.5) * 0.12, rand() - 0.5).normalize();
+  const speed = cruise * 0.8;
   return {
-    g, tail: null, stripe: null, shaders, model: true, kind,
-    cruise: cruise * (0.85 + rand() * 0.3), turn: kind === 'angel' ? 0.020 : 0.028,
-    vel: new THREE.Vector3((rand() - 0.5) * 0.2, 0, (rand() - 0.5) * 0.2),
-    phase: i * 1.7 + rand(), bank: 0, throttle: 0.5,
-    burstT: 1 + rand() * 2, mode: rand() > 0.5 ? 1.5 : 0.3, home: null
+    g, tail: null, stripe: null, shaders, model: true, kind, variant: variant.id, length,
+    cruise, turnRate: 1.55 + rand() * 0.55, heading, speed,
+    vel: heading.clone().multiplyScalar(speed),
+    phase: i * 1.7 + rand(), bank: 0, throttle: 0.4, swimAmp: 1.45,
+    swimPhase: rand() * Math.PI * 2, soloT: rand() * 5, solo: false
   };
 }
 
 function makeFish(kind, i) {
+  const variant = MOLLY_CATALOG[i % MOLLY_CATALOG.length];
   const g = new THREE.Group();
   g.position.copy(fishSpawn());
-  let obj;
-  if (MODELS[kind]) {
-    obj = makeModelFish(kind, i, g);
-  } else {
-    const pf = createProceduralFish(kind, i);
-    g.add(pf.group);
-    obj = {
-      g, tail: null, stripe: null, shaders: pf.shaders, pecs: pf.pecs, swimAmp: pf.swimAmp,
-      model: true, kind, cruise: pf.cruise * (0.85 + rand() * 0.3), turn: pf.turn,
-      vel: new THREE.Vector3((rand() - 0.5) * 0.2, 0, (rand() - 0.5) * 0.2),
-      phase: i * 1.7 + rand(), bank: 0, throttle: 0.5,
-      burstT: 1 + rand() * 2, mode: rand() > 0.5 ? 1.5 : 0.3, home: null
-    };
-  }
+  const obj = makeModelFish(variant, kind, i, g);
+  if (!obj) return null;
   tankRoot.add(g);
   return obj;
 }
@@ -307,10 +303,18 @@ function buildRuntime(record) {
 
   // --- fish roster ---
   const fishList = [];
+  spawnTaken = [];
   let idx = 0;
   for (const kind of FISH_ORDER) {
     const n = Math.max(0, Math.round(Number(record.fish?.[kind]) || 0));
-    for (let i = 0; i < n; i++) fishList.push(makeFish(kind, idx++));
+    for (let i = 0; i < n; i++) {
+      const f = makeFish(kind, idx++);
+      if (f) fishList.push(f);
+    }
+  }
+  if (fishList.length) {
+    const cm = fishList.map((f) => f.length * 10);
+    console.log(`[tanksim] molly roster: ${fishList.length} fish, ${Math.min(...cm).toFixed(1)}-${Math.max(...cm).toFixed(1)} cm, ${new Set(fishList.map((f) => f.variant)).size} variants`);
   }
 
   // --- caustics plane ---
@@ -425,7 +429,7 @@ function bindRuntime(rt) {
   if (rp) rp.setAttribute('aria-expanded', 'false');
 
   fitDist = computeFit(TANK);
-  minDist = fitDist * 0.55;
+  minDist = fitDist * 0.28;
   maxDist = fitDist * 1.65;
   dist = initialDistOverride != null ? clamp(initialDistOverride, minDist, maxDist) : fitDist;
   initialDistOverride = null;
@@ -1261,7 +1265,7 @@ addEventListener('resize', () => {
   if (careOpen) positionCarePanel();
   if (active) {
     fitDist = computeFit(TANK);
-    minDist = fitDist * 0.55; maxDist = fitDist * 1.65;
+    minDist = fitDist * 0.28; maxDist = fitDist * 1.65;
     dist = clamp(dist, minDist, maxDist);
   }
 });
@@ -1326,8 +1330,7 @@ addEventListener('pagehide', () => persist(true));
 
 // ---------- main loop ----------
 const clock = new THREE.Clock();
-const center = new THREE.Vector3();
-const tmp = new THREE.Vector3();
+const steerTmp = new THREE.Vector3();
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta() || 0.016, 0.05);
@@ -1354,80 +1357,130 @@ function animate() {
       if (f.mesh.position.y < fishFloorY - 0.18) { tankRoot.remove(f.mesh); food.splice(i, 1); }
     }
 
-    // tetras school; angels patrol a home; platies wander
-    center.set(0, 0, 0);
-    let nT = 0;
-    for (const f of fishes) if (f.kind === 'tetra') { center.add(f.g.position); nT++; }
-    if (nT) center.divideScalar(nT);
+    // Mollies keep a loose shoal: separation + alignment + cohesion, with
+    // rate-limited turning and banked orientation for smooth, graceful paths.
     const lowO2 = sim.o2 < 6, stressed = sim.nh3 > 0.15;
+    const bx = Math.max(0.22, TANK.w / 2 - 0.42);
+    const bz = Math.max(0.22, TANK.d / 2 - 0.42);
+    const by = TANK.h / 2 - 0.38;
+    const fy = Math.min(fishFloorY + 0.08, by - 0.15);
+    const SEP_R = 0.54, SEP_R2 = SEP_R * SEP_R;
+    const ALI_R2 = 1.5 * 1.5;
+    const COH_R2 = 2.5 * 2.5;
+    const wallBand = 0.58;
+    // Mollies are not constant schoolers: a slow shoal mood rises and falls,
+    // and individual fish periodically take a short solo roam before rejoining.
+    const shoalMood = clamp(0.58 + 0.28 * Math.sin(t * 0.11 + 0.4) + 0.16 * Math.sin(t * 0.057 + 1.7), 0.18, 1);
     for (const f of fishes) {
       const p = f.g.position;
-      if (f.kind === 'tetra') {
-        tmp.copy(center).sub(p).multiplyScalar(0.30);
-      } else if (f.kind === 'angel') {
-        if (!f.home) {
-          const hx = Math.max(0.25, (TANK.w - 1.2) / 2), hz = Math.max(0.2, (TANK.d - 0.9) / 2);
-          const y0 = fishFloorY + 0.35, y1 = TANK.h / 2 - 0.45;
-          f.home = new THREE.Vector3((rand() - 0.5) * 2 * hx * 0.8, y0 + rand() * Math.max(0.12, y1 - y0), (rand() - 0.5) * 2 * hz * 0.8);
-        }
-        tmp.copy(f.home).sub(p).multiplyScalar(0.25);
-        if (tmp.length() < 0.3) {
-          const hx = Math.max(0.25, (TANK.w - 1.2) / 2), hz = Math.max(0.2, (TANK.d - 0.9) / 2);
-          const y0 = fishFloorY + 0.35, y1 = TANK.h / 2 - 0.45;
-          f.home.set((rand() - 0.5) * 2 * hx * 0.8, y0 + rand() * Math.max(0.12, y1 - y0), (rand() - 0.5) * 2 * hz * 0.8);
-        }
-      } else {
-        tmp.set(Math.sin(t * 0.4 + f.phase) * 0.8, 0, Math.cos(t * 0.33 + f.phase * 1.3) * 0.5);
+      f.soloT -= dt;
+      if (f.soloT <= 0) {
+        f.solo = rand() < 0.36;
+        f.soloT = f.solo ? 4 + rand() * 5 : 7 + rand() * 7;
       }
-      tmp.x += Math.sin(t * 0.5 + f.phase) * 0.18;
-      tmp.z += Math.cos(t * 0.42 + f.phase * 1.7) * 0.18;
-      tmp.y += Math.sin(t * 0.6 + f.phase * 2.0) * 0.08;
-      if (food.length && f.kind !== 'angel') {
-        let best = null; let bd = 9;
-        for (const fd of food) { const d = fd.mesh.position.distanceToSquared(p); if (d < bd) { bd = d; best = fd.mesh.position; } }
-        if (best) tmp.copy(best).sub(p).multiplyScalar(1.6);
-      }
-      if (lowO2) tmp.y += (TANK.h / 2 - 0.35 - p.y) * 2.0;
-      // burst-and-coast
-      f.burstT -= dt;
-      if (f.burstT <= 0) {
-        if (f.mode > 1) { f.mode = 0.3; f.burstT = 1.4 + Math.random() * 2.2; }
-        else { f.mode = 1.5; f.burstT = 0.7 + Math.random() * 1.0; }
-      }
-      f.throttle += ((f.mode > 1 ? 1 : 0.35) - f.throttle) * Math.min(1, dt * (f.mode > 1 ? 3 : 1.2));
-      const sp = f.cruise * f.throttle * (stressed ? 1.7 : 1) * (lowO2 ? 0.7 : 1);
-      const px = f.vel.x, pz = f.vel.z;
-      tmp.normalize().multiplyScalar(Math.max(sp, 0.03));
-      f.vel.lerp(tmp, f.turn);
+      let sx = 0, sy = 0, sz = 0, ax = 0, ay = 0, az = 0, cx = 0, cy = 0, cz = 0, ns = 0, na = 0, nc = 0;
       for (const o of fishes) {
         if (o === f) continue;
-        const d = p.distanceTo(o.g.position);
-        if (d < 0.35 && d > 0.001) {
-          tmp.copy(p).sub(o.g.position).normalize().multiplyScalar((0.35 - d) * 0.6 * dt * 60 * 0.016);
-          f.vel.add(tmp);
+        const op = o.g.position;
+        const dx = p.x - op.x, dy = p.y - op.y, dz = p.z - op.z;
+        const d2 = dx * dx + dy * dy + dz * dz;
+        if (d2 < SEP_R2 && d2 > 1e-6) {
+          const d = Math.sqrt(d2), w = (SEP_R - d) / SEP_R;
+          sx += dx / d * w; sy += dy / d * w; sz += dz / d * w; ns++;
+        }
+        if (d2 < ALI_R2 && d2 > 1e-6) { ax += o.heading.x; ay += o.heading.y; az += o.heading.z; na++; }
+        if (d2 < COH_R2) { cx += op.x; cy += op.y; cz += op.z; nc++; }
+      }
+      steerTmp.set(0, 0, 0);
+      if (ns) {
+        const inv = 1 / ns;
+        steerTmp.x += sx * inv * 2.4; steerTmp.y += sy * inv * 2.2; steerTmp.z += sz * inv * 2.4;
+      }
+      const groupW = f.solo ? 0.20 : (0.38 + 0.62 * shoalMood);
+      const wanderW = f.solo ? 1.55 : (0.82 + 0.38 * (1 - shoalMood));
+      if (na) {
+        const inv = 1 / na;
+        steerTmp.x += ax * inv * 0.9 * groupW; steerTmp.y += ay * inv * 0.5 * groupW; steerTmp.z += az * inv * 0.9 * groupW;
+      }
+      if (nc) {
+        const inv = 1 / nc;
+        steerTmp.x += (cx * inv - p.x) * 0.62 * groupW;
+        steerTmp.y += (cy * inv - p.y) * 0.36 * groupW;
+        steerTmp.z += (cz * inv - p.z) * 0.62 * groupW;
+      }
+      // gentle individual wander keeps the shoal exploring
+      steerTmp.x += Math.sin(t * 0.55 + f.phase) * 0.30 * wanderW;
+      steerTmp.z += Math.cos(t * 0.47 + f.phase * 1.3) * 0.30 * wanderW;
+      steerTmp.y += Math.sin(t * 0.39 + f.phase * 2.1) * 0.10 * wanderW;
+      // soft wall/floor/surface avoidance
+      if (p.x > bx - wallBand) steerTmp.x -= ((p.x - (bx - wallBand)) / wallBand) * 2.4;
+      if (p.x < -bx + wallBand) steerTmp.x += (((-bx + wallBand) - p.x) / wallBand) * 2.4;
+      if (p.z > bz - wallBand) steerTmp.z -= ((p.z - (bz - wallBand)) / wallBand) * 2.4;
+      if (p.z < -bz + wallBand) steerTmp.z += (((-bz + wallBand) - p.z) / wallBand) * 2.4;
+      if (p.y > by - 0.42) steerTmp.y -= ((p.y - (by - 0.42)) / 0.42) * 2.4;
+      if (p.y < fy + 0.38) steerTmp.y += (((fy + 0.38) - p.y) / 0.38) * 2.4;
+      // feeding priority
+      let foodBoost = 0;
+      if (food.length) {
+        let best = null, bd = 4.5;
+        for (const fd of food) {
+          const dx = fd.mesh.position.x - p.x, dy = fd.mesh.position.y - p.y, dz = fd.mesh.position.z - p.z;
+          const d2 = dx * dx + dy * dy + dz * dz;
+          if (d2 < bd) { bd = d2; best = fd.mesh.position; }
+        }
+        if (best) {
+          const d = Math.sqrt(bd) || 0.001;
+          steerTmp.x += (best.x - p.x) / d * 1.6;
+          steerTmp.y += (best.y - p.y) / d * 1.4;
+          steerTmp.z += (best.z - p.z) / d * 1.6;
+          foodBoost = clamp(1 - d / 2.5, 0.25, 1);
         }
       }
-      p.addScaledVector(f.vel, dt);
-      const bx = Math.max(0.2, TANK.w / 2 - 0.35), by = TANK.h / 2 - 0.3, bz = Math.max(0.2, TANK.d / 2 - 0.35);
-      const fy = Math.min(fishFloorY, by - 0.15);
-      if (p.x > bx || p.x < -bx) f.vel.x *= -1;
-      if (p.y > by || p.y < fy) f.vel.y *= -1;
-      if (p.z > bz || p.z < -bz) f.vel.z *= -1;
-      p.x = clamp(p.x, -bx, bx);
-      p.y = clamp(p.y, fy, by);
-      p.z = clamp(p.z, -bz, bz);
-      const turnAngle = px * f.vel.z - pz * f.vel.x;
-      const targetBank = clamp(-turnAngle * 40, -0.5, 0.5);
-      f.bank += (targetBank - f.bank) * Math.min(1, dt * 4);
-      if (f.vel.lengthSq() > 0.0004) {
-        const look = tmp.copy(p).add(f.vel);
-        f.g.lookAt(look);
-        f.g.rotateZ(f.bank);
+      if (lowO2) steerTmp.y += 1.7;
+      if (steerTmp.lengthSq() < 1e-6) steerTmp.copy(f.heading);
+      else steerTmp.normalize();
+      // rate-limited heading turn (rad/s), smooth speed, no dart/burst
+      const oldHx = f.heading.x, oldHz = f.heading.z;
+      const dot = clamp(f.heading.dot(steerTmp), -1, 1);
+      const angle = Math.acos(dot);
+      const maxStep = f.turnRate * (stressed ? 1.3 : 1) * dt;
+      if (angle > 1e-4) {
+        const k = Math.min(1, maxStep / angle);
+        f.heading.lerp(steerTmp, k);
+        if (f.heading.lengthSq() < 1e-6) f.heading.copy(steerTmp);
+        else f.heading.normalize();
       }
-      const beat = 0.85 + f.throttle * 1.9;
-      if (f.tail) f.tail.rotation.y = Math.PI / 2 + Math.sin(t * beat + f.phase) * (0.14 + f.throttle * 0.26);
+      let targetSpeed = f.cruise * (lowO2 ? 0.82 : 1) * (stressed ? 1.35 : 1) * (1 + foodBoost * 0.75);
+      if (f.solo) targetSpeed *= 0.88;
+      targetSpeed *= 0.92 + 0.08 * Math.sin(t * 0.35 + f.phase * 1.7);
+      f.speed += (targetSpeed - f.speed) * Math.min(1, dt * (foodBoost > 0 ? 3.2 : 1.3));
+      if (f.speed < 0.05) f.speed = 0.05;
+      f.vel.copy(f.heading).multiplyScalar(f.speed);
+      p.addScaledVector(f.vel, dt);
+      // safety clamp (soft steering above should keep fish inside)
+      let clamped = false;
+      if (p.x > bx) { p.x = bx; if (f.heading.x > 0) f.heading.x *= -0.25; clamped = true; }
+      if (p.x < -bx) { p.x = -bx; if (f.heading.x < 0) f.heading.x *= -0.25; clamped = true; }
+      if (p.z > bz) { p.z = bz; if (f.heading.z > 0) f.heading.z *= -0.25; clamped = true; }
+      if (p.z < -bz) { p.z = -bz; if (f.heading.z < 0) f.heading.z *= -0.25; clamped = true; }
+      if (p.y > by) { p.y = by; if (f.heading.y > 0) f.heading.y *= -0.25; clamped = true; }
+      if (p.y < fy) { p.y = fy; if (f.heading.y < 0) f.heading.y *= -0.25; clamped = true; }
+      if (clamped) f.heading.normalize();
+      // bank into turns, then face heading
+      const yawRate = (oldHz * f.heading.x - oldHx * f.heading.z) / Math.max(dt, 0.001);
+      const bankTarget = clamp(-yawRate * 0.20, -0.32, 0.32);
+      f.bank += (bankTarget - f.bank) * Math.min(1, dt * 3.5);
+      f.g.lookAt(p.x + f.heading.x, p.y + f.heading.y, p.z + f.heading.z);
+      f.g.rotateZ(f.bank);
+      // tail beat follows speed and feeding smoothly
+      const throttleTarget = clamp(0.30 + (f.speed / Math.max(f.cruise, 0.001)) * 0.45 + foodBoost * 0.20, 0.25, 1.05);
+      f.throttle += (throttleTarget - f.throttle) * Math.min(1, dt * 3.0);
+      const beat = 4.2 + f.throttle * 3.0;
+      f.swimPhase += beat * dt;
+      const swimPh = f.swimPhase + f.phase;
+      if (f.tail) f.tail.rotation.y = Math.PI / 2 + Math.sin(swimPh) * (0.14 + f.throttle * 0.26);
       if (f.shaders) for (const sh of f.shaders) {
-        sh.uniforms.uSwimPh.value = t * beat + f.phase;
+        sh.uniforms.uSwimPh.value = swimPh;
         sh.uniforms.uSwimAmp.value = (0.16 + f.throttle * 0.55) * (f.swimAmp || 1);
       }
       if (f.pecs) for (const pc of f.pecs) {
@@ -1495,6 +1548,9 @@ window.__tankSim = {
     return active ? {
       TANK, fish: fishes.length, waterL: waterLiters,
       light: sim.lightModel, dim: sim.lightDim,
+      modelsLoaded: Object.keys(MODELS).length,
+      fishVariants: fishes.map((f) => f.variant || f.kind),
+      fishCm: fishes.map((f) => Math.round((f.length || 0) * 100) / 10),
       factors: JSON.parse(JSON.stringify(plantFactors))
     } : null;
   },

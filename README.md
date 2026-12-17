@@ -10,7 +10,9 @@ give every tank its own substrate, filter, CO₂ system, light model with dimmer
 fish roster, aquascape and water chemistry. Background tanks pause; everything
 is autosaved locally. **v0.2.1 adds portable backup & restore:** save the whole
 library to one JSON file (Android system file picker; browser download/file
-input/paste) and restore it after reinstalling the app. See
+input/paste) and restore it after reinstalling the app. **v0.2.2** temporarily
+replaces all tank fish with the built balloon molly GLB models (11 variants,
+5–7 cm adults, loose schooling). See
 [`docs/ROADMAP.md`](docs/ROADMAP.md) for the agreed plan toward editors, a larger
 species catalog and deeper simulation.
 
@@ -36,7 +38,7 @@ Then open **http://127.0.0.1:8080/**.
 
 Controls:
 
-- **Drag** to orbit; **scroll**, **pinch**, or the on-screen **− / +** buttons to zoom (min/max clamped)
+- **Drag** to orbit; **scroll**, **pinch**, or the on-screen **− / +** buttons to zoom (close-up allowed; min/max clamped)
 - **F** fullscreen
 - **S** screensaver mode (UI hides; camera drifts slowly)
 - Idle for 60 seconds to enter screensaver mode automatically
@@ -50,11 +52,11 @@ Controls:
 
 ## Android app
 
-A ready-to-install debug APK is in [`dist/FishTankSim-0.2.1-debug.apk`](dist/FishTankSim-0.2.1-debug.apk)
-(about 4.3 MB):
+A ready-to-install debug APK is in [`dist/FishTankSim-0.2.2-debug.apk`](dist/FishTankSim-0.2.2-debug.apk)
+(about 10.3 MB):
 
 ```bash
-adb install -r dist/FishTankSim-0.2.1-debug.apk
+adb install -r dist/FishTankSim-0.2.2-debug.apk
 # or copy the APK to the phone and open it (allow installing unknown apps)
 ```
 
@@ -81,9 +83,9 @@ adb install -r dist/FishTankSim-0.2.1-debug.apk
   verified the Plant care popover and its **Turn CO₂ ON** action, **− / +** zoom,
   the compact tank/lighting setup, and the **My Tanks** overlay. I created a
   second tank on the phone, force-stopped and relaunched the app, and the library
-  still listed both tanks with the new one active. The APK loads `?models=0` so
-  the optional missing `.glb` fish files create no 404 log noise. Tank library
-  data is stored with WebView DOM storage.
+  still listed both tanks with the new one active. Tank library data is stored
+  with WebView DOM storage. (The old `?models=0` skip is gone; all 11 molly GLBs
+  are bundled and loaded in parallel.)
 - **v0.2.1 backup/restore was tested end-to-end on the phone:** My Tanks →
   **Backup all tanks** → saved `fishtanksim-backup-20261216-1533.json` in Downloads
   through the Android system picker; **`adb uninstall`** cleared the app data;
@@ -206,20 +208,25 @@ next phases (editor, catalog expansion and deep simulation).
 
 ## What is in the tank
 
-### Fish
-- **Neon tetra** — schooler, iridescent blue/red photo skin
-- **Sunset platy** — yellow/orange livebearer
-- **Gold angelfish** — tall centerpiece with large sail fins
+### Fish — temporary balloon molly roster (v0.2.2)
+All fish in every tank now render as **balloon molly** models from
+[`assets/fish/molly/`](assets/fish/molly/): 11 built GLBs across Dalmatian,
+Calico, Lemonhead and Sakura strains, with round, veil and lyre tails. Fish are
+**5–7 cm long** (0.50–0.70 scene units) and are assigned variants in
+catalog order, so Normal 40 L shows all 11 and Normal 90 L mixes 18 mollies.
+The old procedural tetra / platy / angelfish code and photo skins are no longer
+loaded by the app (they remain only for the legacy `tools/fish-gallery.html`).
 
-The starter roster comes from the tank preset and scales with tank size: for
-example Nano cube = 4 tetras + 1 platy, Normal 40 L = 8 tetras + 3 platies +
-2 angelfish, Normal 90 L = 12 tetras + 4 platies + 2 angelfish. Angelfish are not
-stocked in the Nano, Mini or Shallow stream presets. A full species catalog with
-minimum tank size and compatibility rules is planned for Phase 4.
+Existing library records and backups stay compatible: the old hidden fish
+counts only size the roster. Mollies loosely shoal intermittently and take short
+solo roams (varying shoal mood; separation, alignment, cohesion), with smooth
+rate-limited turns, banking and a visible body-to-tail swim wave,
+but every fish is drawn with a molly model. The molly GLBs use 512² RGBA embedded textures,
+alpha-tested fin cutouts, clearcoat and the same vertex swim shader. See
+[`assets/fish/README.txt`](assets/fish/README.txt) for the catalog and size notes.
+A real molly-only roster, genetics and breeding are planned for later phases.
 
-Bodies are procedural lofted meshes whose profiles were fitted to reference
-photos. Body skins are projected from Wikimedia Commons photos (see credits
-below); fins are coloured, ray-striped translucent procedural meshes.
+![Demo tank with the temporary molly roster](screenshots/molly-tank.png)
 
 ### Stones (5)
 Seiryu stone, Dragon stone (Ohko), Lava rock, Manten stone, Ryuoh stone.
@@ -343,7 +350,7 @@ docs/ROADMAP.md         agreed multi-tank / editor / catalog / sim plan
 vendor/                 local Three.js 0.160 module + needed addons (offline)
 assets/skins/           photo-derived fish skins (PNG)
 android/                Android WebView wrapper project (see android/README.md)
-dist/                   built APK (FishTankSim-0.2.1-debug.apk)
+dist/                   built APK (FishTankSim-0.2.2-debug.apk)
 tools/make_skins.py     builds the skins from the reference photos
 tools/fetch-refs.mjs    downloads the reference photos
 tools/vendor-three.mjs  re-downloads the vendored Three.js files
@@ -358,9 +365,8 @@ server.js               tiny static server (no dependencies)
 screenshots/            recent renders
 ```
 
-Optional: real `.glb` fish models can override the procedural fish. Drop
-`tetra.glb`, `platy.glb` and/or `angel.glb` into `assets/fish/` — see
-[`assets/fish/README.txt`](assets/fish/README.txt).
+Fish models live in `assets/fish/molly/` and are loaded by `MOLLY_CATALOG` in
+`src/main.js`; see [`assets/fish/README.txt`](assets/fish/README.txt).
 
 ## Credits and licences
 
@@ -377,6 +383,8 @@ Fish skins are adapted from these Wikimedia Commons photos; the derived PNGs in
 
 See [`tools/refs/CREDITS.md`](tools/refs/CREDITS.md) for full notes. The stones,
 wood, plants, geometry and remaining textures are original procedural work.
+The balloon molly GLBs were built from Gemini-generated 6-view reference sheets
+supplied by the project owner; confirm redistribution rights before publishing.
 Three.js 0.160 is MIT licensed and vendored under `vendor/` (its licence is in
 `vendor/THREE-LICENSE.txt`).
 

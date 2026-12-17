@@ -32,9 +32,29 @@ built yet.
 | Normal 90 L | Normal | 60×40×38 | 91.2 | 82 | Twin-tube LED bar |
 
 Each preset also seeds a starter fish roster, substrate, filter, CO₂ system, light
-model and dimmer level. Default fish are currently neon tetra, platy and (from 40 L
-up) angelfish; counts scale with tank size. Compatibility rules and broader stocking
-come with the catalog phase.
+model and dimmer level. In the temporary v0.2.2 roster, every fish is rendered
+with one of the 11 built balloon molly GLBs (5–7 cm); the old hidden counts
+still scale with tank size, and all mollies loosely school together. Compatibility
+rules and a real molly catalog come with the catalog phase.
+
+## Patch 0.2.2 — Molly fish assets (temporary, done)
+
+- All fish in TankSim now use the 11 balloon molly GLB models built from the
+  project's Gemini reference sheets (Dalmatian, Calico, Lemonhead, Sakura;
+  round / veil / lyre tails).
+- Each fish picks a variant in catalog order and gets a length of 5–7 cm
+  (0.50–0.70 scene units). Swimming uses a loose-molly shoal model: separation,
+  alignment, cohesion with a varying shoal mood, intermittent short solo roams,
+  rate-limited smooth heading changes and banking (no dart/burst); the vertex
+  shader uses a stronger body-to-tail wave with accumulated, smoothly varying
+  tail-beat phase. Zoom-in now allows 0.28× of the fitted camera distance for
+  close-ups.
+- GLB embedded textures resized to 512² RGBA for mobile; alpha cutout material
+  (`alphaMode: MASK`), double-sided, clearcoat and the existing swim shader.
+- Existing libraries and backups stay compatible; all fish render as mollies.
+  Backup files from earlier test sessions were deleted from the PC and phone.
+- Web/Android smoke test: 11/11 models loaded, all fish sizes within 5–7 cm,
+  all 11 variants appear in the 40 L and 90 L tanks.
 
 ## Patch 0.2.1 — Backup & restore (done)
 

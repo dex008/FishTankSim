@@ -208,7 +208,7 @@ export function saveLibrary(lib) {
 export const BACKUP_FORMAT = 'fishtanksim-backup';
 export const BACKUP_VERSION = 1;
 
-export function makeBackup(lib, appVersion = '0.2.1') {
+export function makeBackup(lib, appVersion = '0.2.2') {
   return {
     format: BACKUP_FORMAT,
     backupVersion: BACKUP_VERSION,

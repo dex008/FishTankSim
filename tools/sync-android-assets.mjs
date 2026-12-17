@@ -34,7 +34,7 @@ function copyDir(rel, toRel = rel) {
 
 let totalBytes = copyFile('index.html');
 let totalFiles = 1;
-for (const dir of ['src', 'vendor', 'assets/skins']) {
+for (const dir of ['src', 'vendor', 'assets/skins', 'assets/fish']) {
   const r = copyDir(dir);
   totalBytes += r.bytes; totalFiles += r.files;
 }

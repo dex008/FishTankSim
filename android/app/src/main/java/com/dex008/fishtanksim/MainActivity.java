@@ -39,7 +39,7 @@ import java.nio.charset.StandardCharsets;
  * work without a web server or internet connection.
  */
 public class MainActivity extends Activity {
-    private static final String START_URL = "https://appassets.androidplatform.net/assets/www/index.html?models=0";
+    private static final String START_URL = "https://appassets.androidplatform.net/assets/www/index.html";
     private static final int REQ_EXPORT_BACKUP = 4101;
     private static final int REQ_IMPORT_BACKUP = 4102;
     private static final int MAX_BACKUP_BYTES = 5 * 1024 * 1024;

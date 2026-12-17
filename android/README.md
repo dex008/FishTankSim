@@ -1,22 +1,23 @@
 # FishTankSim for Android
 
 A tiny native shell that runs the same TankSim web app full-screen in a WebView.
-Everything is bundled in the APK: the web app, vendored Three.js, fish skins and
-the galleries. No web server and no internet site are needed at runtime.
+Everything is bundled in the APK: the web app, vendored Three.js, the molly GLB
+models/textures, legacy galleries and assets. No web server and no internet
+site are needed at runtime.
 
 ## Ready-to-install APK
 
 The repo root contains a debug-signed build:
 
 ```
-../dist/FishTankSim-0.2.1-debug.apk
+../dist/FishTankSim-0.2.2-debug.apk
 ```
 
-Version 0.2.1 adds portable backup & restore on top of v0.2's multi-tank library.
+Version 0.2.2 temporarily replaces every fish with the built balloon molly GLB models (11 variants, 5–7 cm, loose schooling); all web assets including `assets/fish/molly/` are bundled and loaded at boot.
 Install it with:
 
 ```bash
-adb install -r ../dist/FishTankSim-0.2.1-debug.apk
+adb install -r ../dist/FishTankSim-0.2.2-debug.apk
 ```
 
 or copy it to the phone and open it (allow installing unknown apps). It is
@@ -48,12 +49,13 @@ Open the `android/` folder in Android Studio as an alternative. Create
 - `MainActivity.java` creates a full-screen WebView, hides the system bars,
   keeps the screen on and intercepts requests through `WebViewAssetLoader`.
 - The web app is loaded from the local origin
-  `https://appassets.androidplatform.net/assets/www/index.html?models=0`; that
-  makes ES modules, import maps, `fetch` and WebGL textures work exactly as in
-  the browser. `models=0` tells the web app to skip the optional `.glb` fish
-  overrides, so the bundled build needs no missing-asset requests.
+  `https://appassets.androidplatform.net/assets/www/index.html`; that makes ES
+  modules, import maps, `fetch` and WebGL textures work exactly as in the
+  browser. All 11 molly GLBs under `assets/fish/molly/` are bundled and loaded
+  at boot (no `?models=0` skip anymore).
 - Touch camera controls: one finger drags/orbits, two fingers pinch-zoom, and
-  round **− / +** buttons at bottom center zoom in/out with a tap.
+  round **− / +** buttons at bottom center zoom in/out with a tap (zoom-in goes
+  as close as 0.28× of the fitted camera distance).
 - Files under `app/src/main/assets/www/` are generated copies from the main
   web app. After editing the web files, run from the repo root:
 
@@ -91,6 +93,11 @@ WebView 158.0.8127.92):
   the app, install 0.2.1 again, My Tanks → Restore from file → pick the backup →
   confirm, and both tanks are back (names, presets, active tank, light/substrate/
   CO₂ settings and plant health).
+- v0.2.2 (temporary molly roster) was installed on the same phone: logcat reported
+  `[tanksim] molly models loaded: 11/11` and
+  `[tanksim] molly roster: 13 fish, 5.2-6.8 cm, 11 variants`; the zoom-in button
+  was tapped six times to verify the closer 0.28× camera limit. Old backup JSONs
+  from earlier sessions were deleted from the PC and the phone before this test.
 
 ## Backup & restore internals
 
