@@ -1,0 +1,193 @@
+extends SceneTree
+
+var failures := 0
+var main: Node
+
+func check(cond: bool, msg: String) -> void:
+	if not cond:
+		failures += 1
+		printerr("FAIL: " + msg)
+	else:
+		print("ok: " + msg)
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+func _find_index(ids: Array, val: String) -> int:
+	return ids.find(val)
+
+func _run() -> void:
+	var test_path := "user://test_ui_library.json"
+	OS.set_environment("GODOT_LIBRARY_PATH", test_path)
+	var abs_test := ProjectSettings.globalize_path(test_path)
+	if FileAccess.file_exists(test_path):
+		DirAccess.remove_absolute(abs_test)
+	OS.set_environment("GODOT_CAPTURE", "")
+	OS.set_environment("GODOT_UI_STATE", "")
+	OS.set_environment("GODOT_DEBUG_PRESET", "")
+	var packed := load("res://main.tscn") as PackedScene
+	main = packed.instantiate()
+	root.add_child(main)
+	await process_frame
+	await process_frame
+	await process_frame
+	await process_frame
+
+	check(main.library["tanks"].size() == 1, "starts with one default tank")
+	check(main.active_world != null and main.active_id == main.library["activeTankId"], "active world bound")
+	check(main.active_world.fish_list.size() == 13, "default tank 13 fish")
+	check(main.stats_panel != null and main.tank_select != null, "UI built")
+
+	# Sim + feed
+	var sim: Dictionary = main.active_record["sim"]
+	var nh3_before := float(sim["nh3"])
+	main._on_feed_pressed()
+	check(float(sim["nh3"]) > nh3_before and main.active_world.food_items.size() == 10, "feed adds ammonia and 10 food items")
+	check(main.msg_label.text.begins_with("Fed!"), "feed message shown")
+
+	# Power buttons
+	main._on_light_pressed()
+	check(sim["light"] == false and main.active_world.dir_light.light_energy < 0.2, "light toggles and lighting updates")
+	main._on_light_pressed()
+	check(sim["light"] == true, "light back on")
+	main._on_filter_pressed()
+	check(sim["filter"] == false and main.msg_label.text.begins_with("Filter OFF"), "filter toggle message")
+	main._on_filter_pressed()
+	main._on_air_pressed()
+	check(sim["air"] == false, "aerator toggles")
+	main._on_air_pressed()
+	main._on_co2_pressed()
+	check(sim["co2On"] == true and main.active_world.co2_bubbles.emitting == true, "CO2 toggles with bubbles")
+	main._on_fert_pressed()
+	check(float(sim["fert"]) > 0.4, "liquid fertilizer from HUD")
+	main._on_air_pressed()
+	check(sim["air"] == false, "aerator off again")
+
+	# Setup options
+	var sub_ids: Array = main.setup_ids["substrate"]
+	main._on_setup_selected(_find_index(sub_ids, "gravel"), "substrate")
+	check(sim["substrate"] == "gravel", "substrate selection")
+	check(main.active_world.substrate_top_material.albedo_color.is_equal_approx(TSData.SUBSTRATES["gravel"]["base"]), "substrate material updates")
+	var filter_ids: Array = main.setup_ids["filter"]
+	main._on_setup_selected(_find_index(filter_ids, "fishToilet"), "filter")
+	check(sim["filterType"] == "fishToilet" and main.active_world.filter_groups["fishToilet"].visible, "filter selection + model")
+	var co2_ids: Array = main.setup_ids["co2System"]
+	main._on_setup_selected(_find_index(co2_ids, "diy"), "co2System")
+	check(sim["co2System"] == "diy", "CO2 system selection")
+	var light_ids: Array = main.setup_ids["lightModel"]
+	main._on_setup_selected(_find_index(light_ids, "twinBar"), "lightModel")
+	check(sim["lightModel"] == "twinBar" and main.active_world.light_fixtures["twinBar"].visible, "light model selection + fixture")
+	main._on_dimmer_changed(55.0)
+	check(absf(float(sim["lightDim"]) - 55.0) < 0.01, "dimmer change applies")
+	check(main.dim_value_label.text == "55%", "dimmer label")
+
+	# Ticks + plant care
+	for i in range(30):
+		main._tick_active(true)
+	check(not main.plant_factors.is_empty(), "plant factors populated")
+	check(main.care_panel.visible == false, "care panel starts closed")
+	main._toggle_care()
+	await process_frame
+	check(main.care_open and main.care_panel.visible, "care panel opens")
+	check(main.care_list_vbox.get_child_count() > 0, "care panel lists plant status")
+	main._on_care_fert()
+	main._on_care_root()
+	check(float(sim["fert"]) > 0.0 and float(sim["rootTabs"]) > 0.3, "care dosing buttons work")
+	main._on_care_light()
+	check(float(sim["lightDim"]) == 100.0, "care Light 100% button works")
+	main._close_care()
+
+	# New tank form
+	main._open_library()
+	await process_frame
+	check(main.library_open and main.library_overlay.visible, "library opens")
+	main._toggle_new_tank_form()
+	await process_frame
+	check(main.new_tank_form.visible, "new tank form opens")
+	var preset_ids: Array = main.new_ids["preset"]
+	var nano_idx := _find_index(preset_ids, "nano")
+	main.new_opts["preset"].select(nano_idx)
+	main._on_new_preset_changed(nano_idx)
+	check(main.new_name_edit.text == "Nano cube", "preset change suggests name")
+	main.new_name_edit.text = "Second tank"
+	main._name_edited = true
+	main._create_tank_from_form()
+	await process_frame
+	await process_frame
+	check(main.library["tanks"].size() == 2, "new tank added")
+	check(str(main.active_record["presetId"]) == "nano" and main.active_world.fish_list.size() == 5, "new nano tank active with 5 fish")
+	check(main.title_tank_label.text == "Second tank", "title updates to new tank")
+	check(main.library_open == false, "library closes after create")
+
+	# Duplicate, rename, delete
+	main._open_library()
+	await process_frame
+	var active_rec: Dictionary = main._find_record(main.active_id)
+	main._duplicate_tank(main.active_id)
+	await process_frame
+	check(main.library["tanks"].size() == 3, "duplicate adds tank")
+	var copy_id := ""
+	for rec in main.library["tanks"]:
+		if str(rec["name"]).ends_with("copy"):
+			copy_id = str(rec["id"])
+	check(copy_id != "", "copy record exists")
+	check(main.worlds.size() == 2, "only active/new worlds cached so far")
+	var le := LineEdit.new()
+	le.text = "Renamed copy"
+	main._rename_tank(copy_id, le)
+	check(str(main._find_record(copy_id)["name"]) == "Renamed copy", "rename tank")
+	le.text = "   "
+	main._rename_tank(copy_id, le)
+	check(le.text == "Renamed copy", "empty rename reverts")
+	var temp_btn := Button.new()
+	main._on_delete_pressed(copy_id, temp_btn)
+	check(temp_btn.text == "Confirm delete?", "delete requires confirmation")
+	main._on_delete_pressed(copy_id, temp_btn)
+	check(main.library["tanks"].size() == 2, "confirmed delete removes tank")
+
+	# Switch active tank + screensaver
+	main._close_library()
+	var before_active: String = str(main.active_id)
+	var other_id := ""
+	for rec in main.library["tanks"]:
+		if str(rec["id"]) != before_active:
+			other_id = str(rec["id"])
+	main._switch_active_tank(other_id)
+	await process_frame
+	check(main.active_id == other_id, "switch active tank")
+	check(main.title_tank_label.text == "My 40 L planted tank", "switched tank title")
+	main.set_screen(true)
+	check(main.screen_mode and main.hud_root.visible == false and main.wake_label.visible, "screensaver hides HUD and shows wake hint")
+	main.set_screen(false)
+	check(main.screen_mode == false and main.hud_root.visible, "screensaver exits")
+
+	# Backup / restore UI flow
+	main._open_library()
+	await process_frame
+	var backup_text: String = main._create_backup_text()
+	var parsed := TSModel.parse_backup_text(backup_text)
+	check(parsed.get("ok", false) and parsed["library"]["tanks"].size() == 2, "backup text roundtrip")
+	main._preview_restore_from_text(backup_text)
+	check(main.pending_restore != null and main.lib_confirm_btn.visible, "restore preview shows confirm button")
+	main._preview_restore_from_text("not json")
+	check(main.pending_restore == null and not main.lib_confirm_btn.visible, "invalid restore clears preview")
+	main.backup_text_edit.text = backup_text
+	main._read_pasted_backup()
+	check(main.pending_restore != null, "pasted backup previews")
+	main._confirm_restore()
+	await process_frame
+	check(main.library["tanks"].size() == 2 and main.active_world != null, "restore replaces library and rebuilds active world")
+	check(main.backup_status_label.text.begins_with("Restored"), "restore status")
+
+	# Persistence roundtrip through temp file
+	main._persist(true)
+	var saved := TSModel.load_library(test_path)
+	check(saved["tanks"].size() == 2, "library persisted to disk")
+	check(str(saved["activeTankId"]) == main.active_id, "active tank persisted")
+
+	# Save/emit a final log
+	main.queue_free()
+	await process_frame
+	DirAccess.remove_absolute(abs_test)
+	print("UI TESTS: %s" % ("PASS" if failures == 0 else "FAIL (%d)" % failures))
+	quit(1 if failures > 0 else 0)

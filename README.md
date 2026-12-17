@@ -120,17 +120,24 @@ More pages:
 - [Photo → skin workbench](http://127.0.0.1:8080/tools/fish-skin.html) — extra
   tool for making a fish skin from a photo
 
-## Godot prototype (experimental)
+## Godot port (full feature parity)
 
-[`godot/`](godot/README.md) is a separate **Godot 4.8** portability trial: one
-40 L-style tank, the same 11 balloon molly GLBs (5–7 cm) and fin/tail shader,
-loose schooling, touch orbit/zoom and a HUD, exported as an Android debug APK.
-It is not the shipping app (v0.2.3 remains the Three.js/WebView build above).
-Both the desktop build and the TECNO LJ8k run it at ~60 FPS with OpenGL
-Compatibility / GLES 3.2. See [`godot/README.md`](godot/README.md) for scope,
-setup commands, verification details and the full-port gap list.
+[`godot/`](godot/README.md) is a complete **Godot 4.8** port of the TankSim
+v0.2.3 simulator, maintained alongside the shipping Three.js/WebView app:
+tank library with 8 presets, new/duplicate/rename/delete tank, water chemistry,
+feeding and dosing, plant care for all 10 species, all 11 molly GLB variants
+with the fin/tail shader, 5 substrates, 5 stones, 5 woods, 5 filters, 3 CO₂
+systems, 5 light fixtures with dimmer, caustics/rays/bubbles/dust, screensaver,
+autosave and format-compatible backup/restore using the native Android SAF file
+picker. Desktop and the TECNO LJ8k both run it at 60 FPS (OpenGL Compatibility
+/ GLES 3.2); Android touch UI, SAF backup and restore were exercised on device.
+A ready-to-install debug APK is in
+[`dist/TankSimGodot-0.2.3-debug.apk`](dist/TankSimGodot-0.2.3-debug.apk)
+(34.6 MB, arm64-v8a).
+See [`godot/README.md`](godot/README.md) for the feature list, tests, setup
+commands and remaining visual/scope differences.
 
-![Godot 4.8 prototype running on the TECNO LJ8k](screenshots/godot-android.png)
+![Full Godot port running on the TECNO LJ8k](screenshots/godot-android.png)
 
 ## Tanks, sizes and lighting (v0.2)
 

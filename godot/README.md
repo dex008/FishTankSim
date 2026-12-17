@@ -1,147 +1,268 @@
-# TankSim — Godot 4.8 prototype (experimental)
+# TankSim — full Godot 4.8 port
 
-This folder is a standalone **Godot 4.8** engine-portability trial for TankSim.
-It is not the shipping app: TankSim v0.2.3 still ships as the Three.js/WebGL +
-Android WebView app described in the root README. The prototype answers "how
-easily can TankSim move to Godot and export to several platforms?" without
-touching the shipping app.
+This folder is a **complete Godot 4.8 port of the TankSim v0.2.3 simulator**.
+It is a standalone implementation that runs alongside the shipping Three.js +
+Android WebView app (which is unchanged). All simulator features from the web
+version are present: tank library, presets, simulation, fish, aquascape,
+equipment, lighting, plant care, screensaver, autosave and backup/restore.
 
-![Godot prototype running on desktop](../screenshots/godot-desktop.png)
+![Full TankSim HUD in Godot](<../screenshots/godot-desktop.png>)
 
-![Godot prototype running on the TECNO LJ8k](../screenshots/godot-android.png)
+![Plant care popover](<../screenshots/godot-care.png>)
 
-## What the prototype contains
+![My Tanks library, new tank form and backup/restore](<../screenshots/godot-library.png>)
 
-- **One tank scene** (45 × 30 × 30 cm, 40 L-style proportions; 1 scene unit =
-  1 dm): glass box, dark silicone frame and hood, glowing LED strip, sand bed,
-  three rocks, four ribbon-plant clusters, moss balls, bubble stream, directional
-  + omni lighting and a dark teal environment. The bubble stream is bounded to
-  the water column (particles die out before reaching the tank rim).
-- **All 11 balloon molly variants** from `assets/fish/molly/` — one fish of each
-  variant, 5.1–6.9 cm adults, loaded as imported GLB scenes.
-- **Fin/tail shader** (`shaders/molly_fish.gdshader`), ported from the web
-  shader: head→tail body wave, tail hinge swing with lagging tips, flared dorsal
-  quiver, softer anal/pelvic follow, alpha-scissor cutout, clearcoat. The web
-  app's custom `_FIN` attribute becomes standard `COLOR_0` (R = tail, G = dorsal,
-  B = anal/pelvic); `COLOR` is read in the Godot vertex shader.
-- **Loose schooling behavior:** separation, alignment, cohesion, shoal mood,
-  intermittent solo roaming timers, wandering, soft wall/floor/surface steering,
-  rate-limited heading turns, banking, and a per-fish tail-beat throttle.
-  (There is no tank simulation yet, so the web app's food / low-O2 / stress
-  reactions and burst-and-coast are not ported.)
-- **Camera and input:** auto-orbit, drag to orbit (mouse on desktop, touch on
-  Android), mouse-wheel / two-finger pinch to zoom, close-up range down to
-  `fitDist × 0.28` and out to `fitDist × 1.65`.
-- **HUD:** title, count/size subtitle, controls hint and FPS label.
-- **Reproducible asset conversion:** `tools/prepare_assets.py` (standard
-  library only) copies `_FIN` → `COLOR_0`, extracts the embedded base-colour PNG
-  into `assets/textures/`, and strips embedded PBR data (the custom shader
-  replaces it).
-- **Android export preset** in `export_presets.cfg`: arm64-v8a debug APK,
-  package `com.dex008.tanksimgodot`.
+![Full Godot port running on the TECNO LJ8k](<../screenshots/godot-android.png>)
 
-The whole 3D scene is built at runtime by `main.gd`; `main.tscn` only holds the
-root node with that script. There is no editor-built scene yet.
+## Feature parity with the Three.js simulator (v0.2.3)
 
-## Verified locally (2026-12-17)
+### Tank library and persistence
+
+- **8 presets**: Nano cube, Mini, Shallow stream, Normal 30 L, 40 L, 45 L,
+  60 L and 90 L, with the exact dimensions, default fish rosters, lights,
+  substrates, filters and CO₂ systems from `src/tanks.js`.
+- **My Tanks** overlay: per-tank card with tank-shape thumbnail, editable name,
+  preset/dimensions/water volume, fish count, light and dimmer, **View**,
+  **Duplicate**, and two-tap **Delete** (the last tank cannot be deleted).
+- **+ New tank** wizard: name, preset/size, light, substrate, filter and CO₂
+  system; changing the preset fills preset defaults and suggests a unique name
+  unless the name was edited.
+- Switching tanks caches each built scene and keeps hidden tanks paused; only
+  the tank you are viewing is simulated. The HUD tank selector switches the
+  active tank.
+- **Autosave** to `user://tanksim_library.json` on edits, every 4 s during
+  simulation, on switching, on app background/focus loss and on exit. The record
+  schema and library/backup JSON are compatible with the Three.js version
+  (old record keys `tetra`/`platy`/`angel` still size the hidden fish groups).
+
+### Water chemistry and feeding
+
+The once-per-second loop ports the Three.js formulas: temperature, pH, O₂,
+CO₂, NH₃, NO₂ and NO₃.
+
+- **Feed**: 10 food pellets fall through the tank; fish break off to eat them.
+  Ammonia and nitrate rise, scaled by water volume (small nano tanks spike
+  harder than a 90 L tank); `foodClock` drives the feeding-frenzy state.
+- **Filter**: 5 filter models with the original flow/bio/mechanical/power
+  figures. Biological conversion of ammonia/nitrite and nitrate production use
+  the filter's bio capacity; turning the filter off lets ammonia climb.
+- **Aerator**: on/off button; raises O₂ toward 7.8 mg/L, off drops toward
+  5.6 mg/L. With CO₂ injection on and the aerator off, O₂ can fall below
+  6 mg/L and fish gasp at the surface.
+- **CO₂ systems**: none / DIY (target 15 ppm) / pressurised (target 28 ppm);
+  CO₂ builds slowly, lowers pH, raises plant CO₂ availability and makes the
+  diffuser microbubbles visible. The HUD CO₂ button is disabled with no system.
+- **Liquid fertilizer** and **root tabs**: one-shot dosing from the HUD and
+  from the Plant care popover, with slow decay; aqua soil and root tabs feed
+  root feeders, liquid fertilizer and nitrate feed water-column feeders.
+- Fish state label: schooling / feeding frenzy / stressed — darting /
+  gasping at surface, with the matching fish behaviour and shader tint.
+
+### Plant care and health
+
+- All **10 plant species** from `PLANT_CARE` are present in the curated
+  aquascape with their original light, CO₂ and nutrient requirements and feed
+  type (root vs water column).
+- Per-species health (0–100%) moves toward the target from available light,
+  CO₂ and the appropriate nutrient pool each tick; healthy/unhealthy leaf
+  colour is applied through vertex-colour material tinting.
+- Clicking **Plants care** opens the care popover. It lists every species
+  below 75% with its limiting factors and concrete fixes (raise dimmer / turn
+  light on / install or turn on CO₂ / upgrade DIY CO₂ / dose liquid fertilizer /
+  push in root tabs), plus working action buttons and live percentages.
+- The Plants value shows `growing`, `needs care (n)`, `melting (n)`,
+  `thriving` or `stressed`; hovering it shows all 10 species' percentages.
+
+### Fish
+
+- All **11 balloon molly GLBs** from `assets/fish/molly/` are loaded and
+  assigned in the original catalog order; records' fish counts determine the
+  roster (e.g. standard40 = 13 fish, all 11 variants; standard90 = 18 fish).
+- Adults are **5–7 cm** (0.50–0.70 scene units; 1 unit = 1 dm).
+- The ported fin/tail shader animates head→tail body wave, hinged caudal swing
+  with lagging tips, dorsal quiver and anal/pelvic follow. Fin weights are
+  converted from the web app's custom `_FIN` glTF attribute to standard
+  `COLOR_0` by `tools/prepare_assets.py`.
+- Loose schooling: separation/alignment/cohesion, slow shoal mood, individual
+  solo-roam timers, wandering, soft wall/floor/surface avoidance, rate-limited
+  banked turns, feeding priority, low-O₂ ascent to the surface and faster
+  stressed darting (`uStress` shader tint). Same cruise speeds and tail-beat
+  mapping as the web version.
+- Food particles, including falling and removal at the substrate, are rendered
+  as 3D pellets.
+
+### Aquascape, equipment and lighting
+
+- **5 substrates** (natural sand, white sand, black sand, aqua soil, river
+  gravel) switchable live through Tank setup. The contoured heightfield bed
+  uses the same dune/island gaussians as the web version; hardscape, plants and
+  equipment follow the actual substrate height and tank proportions.
+- Curated layout with all **5 stones** (Seiryu, Dragon, Lava, Manten, Ryuoh),
+  all **5 woods** (driftwood, spider wood, manzanita, Malaysian driftwood,
+  cholla) and all **10 plant species**, with procedural leaf/cluster meshes,
+  swaying/bobbing and health tinting. The aquascape is scaled to each preset
+  (design space 4.5 × 3 × 3 dm).
+- **5 filters** (hang-on, HOB canister, canister, filter box, fish toilet)
+  with distinct 3D fixtures/hoses; **3 CO₂ systems** (none, DIY yellow piping,
+  pressurised green piping + ceramic diffuser) with CO₂ microbubbles;
+  **5 light fixtures** (nano clip, slim bar, full-spectrum bar, suspended
+  pendant, twin-tube bar) with emissive strips that dim or turn off.
+- Lighting model × dimmer formula drives directional/omni lighting, caustics,
+  visible light rays, fixture strips and plant growth exactly as in
+  `src/lighting.js`; light tint is per model.
+- Animated caustics shader on the substrate, light-ray cones, bounded aerator
+  bubble stream (no bubbles leave the tank), suspended dust and CO₂ bubbles.
+  All 5 light and filter models and 3 CO₂ systems were built in a headless test
+  across all 8 presets.
+
+### Camera, HUD, screensaver and input
+
+- Auto-orbit, drag to orbit (mouse on desktop, touch on Android), pinch zoom,
+  mouse wheel zoom, on-screen **−/+** buttons, close-up zoom limits
+  (`fitDist × 0.28` to `fitDist × 1.65`), and camera-fit recomputation on
+  viewport resize.
+- HUD: title + active tank name, tank selector, My Tanks button, status rows
+  (temp, pH, O₂, CO₂, NH₃, NO₂, NO₃, Plants, Fish state), Feed / Light /
+  Filter / Aerator / CO₂ / Liquid fert / Screensaver buttons, message hint,
+  Tank setup panel (substrate, filter, CO₂ system, light, dimmer slider,
+  equipment summary with dimensions and water litres), zoom buttons.
+- **Screensaver**: idle for 60 s auto-enters; **S** toggles, any click/tap/key
+  wakes; camera drifts/bobs and the HUD, care popover and zoom buttons hide;
+  a wake hint is shown. **F** toggles desktop fullscreen; **Esc** closes the
+  library, care popover or screensaver.
+- **My Tanks backup & restore**:
+  - **Backup all tanks** creates pretty-printed JSON in the same
+    `fishtanksim-backup` v1 format as the web app, opens the native file picker
+    (Godot FileDialog with `use_native_dialog`; Android Storage Access
+    Framework), and writes to the chosen location.
+  - **Restore from file** opens the native picker, parses and previews the
+    backup (tank count, names, date, skipped invalid records), then replaces
+    the library only after **Replace my tanks with this backup (n)** is
+    confirmed. Duplicate ids are fixed; invalid records are skipped.
+  - **Restore by pasting backup text** opens a text box fallback for pasted
+    JSON, with the same preview/confirmation.
+  - Backup files from the Three.js app restore in Godot and vice versa
+    (format/schema are shared; `appVersion` remains `0.2.3`).
+
+## Verified (2026-12-17)
 
 | Check | Result |
 |---|---|
-| Engine | Godot **4.8.stable.official.6b1d9928d** |
-| Windows desktop | OpenGL 3.3.0 — Compatibility, Intel Arc 140V; **60 FPS** (1280×720) |
-| Fish loaded (desktop) | **11/11**, 11 variants, 5.05–6.93 cm; no script or shader errors |
-| Headless smoke test | Passes: loads the scene and all 11 fish, then prints `smoke OK` |
-| Android device | TECNO **LJ8k** (Android 16), **OpenGL ES 3.2**, ARM Mali-G615 MC2 |
-| Android APK | Debug, **34.5 MB**, arm64-v8a, prebuilt template, debug-signed; installs and launches |
-| Android runtime | **59–61 FPS**; Godot log shows 11/11 fish loaded; no Godot errors in logcat |
-| Android touch orbit | Verified with an `adb shell input swipe`: before/after screenshots show a new camera side and the tank remains visible |
-| Bubble stream | Confined inside the tank on both desktop and TECNO screenshots; no particles rise past the rim/hood |
+| Engine | Godot **4.8.stable.official.6b1d9928d**, GL Compatibility |
+| Desktop render | Windows, OpenGL 3.3.0 on Intel Arc 140V, 1280×720; **60 FPS** measured with `--print-fps` |
+| Headless core tests | **PASS** — presets/volumes, record normalization, clone, sim formulas, feeding/dosing, low-O₂/stress labels, plant factors/care, backup roundtrip/validation, duplicate-id + skipped records, save/load |
+| Headless world tests | **PASS** — all 8 presets built with expected fish counts (5–18), 22 plant clusters, 5 filter/CO₂/light groups, food spawning, lighting/substrate/equipment switches |
+| Headless UI tests | **PASS** — feed, light/filter/aerator/CO₂ toggles, all setup selectors + dimmer, 30 sim ticks, care panel + dosing buttons, new tank form, duplicate/rename/two-tap delete, tank switch, screensaver, backup/paste preview/confirm restore, persistence |
+| Android device | TECNO **LJ8k**, Android 16, **OpenGL ES 3.2**, ARM Mali-G615 MC2 |
+| Android APK | Debug, **34.6 MB**, arm64-v8a, package `com.dex008.tanksimgodot`, versionName `0.2.3-godot` |
+| Android runtime | **60 FPS** measured on phone with a temporary `--print-fps` build (`Project FPS: 60 (16.66 mspf)`); 13 fish / 11 variants logged; 0 Godot errors in logcat |
+| Android touch UI | Tap **My Tanks**, **+ New tank**, **Create tank** (became active “Normal 40 L”), **Plants care**, **Backup all tanks**, **Restore from file**, restore preview + confirm; touch-drag orbit and **+** zoom button verified with before/after screenshots |
+| Android SAF backup | System picker opened in **Download**; saved `fishtanksim-backup-20261217-1425.json` (2 tanks, 2870 bytes), green status shown; keyboard hidden after returning from the picker |
+| Android SAF restore | Picked the same file from Download via picker search; preview showed “Replace my tanks with this backup (2)”; confirm showed “Restored 2 tanks — active: Normal 40 L” and the persisted library retained both tanks |
 
-![Before touch orbit](../screenshots/godot-android.png)
+![Android restore result in the library overlay](<../screenshots/godot-android-library.png>)
 
-Not automated-tested on device: two-finger pinch zoom (implemented) and desktop
-wheel/mouse-orbit input paths (implemented, same camera math as the verified
-touch orbit).
+The final debug APK is also copied to
+[`dist/TankSimGodot-0.2.3-debug.apk`](../dist/TankSimGodot-0.2.3-debug.apk).
 
-### Local Godot setup notes
+Still not automated-tested on device/physical input: two-finger pinch zoom,
+desktop mouse drag/wheel, keyboard F fullscreen and S screensaver keys (the
+callbacks and zoom math exist and share the tested camera code); pinch/wheel
+paths are implemented but not exercised by the test scripts. The companion web
+tools (fish gallery, scenery gallery, photo-to-skin workbench) and URL query
+deep-links are not part of the Godot port.
+
+### Local setup notes
 
 - Engine binaries: `C:\Users\eddys\Godot\Godot_v4.8-stable_win64.exe` and
   `Godot_v4.8-stable_win64_console.exe`.
-- Export templates: `%APPDATA%\Godot\export_templates\4.8.stable` (installed from
-  `Godot_v4.8-stable_export_templates.tpz`, verified archive).
-- Android SDK: `C:\Android\Sdk`; **Build-Tools 36.1.0** was installed with
-  `sdkmanager` (Godot 4.8 requires it; 34/35/36.0 were already present).
-- Godot Editor Settings: `export/android/android_sdk_path` was pointed at
-  `C:/Android/Sdk` (the previous path did not exist). The original file is kept
-  at `%APPDATA%\Godot\editor_settings-4.8.tres.bak-tanksim`. Java SDK was
-  already set to `C:\jdk17\jdk-17.0.20.1+1` and the debug keystore to Godot's
-  own `keystores/debug.keystore` (alias `androiddebugkey`, password `android`).
+- Export templates: `%APPDATA%\Godot\export_templates\4.8.stable`.
+- Android SDK `C:\Android\Sdk` with **Build-Tools 36.1.0** installed for Godot
+  4.8; Java SDK `C:\jdk17\jdk-17.0.20.1+1`; debug keystore in
+  `%APPDATA%\Godot\keystores\debug.keystore`.
+- Godot Editor Settings `export/android/android_sdk_path` was changed from a
+  missing path to `C:/Android/Sdk` (original backed up as
+  `editor_settings-4.8.tres.bak-tanksim`).
 - `rendering/textures/vram_compression/import_etc2_astc=true` is enabled in
-  `project.godot`; Android export refuses to run without it.
-- `.godot/`, `build/` and `*.log` are ignored by `godot/.gitignore`.
+  `project.godot` (required for Android export).
+- `.godot/`, `build/`, `*.log` and `*.err` are ignored by `godot/.gitignore`.
 
 ## Run, test and export
 
-Commands below are PowerShell on Windows; adapt paths for other machines. A
-fresh machine needs Godot 4.8, the matching export templates, an Android SDK
-with Build-Tools 36.1.0 (plus platform tools) and JDK 17+.
+PowerShell on Windows; adapt paths for other machines. Requirements: Godot 4.8
+with matching export templates, Android SDK + Build-Tools 36.1.0 + JDK 17+ for
+Android export.
 
 ```powershell
-# Once after changing assets/fish/molly; needs only Python 3:
+# Optional: regenerate Godot GLBs/textures from assets/fish/molly
 python godot\tools\prepare_assets.py
 
-# Import assets, then run the project (desktop window):
 $godot = 'C:\Users\eddys\Godot\Godot_v4.8-stable_win64.exe'
+# Desktop run
 & $godot --headless --import --path godot
 & $godot --path godot
 
-# Headless logic smoke test (quits by itself):
-$env:GODOT_SMOKE = '1'
-& $godot --headless --path godot --quit-after 120
-Remove-Item Env:\GODOT_SMOKE
+# Headless test suites
+& $godot --headless --path godot --script res://tools/test_core.gd
+& $godot --headless --path godot --script res://tools/test_world.gd
+& $godot --headless --path godot --script res://tools/test_ui.gd
 
-# Desktop screenshot after 3 seconds, then quit:
-$env:GODOT_CAPTURE = "$PWD\godot\preview.png"
-$env:GODOT_CAPTURE_AFTER = '3.0'
-& $godot --path godot --rendering-driver opengl3 --resolution 1280x720
-Remove-Item Env:\GODOT_CAPTURE, Env:\GODOT_CAPTURE_AFTER
-
-# Android debug APK (requires templates + SDK path in Editor Settings):
+# Android debug APK
 & $godot --headless --path godot --export-debug "Android" `
     "$PWD\godot\build\android\TankSimGodotPrototype-debug.apk"
-adb install -r godot\build\android\TankSimGodotPrototype-debug.apk
+adb install -r dist\TankSimGodot-0.2.3-debug.apk
+
+# Optional desktop screenshot with debug hooks (temporary library)
+$env:GODOT_LIBRARY_PATH = 'user://tank_debug.json'
+$env:GODOT_CAPTURE = "$PWD\godot\preview.png"
+$env:GODOT_CAPTURE_AFTER = '3.0'
+$env:GODOT_UI_STATE = 'library'   # '', care, library, newtank, screen
+& $godot --path godot --rendering-driver opengl3 --resolution 1280x720
 ```
 
-The debug APK is signed with the debug keystore configured in Godot. Before
-publishing, make a signed release build (and an AAB for Play) with your own
-release keystore. Export presets for desktop, Web, iOS or Linux are **not**
-configured/tested in this prototype yet, although the 4.8 export templates are
-installed locally.
+Debug env hooks used for screenshots/tests: `GODOT_LIBRARY_PATH`,
+`GODOT_CAPTURE`, `GODOT_CAPTURE_AFTER`, `GODOT_UI_STATE`,
+`GODOT_WARMUP_TICKS`, `GODOT_DEBUG_PRESET`. They are inert unless set.
 
-## What is still missing for a full port
+## Remaining differences from the Three.js version
 
-- One hard-coded tank only: no tank library, presets/selectors, save/load,
-  backup/restore or Android Storage Access Framework bridge.
-- Simplified scenery: no procedural aquascape/equipment library, light-model
-  catalog, dimmer simulation, fish gallery or photo-skin tool.
-- No water chemistry (O₂/CO₂/ammonia/temperature), feeding, stress, plant
-  health/growth, filter/aerator/CO₂/light controls, maintenance, breeding or
-  economy; fish behavior currently has no food/low-O₂/stress responses.
-- No audio, menu/pause/editor UI, or UI theme beyond four HUD labels.
-- Fin deformation covers the current 11 models' baked weights. Godot ignores
-  custom glTF attributes other than standard channels; if future fish need more
-  detail, author vertex colours/UV channels or real armature bones in Blender.
-  (The Blender working sources are in the local, untracked `_molly_tmp/`.)
-- Android was tested as a debug APK on one device. Release/AAB signing, iOS,
-  Web and desktop exports, launcher icons, adaptive icon/splash and UI safe-area
-  handling are still to be done. The debug APK is 34.5 MB vs the shipping
-  WebView debug APK's ~10.8 MB; a release build will differ.
+These are visual/scope differences, not missing simulator logic:
 
-## Porting takeaway
+- **Art is procedurally simplified.** The web version generates canvas
+  textures/normal maps and bespoke geometry for stones, wood, leaf venation,
+  substrate grain, equipment, pipes and fixtures. The Godot port keeps every
+  catalog/model/type and the same layout, colours and roles, but uses lighter
+  procedural meshes/materials (for example smooth multi-lobe rocks, cylinder
+  wood branches, ribbon/strip leaves, simple equipment boxes/tubes and flat
+  vertex-coloured substrate rather than normal-mapped textures). The fin/tail
+  shader is a direct port.
+- **Sway/bob** is applied per plant cluster (and frogbit float bob) rather than
+  to every individual leaf as in the web builders.
+- **Companion tools not ported:** the separate Fish gallery, Scenery gallery
+  and photo-to-skin workbench HTML tools and URL-parameter deep links
+  (`?substrate=...`, etc.) stay in the web app.
+- **Android release:** only a debug APK has been built/tested. Release AAB/Play
+  signing, custom launcher/adaptive icons, iOS/Web/Linux exports are not built
+  or verified. Debug APK is 34.6 MB (prebuilt Godot template) versus ~10.8 MB
+  for the WebView wrapper.
+- **Not automated on physical input:** pinch zoom, desktop mouse wheel/drag,
+  keyboard shortcuts F/S. All are wired to the same camera/state methods that
+  the tests and Android touch tests exercise.
 
-Godot 4.8 is viable for this project: the same 11 GLBs and the fin/tail shader
-run at ~60 FPS on the TECNO phone and on desktop, touch orbit works, and one
-command produces a working Android APK. The remaining porting effort is mostly
-the non-fish app: tank/library state, save/backup, aquascape, equipment,
-simulation and UI. Keeping the current WebView app shipping while building a
-Godot port incrementally is the low-risk path.
+## Files
+
+- `main.gd` — app controller, full HUD, tank setup, plant care, library, new
+  tank form, backup/restore dialogs, screensaver, camera/input and debug hooks.
+- `main.tscn` — minimal scene root that loads `main.gd`.
+- `scripts/data.gd` — all catalog/preset/layout data (`TSData`).
+- `scripts/model.gd` — record schema, normalization, library persistence,
+  backup parsing, water chemistry and plant-care formulas (`TSModel`).
+- `scripts/world.gd` — per-tank 3D runtime: shell, substrate heightfield,
+  aquascape, plants, equipment, fixtures, effects, fish and food (`TSWorld`).
+- `shaders/molly_fish.gdshader`, `shaders/caustics.gdshader`.
+- `assets/fish/*.glb`, `assets/textures/*.png` — Godot copies of the 11 molly
+  GLBs and textures (generated by `tools/prepare_assets.py`).
+- `tools/test_core.gd`, `tools/test_world.gd`, `tools/test_ui.gd` — headless
+  regression/parity tests.
+- `export_presets.cfg` — Android preset (`com.dex008.tanksimgodot`, arm64-v8a,
+  versionCode 2, versionName `0.2.3-godot`).

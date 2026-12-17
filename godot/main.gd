@@ -1,78 +1,214 @@
 extends Node3D
 
-# TankSim - Godot 4.8 prototype
-# One 40 L-style tank with the 11 generated molly models (5-7 cm), baked fin
-# weights in COLOR_0, the molly schooling/solo-roam steering and the same
-# fin/tail vertex shader used by the web app.
+class TankThumb extends Control:
+	var tank_w := 4.5
+	var tank_h := 3.0
+	var active := false
 
-const TANK_SIZE := Vector3(4.5, 3.0, 3.0)
-const FISH_IDS := [
-	"calico_round", "dalmatian_veil", "sakura_veil", "lemonhead_round",
-	"dalmatian_lyre", "sakura_round", "lemonhead_veil", "dalmatian_round",
-	"lemonhead_lyre", "sakura_lyre", "dalmatian_classic"
-]
-const FISH_SHADER := preload("res://shaders/molly_fish.gdshader")
-const SAND_TOP := -1.5 + 0.34
-const BANK_LIMIT := 0.32
+	func _draw() -> void:
+		var s: float = min(84.0 / tank_w, 54.0 / tank_h)
+		var bw: float = maxf(18.0, tank_w * s)
+		var bh: float = maxf(18.0, tank_h * s)
+		var rect := Rect2((size.x - bw) * 0.5, (size.y - bh) * 0.5, bw, bh)
+		draw_rect(rect, Color(0.02, 0.11, 0.16, 0.9), true)
+		var border: Color = Color(0.55, 0.90, 1.0, 0.75 if active else 0.42)
+		draw_rect(rect, border, false, 1.5)
+		var bed_h: float = maxf(3.0, bh * 0.14)
+		draw_rect(Rect2(rect.position.x + 1.5, rect.position.y + rect.size.y - bed_h, rect.size.x - 3.0, bed_h), Color(0.55, 0.44, 0.30, 0.9), true)
 
-class Fish:
-	var node: Node3D
-	var mat: ShaderMaterial
-	var variant: String
-	var length: float
-	var heading: Vector3
-	var speed: float
-	var cruise: float
-	var turn_rate: float
-	var phase: float
-	var swim_phase: float
-	var throttle: float
-	var bank: float
-	var solo: bool
-	var solo_t: float
+# TankSim — full Godot 4.8 port of the Three.js v0.2.3 simulator:
+# tank library, 8 presets, 11 molly variants, water chemistry, feeding,
+# 5 filters, 3 CO2 systems, 5 light models with dimmer, 5 substrates,
+# 7 stones + 5 woods + 10 plants, plant care, screensaver, backup/restore
+# and local autosave (plus Android SAF native file dialogs).
 
-var fish_list: Array = []
+const STD_COLOR := Color(0.851, 0.957, 1.0)
+const MUTED_COLOR := Color(0.659, 0.851, 0.91)
+const ACCENT_COLOR := Color(0.561, 0.914, 1.0)
+const GOOD_COLOR := Color(0.714, 1.0, 0.62)
+const WARN_COLOR := Color(1.0, 0.816, 0.478)
+const BAD_COLOR := Color(1.0, 0.482, 0.482)
+const TANK_DEFAULT_MSG := "Low-tech plants are happy. Click the Plants row for care advice — root tabs and liquid fertilizer help the rest."
+
+var _lib_path := TSModel.LIBRARY_PATH
+var library: Dictionary = {}
+var active_record: Dictionary = {}
+var active_world: TSWorld = null
+var worlds: Dictionary = {}
+var active_id := ""
+var world_root: Node3D
 var camera: Camera3D
-var yaw := 0.50
-var pitch := 0.30
+var env: Environment
+
+var plant_factors: Dictionary = {}
+var plant_summary: Dictionary = {}
+var fish_status: Dictionary = {"text": "schooling", "color": STD_COLOR}
+
+# camera / input
+var yaw := 0.5
+var pitch := 0.32
 var dist := 8.0
 var fit_dist := 8.0
 var min_dist := 2.2
 var max_dist := 13.0
+var auto_orbit := true
 var dragging := false
-var elapsed := 0.0
-var frame_count := 0
-var rng := RandomNumberGenerator.new()
-var label_fps: Label
-var capture_path := ""
-var capture_after := 3.0
-var smoke_mode := false
-var capturing := false
-var printed_info := false
-var rock_mat: StandardMaterial3D
-var plants_added := 0
-var touches := {}
+var touches: Dictionary = {}
+var pinch_dist := 0.0
+
+# modes / timers
+var screen_mode := false
+var library_open := false
+var care_open := false
+var clock_time := 0.0
+var last_active_ms := 0
+var last_save_ms := 0
+var last_tick_ms := 0
+var pending_restore = null
+var backup_busy := false
+var _pending_backup_text := ""
+var _pending_backup_filename := ""
+
+# debug / test hooks (environment variables)
+var _capture_path := ""
+var _capture_after := 3.0
+var _captured := false
+var _ui_state := ""
+
+# UI nodes
+var ui_layer: CanvasLayer
+var ui_root: Control
+var hud_root: Control
+var wake_label: Label
+var title_block: VBoxContainer
+var title_tank_label: Label
+var tank_select: OptionButton
+var tank_select_ids: Array = []
+var btn_my_tanks: Button
+
+var stats_panel: PanelContainer
+var stat_labels: Dictionary = {}
+var btn_plants: Button
+var val_plants: Label
+var val_fish: Label
+var btn_power: Dictionary = {}
+var msg_label: Label
+
+var setup_panel: PanelContainer
+var setup_opts: Dictionary = {}
+var setup_ids: Dictionary = {}
+var dim_slider: HSlider
+var dim_value_label: Label
+var equip_info_label: Label
+
+var care_panel: PanelContainer
+var care_list_vbox: VBoxContainer
+var care_scroll: ScrollContainer
+var care_buttons: Dictionary = {}
+
+var zoom_hbox: HBoxContainer
+
+var library_overlay: Control
+var lib_bg_rect: ColorRect
+var library_card: PanelContainer
+var library_scroll: ScrollContainer
+var lib_content: VBoxContainer
+var lib_new_btn: Button
+var lib_close_btn: Button
+var lib_backup_btn: Button
+var lib_restore_btn: Button
+var lib_paste_toggle_btn: Button
+var lib_paste_box: VBoxContainer
+var backup_text_edit: TextEdit
+var lib_read_paste_btn: Button
+var lib_confirm_btn: Button
+var backup_status_label: Label
+var lib_msg_label: Label
+var tank_list_vbox: VBoxContainer
+var new_tank_form: PanelContainer
+var new_name_edit: LineEdit
+var new_opts: Dictionary = {}
+var new_ids: Dictionary = {}
+var new_create_btn: Button
+var new_cancel_btn: Button
+var _name_edited := false
+var _delete_armed: Dictionary = {}
+
+var save_dialog: FileDialog
+var restore_dialog: FileDialog
+
+# styles
+var btn_on_style: StyleBoxFlat
+var btn_flat_style: StyleBoxFlat
+var btn_flat_hover: StyleBoxFlat
+var theme_res: Theme
 
 func _ready() -> void:
-	rng.seed = 20261217
-	capture_path = OS.get_environment("GODOT_CAPTURE")
-	if OS.get_environment("GODOT_SMOKE") == "1":
-		smoke_mode = true
-	if OS.get_environment("GODOT_CAPTURE_AFTER") != "":
-		capture_after = float(OS.get_environment("GODOT_CAPTURE_AFTER"))
-	_setup_environment()
-	_setup_tank()
-	_spawn_fish()
-	_setup_camera()
+	_lib_path = TSModel.LIBRARY_PATH
+	var env_lib := OS.get_environment("GODOT_LIBRARY_PATH")
+	if not env_lib.is_empty():
+		_lib_path = env_lib
+	_capture_path = OS.get_environment("GODOT_CAPTURE")
+	var env_after := OS.get_environment("GODOT_CAPTURE_AFTER")
+	if not env_after.is_empty():
+		_capture_after = float(env_after)
+	_ui_state = OS.get_environment("GODOT_UI_STATE")
+
+	library = TSModel.load_library(_lib_path)
+	for rec in library["tanks"]:
+		TSModel.sanitize_record(rec)
+	if not _has_tank(library["activeTankId"]):
+		library["activeTankId"] = library["tanks"][0]["id"]
+
+	_setup_env_camera()
+	world_root = Node3D.new()
+	world_root.name = "worlds"
+	add_child(world_root)
 	_setup_ui()
+	_setup_dialogs()
 
-# ---------------------------------------------------------------- environment
+	var dbg_preset := OS.get_environment("GODOT_DEBUG_PRESET")
+	if not dbg_preset.is_empty() and TSData.TANK_PRESETS.has(dbg_preset):
+		var dbg_rec := TSModel.create_tank_record(dbg_preset, {"name": "Debug " + TSData.preset_label(dbg_preset)})
+		TSModel.sanitize_record(dbg_rec)
+		library["tanks"].append(dbg_rec)
+		library["activeTankId"] = dbg_rec["id"]
 
-func _setup_environment() -> void:
+	var rec0 := _find_record(str(library["activeTankId"]))
+	if rec0.is_empty():
+		rec0 = library["tanks"][0]
+	_bind_runtime(rec0)
+	var warm := OS.get_environment("GODOT_WARMUP_TICKS")
+	if not warm.is_empty():
+		for i in range(clampi(int(warm), 0, 500)):
+			_tick_active(true)
+	_persist(true)
+	_apply_ui_state()
+	get_viewport().size_changed.connect(_on_viewport_resized)
+	_layout_ui.call_deferred()
+	last_active_ms = Time.get_ticks_msec()
+	last_tick_ms = Time.get_ticks_msec()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		if not library.is_empty():
+			_persist(true)
+
+# ------------------------------------------------------------------ environment / worlds
+
+func _setup_env_camera() -> void:
 	var we := WorldEnvironment.new()
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.018, 0.070, 0.098)
+	env = Environment.new()
+	env.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	var sm := ProceduralSkyMaterial.new()
+	sm.sky_top_color = Color(0.035, 0.145, 0.19)
+	sm.sky_horizon_color = Color(0.025, 0.095, 0.13)
+	sm.ground_horizon_color = Color(0.020, 0.075, 0.10)
+	sm.ground_bottom_color = Color(0.008, 0.030, 0.045)
+	sm.sun_angle_max = 5.0
+	sky.sky_material = sm
+	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.55, 0.72, 0.86)
 	env.ambient_light_energy = 0.42
@@ -80,590 +216,1823 @@ func _setup_environment() -> void:
 	env.tonemap_exposure = 1.0
 	we.environment = env
 	add_child(we)
-
-	var dl := DirectionalLight3D.new()
-	dl.light_color = Color(0.90, 0.98, 1.0)
-	dl.light_energy = 0.85
-	dl.rotation_degrees = Vector3(-56, -28, 0)
-	dl.shadow_enabled = true
-	add_child(dl)
-
-	var top_light := OmniLight3D.new()
-	top_light.position = Vector3(0, 1.55, 0.2)
-	top_light.light_color = Color(0.82, 0.94, 1.0)
-	top_light.light_energy = 2.0
-	top_light.omni_range = 7.0
-	top_light.omni_attenuation = 1.2
-	add_child(top_light)
-
-	var fill := OmniLight3D.new()
-	fill.position = Vector3(-1.6, 0.6, 2.2)
-	fill.light_color = Color(0.55, 0.75, 1.0)
-	fill.light_energy = 0.5
-	fill.omni_range = 6.0
-	add_child(fill)
-
-func _std_mat(color: Color, rough := 0.8, metallic := 0.0, unshaded := false) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = color
-	m.roughness = rough
-	m.metallic = metallic
-	if unshaded:
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	return m
-
-func _add_box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = size
-	mi.mesh = bm
-	mi.material_override = mat
-	mi.position = pos
-	parent.add_child(mi)
-	return mi
-
-# ---------------------------------------------------------------------- tank
-
-func _setup_tank() -> void:
-	var w := TANK_SIZE.x
-	var h := TANK_SIZE.y
-	var d := TANK_SIZE.z
-
-	# Glass box.
-	var glass := MeshInstance3D.new()
-	var gbox := BoxMesh.new()
-	gbox.size = TANK_SIZE
-	glass.mesh = gbox
-	var gm := StandardMaterial3D.new()
-	gm.albedo_color = Color(0.65, 0.88, 1.0, 0.05)
-	gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	gm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	gm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	glass.material_override = gm
-	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(glass)
-
-	# Silicone edges / dark frame.
-	var edge := _std_mat(Color(0.07, 0.16, 0.20), 0.5)
-	var t := 0.035
-	for sx in [-1.0, 1.0]:
-		for sz in [-1.0, 1.0]:
-			_add_box(self, Vector3(t, h, t), Vector3(sx * w / 2.0, 0, sz * d / 2.0), edge)
-	for sy in [-1.0, 1.0]:
-		for sz in [-1.0, 1.0]:
-			_add_box(self, Vector3(w, t, t), Vector3(0, sy * h / 2.0, sz * d / 2.0), edge)
-		for sx in [-1.0, 1.0]:
-			_add_box(self, Vector3(t, t, d), Vector3(sx * w / 2.0, sy * h / 2.0, 0), edge)
-
-	var black := _std_mat(Color(0.035, 0.045, 0.05), 0.55)
-	_add_box(self, Vector3(w + 0.20, 0.12, d + 0.20), Vector3(0, h / 2.0 + 0.06, 0), black).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# Top light hood + glowing LED strip.
-	_add_box(self, Vector3(w * 0.82, 0.10, 0.34), Vector3(0, h / 2.0 + 0.28, 0), black).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var led := StandardMaterial3D.new()
-	led.albedo_color = Color(0.92, 0.98, 1.0)
-	led.emission_enabled = true
-	led.emission = Color(0.85, 0.96, 1.0)
-	led.emission_energy_multiplier = 2.5
-	_add_box(self, Vector3(w * 0.70, 0.025, 0.18), Vector3(0, h / 2.0 + 0.215, 0), led)
-
-	# Sand / substrate.
-	var sand_mat := StandardMaterial3D.new()
-	sand_mat.albedo_color = Color(0.50, 0.43, 0.30)
-	sand_mat.roughness = 1.0
-	_add_box(self, Vector3(w - 0.14, 0.34, d - 0.14), Vector3(0, -h / 2.0 + 0.17, 0), sand_mat)
-
-	# Rocks.
-	rock_mat = _std_mat(Color(0.21, 0.24, 0.27), 0.94)
-	_add_rock(Vector3(0.15, SAND_TOP + 0.13, 0.10), Vector3(0.52, 0.38, 0.44), -12.0)
-	_add_rock(Vector3(-0.85, SAND_TOP + 0.08, 0.55), Vector3(0.30, 0.24, 0.28), 18.0)
-	_add_rock(Vector3(1.10, SAND_TOP + 0.10, 0.45), Vector3(0.40, 0.30, 0.36), 35.0)
-
-	# Vallisneria-like ribbon plant clusters.
-	_add_plant_cluster(Vector3(-1.35, SAND_TOP, 0.25), 1.45, 8, 0.08, 0.38, 0.13)
-	_add_plant_cluster(Vector3(1.25, SAND_TOP, 0.15), 1.25, 7, 0.07, 0.33, 0.11)
-	_add_plant_cluster(Vector3(-0.25, SAND_TOP, -0.40), 0.95, 6, 0.06, 0.28, 0.10)
-	_add_plant_cluster(Vector3(0.65, SAND_TOP, -0.45), 0.80, 5, 0.08, 0.34, 0.12)
-	# Moss balls / broad low leaves near the rocks.
-	var moss_mat := _std_mat(Color(0.07, 0.22, 0.10), 0.95)
-	for p in [Vector3(-0.35, SAND_TOP + 0.06, 0.35), Vector3(0.85, SAND_TOP + 0.05, -0.20), Vector3(0.35, SAND_TOP + 0.05, 0.65)]:
-		_add_rock(p, Vector3(0.16, 0.12, 0.16), 0.0, moss_mat)
-
-	# Small bubble stream.
-	var p := CPUParticles3D.new()
-	p.amount = 26
-	# Keep the whole bubble path inside the water column: with the emitter near
-	# the substrate and lifetime 4.5 s, max rise is 0.40*4.5 + 0.5*0.04*4.5^2
-	# = 2.21 units, ending at y <= 1.32 (tank top is y = 1.5).
-	p.lifetime = 4.5
-	p.preprocess = 4.0
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	p.emission_box_extents = Vector3(0.04, 0.10, 0.04)
-	p.position = Vector3(-w / 2.0 + 0.32, SAND_TOP + 0.15, 0.35)
-	p.direction = Vector3(0, 1, 0)
-	p.spread = 4.0
-	p.gravity = Vector3(0, 0.04, 0)
-	p.initial_velocity_min = 0.28
-	p.initial_velocity_max = 0.40
-	p.scale_amount_min = 0.4
-	p.scale_amount_max = 1.0
-	var bmesh := SphereMesh.new()
-	bmesh.radius = 0.03
-	bmesh.height = 0.06
-	bmesh.radial_segments = 6
-	bmesh.rings = 3
-	var bmat2 := StandardMaterial3D.new()
-	bmat2.albedo_color = Color(0.72, 0.90, 1.0, 0.55)
-	bmat2.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	bmat2.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	bmesh.material = bmat2
-	p.mesh = bmesh
-	add_child(p)
-
-func _add_rock(pos: Vector3, sc: Vector3, rot_deg: float, mat: Material = null) -> void:
-	var mi := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 1.0
-	sm.height = 2.0
-	sm.radial_segments = 16
-	sm.rings = 8
-	mi.mesh = sm
-	mi.material_override = mat if mat != null else rock_mat
-	mi.position = pos
-	mi.scale = sc
-	mi.rotation_degrees = Vector3(rot_deg * 0.2, rot_deg, rot_deg * 0.15)
-	add_child(mi)
-
-func _make_blade_mesh(height: float, width: float, bend: float, seed_i: int) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var segs := 7
-	var prev_l := Vector3.ZERO
-	var prev_r := Vector3.ZERO
-	var ph := float(seed_i) * 0.7
-	for i in range(segs + 1):
-		var tt := float(i) / float(segs)
-		var center := Vector3(
-			sin(tt * PI * 0.35 + ph) * bend * 0.35,
-			height * tt,
-			sin(tt * PI * 0.6) * bend
-		)
-		var w := width * (1.0 - 0.86 * tt) * (0.7 + 0.3 * sin(tt * PI))
-		var left := center + Vector3(-w * 0.5, 0, 0)
-		var right := center + Vector3(w * 0.5, 0, 0)
-		if i > 0:
-			var n := Vector3(0, 0.2, 1).normalized()
-			var prev_v := float(i - 1) / float(segs)
-			st.set_normal(n); st.set_uv(Vector2(0, prev_v)); st.add_vertex(prev_l)
-			st.set_normal(n); st.set_uv(Vector2(1, prev_v)); st.add_vertex(prev_r)
-			st.set_normal(n); st.set_uv(Vector2(0, tt)); st.add_vertex(left)
-			st.set_normal(n); st.set_uv(Vector2(1, prev_v)); st.add_vertex(prev_r)
-			st.set_normal(n); st.set_uv(Vector2(1, tt)); st.add_vertex(right)
-			st.set_normal(n); st.set_uv(Vector2(0, tt)); st.add_vertex(left)
-		prev_l = left
-		prev_r = right
-	return st.commit()
-
-func _add_plant_cluster(base: Vector3, height: float, blades: int, cr: float, cg: float, cb: float) -> void:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(cr, cg, cb)
-	mat.roughness = 0.8
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	for i in range(blades):
-		var h := height * rng.randf_range(0.65, 1.0)
-		var mesh := _make_blade_mesh(h, 0.14, rng.randf_range(0.10, 0.30), i + plants_added * 7)
-		var mi := MeshInstance3D.new()
-		mi.mesh = mesh
-		mi.material_override = mat
-		mi.position = base + Vector3(rng.randf_range(-0.10, 0.10), 0, rng.randf_range(-0.10, 0.10))
-		mi.rotation.y = rng.randf_range(-PI, PI)
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(mi)
-	plants_added += 1
-
-# ---------------------------------------------------------------------- fish
-
-func _spawn_fish() -> void:
-	var placed: Array[Vector3] = []
-	var bx := TANK_SIZE.x / 2.0 - 0.58
-	var bz := TANK_SIZE.z / 2.0 - 0.50
-	var ymin := SAND_TOP + 0.28
-	var ymax := TANK_SIZE.y / 2.0 - 0.42
-	var loaded := 0
-	for i in range(FISH_IDS.size()):
-		var id: String = FISH_IDS[i]
-		var packed: PackedScene = load("res://assets/fish/%s.glb" % id)
-		if packed == null:
-			push_warning("[godot] missing fish model: " + id)
-			continue
-		var model := packed.instantiate() as Node3D
-		if model == null:
-			push_warning("[godot] failed to instantiate: " + id)
-			continue
-		var mat := ShaderMaterial.new()
-		mat.shader = FISH_SHADER
-		var tex := load("res://assets/textures/%s.png" % id) as Texture2D
-		mat.set_shader_parameter("albedo_tex", tex)
-		mat.set_shader_parameter("uLen", 1.0)
-		mat.set_shader_parameter("uSwimAmp", 0.5)
-		mat.set_shader_parameter("uSwimPhase", 0.0)
-		var mesh_count := 0
-		for mi in model.find_children("*", "MeshInstance3D", true, false):
-			mi.material_override = mat
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-			mesh_count += 1
-		if mesh_count == 0:
-			push_warning("[godot] no meshes found in " + id)
-		var f := Fish.new()
-		f.node = model
-		f.mat = mat
-		f.variant = id
-		f.length = 0.50 + rng.randf() * 0.20
-		model.scale = Vector3.ONE * f.length
-		var p := Vector3.ZERO
-		for attempt in range(80):
-			p = Vector3(rng.randf_range(-bx, bx), rng.randf_range(ymin, ymax), rng.randf_range(-bz, bz))
-			var ok := true
-			for q in placed:
-				if p.distance_to(q) < 0.46:
-					ok = false
-					break
-			if ok:
-				break
-		placed.append(p)
-		f.heading = Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.12, 0.12), rng.randf_range(-1, 1)).normalized()
-		f.cruise = 0.40 * (0.90 + rng.randf() * 0.20)
-		f.speed = f.cruise * 0.8
-		f.turn_rate = 1.55 + rng.randf() * 0.55
-		f.phase = i * 1.7 + rng.randf() * TAU
-		f.swim_phase = rng.randf() * TAU
-		f.throttle = 0.4
-		f.bank = 0.0
-		f.solo = false
-		f.solo_t = rng.randf() * 5.0
-		add_child(model)
-		model.position = p
-		_face_heading(f)
-		fish_list.append(f)
-		loaded += 1
-	print("[godot] fish loaded: %d/%d, sizes %.1f-%.1f cm" % [loaded, FISH_IDS.size(), min_size_cm(), max_size_cm()])
-
-func min_size_cm() -> float:
-	var m := 999.0
-	for f in fish_list:
-		m = minf(m, f.length * 10.0)
-	return m
-
-func max_size_cm() -> float:
-	var m := 0.0
-	for f in fish_list:
-		m = maxf(m, f.length * 10.0)
-	return m
-
-func _face_heading(f: Fish) -> void:
-	var h: Vector3 = f.heading
-	if h.length_squared() < 1e-8:
-		h = Vector3.FORWARD
-	else:
-		h = h.normalized()
-	var up := Vector3.UP
-	if absf(h.dot(Vector3.UP)) > 0.95:
-		up = Vector3(0, 0, 1)
-	# Godot look_at aims -Z at the target; our model's head is +Z.
-	f.node.look_at(f.node.position - h, up)
-	f.node.rotate_object_local(Vector3(0, 0, 1), f.bank)
-
-func _update_fish(delta: float) -> void:
-	if fish_list.is_empty():
-		return
-	var bx := TANK_SIZE.x / 2.0 - 0.42
-	var bz := TANK_SIZE.z / 2.0 - 0.42
-	var by := TANK_SIZE.y / 2.0 - 0.38
-	var fy := minf(SAND_TOP + 0.28, by - 0.15)
-	const SEP_R := 0.54
-	const SEP_R2 := SEP_R * SEP_R
-	const ALI_R2 := 1.5 * 1.5
-	const COH_R2 := 2.5 * 2.5
-	const WALL_BAND := 0.58
-	var t := elapsed
-	var shoal_mood := clampf(0.58 + 0.28 * sin(t * 0.11 + 0.4) + 0.16 * sin(t * 0.057 + 1.7), 0.18, 1.0)
-	for f in fish_list:
-		var p: Vector3 = f.node.position
-		f.solo_t -= delta
-		if f.solo_t <= 0.0:
-			f.solo = rng.randf() < 0.36
-			f.solo_t = (4.0 + rng.randf() * 5.0) if f.solo else (7.0 + rng.randf() * 7.0)
-		var sep := Vector3.ZERO
-		var ali := Vector3.ZERO
-		var coh := Vector3.ZERO
-		var ns := 0
-		var na := 0
-		var nc := 0
-		for o in fish_list:
-			if o == f:
-				continue
-			var op: Vector3 = o.node.position
-			var off: Vector3 = p - op
-			var d2 := off.length_squared()
-			if d2 < SEP_R2 and d2 > 1e-6:
-				var d := sqrt(d2)
-				sep += off / d * ((SEP_R - d) / SEP_R)
-				ns += 1
-			if d2 < ALI_R2 and d2 > 1e-6:
-				ali += o.heading
-				na += 1
-			if d2 < COH_R2:
-				coh += op
-				nc += 1
-		var steer := Vector3.ZERO
-		if ns > 0:
-			steer += sep / float(ns) * 2.4
-		var group_w: float = 0.20 if f.solo else (0.38 + 0.62 * shoal_mood)
-		var wander_w: float = 1.55 if f.solo else (0.82 + 0.38 * (1.0 - shoal_mood))
-		if na > 0:
-			steer += ali / float(na) * 0.9 * group_w
-		if nc > 0:
-			steer += (coh / float(nc) - p) * 0.62 * group_w
-		steer.x += sin(t * 0.55 + f.phase) * 0.30 * wander_w
-		steer.z += cos(t * 0.47 + f.phase * 1.3) * 0.30 * wander_w
-		steer.y += sin(t * 0.39 + f.phase * 2.1) * 0.10 * wander_w
-		# soft wall / floor / surface avoidance
-		if p.x > bx - WALL_BAND:
-			steer.x -= ((p.x - (bx - WALL_BAND)) / WALL_BAND) * 2.4
-		if p.x < -bx + WALL_BAND:
-			steer.x += (((-bx + WALL_BAND) - p.x) / WALL_BAND) * 2.4
-		if p.z > bz - WALL_BAND:
-			steer.z -= ((p.z - (bz - WALL_BAND)) / WALL_BAND) * 2.4
-		if p.z < -bz + WALL_BAND:
-			steer.z += (((-bz + WALL_BAND) - p.z) / WALL_BAND) * 2.4
-		if p.y > by - 0.42:
-			steer.y -= ((p.y - (by - 0.42)) / 0.42) * 2.4
-		if p.y < fy + 0.38:
-			steer.y += (((fy + 0.38) - p.y) / 0.38) * 2.4
-		if steer.length_squared() < 1e-6:
-			steer = f.heading
-		else:
-			steer = steer.normalized()
-		# rate-limited, smooth heading turn
-		var old_h: Vector3 = f.heading
-		var dot := clampf(f.heading.dot(steer), -1.0, 1.0)
-		var angle := acos(dot)
-		var max_step: float = float(f.turn_rate) * delta
-		if angle > 1e-4:
-			var k := minf(1.0, max_step / angle)
-			f.heading = f.heading.lerp(steer, k)
-			if f.heading.length_squared() < 1e-6:
-				f.heading = steer
-			else:
-				f.heading = f.heading.normalized()
-		var target_speed: float = float(f.cruise) * (0.92 + 0.08 * sin(t * 0.35 + float(f.phase) * 1.7))
-		if f.solo:
-			target_speed *= 0.88
-		f.speed += (target_speed - f.speed) * minf(1.0, delta * 1.3)
-		f.speed = maxf(f.speed, 0.05)
-		var np: Vector3 = p + f.heading * f.speed * delta
-		var clamped := false
-		if np.x > bx:
-			np.x = bx
-			if f.heading.x > 0.0:
-				f.heading.x *= -0.25
-			clamped = true
-		elif np.x < -bx:
-			np.x = -bx
-			if f.heading.x < 0.0:
-				f.heading.x *= -0.25
-			clamped = true
-		if np.z > bz:
-			np.z = bz
-			if f.heading.z > 0.0:
-				f.heading.z *= -0.25
-			clamped = true
-		elif np.z < -bz:
-			np.z = -bz
-			if f.heading.z < 0.0:
-				f.heading.z *= -0.25
-			clamped = true
-		if np.y > by:
-			np.y = by
-			if f.heading.y > 0.0:
-				f.heading.y *= -0.25
-			clamped = true
-		elif np.y < fy:
-			np.y = fy
-			if f.heading.y < 0.0:
-				f.heading.y *= -0.25
-			clamped = true
-		if clamped:
-			f.heading = f.heading.normalized()
-		f.node.position = np
-		var yaw_rate: float = (old_h.z * f.heading.x - old_h.x * f.heading.z) / maxf(delta, 0.001)
-		var bank_target := clampf(-yaw_rate * 0.20, -BANK_LIMIT, BANK_LIMIT)
-		f.bank += (bank_target - f.bank) * minf(1.0, delta * 3.5)
-		_face_heading(f)
-		var throttle_target: float = clampf(0.30 + (float(f.speed) / maxf(float(f.cruise), 0.001)) * 0.45, 0.25, 1.05)
-		f.throttle += (throttle_target - f.throttle) * minf(1.0, delta * 3.0)
-		var beat: float = 7.2 + float(f.throttle) * 4.2
-		f.swim_phase += beat * delta
-		f.mat.set_shader_parameter("uSwimPhase", f.swim_phase + f.phase)
-		f.mat.set_shader_parameter("uSwimAmp", (0.16 + f.throttle * 0.55) * 1.45)
-
-# -------------------------------------------------------------------- camera
-
-func _setup_camera() -> void:
 	camera = Camera3D.new()
 	camera.fov = 50.0
 	camera.near = 0.05
 	camera.far = 100.0
 	add_child(camera)
 	camera.current = true
-	var radius := sqrt(pow(TANK_SIZE.x * 0.56, 2) + pow(TANK_SIZE.y * 0.5 + 1.0, 2) + pow(TANK_SIZE.z * 0.56, 2))
-	fit_dist = (radius / sin(deg_to_rad(25.0))) * 0.82
+	camera.position = Vector3(3.0, 2.6, 6.0)
+	camera.look_at(Vector3.ZERO, Vector3.UP)
+
+func _compute_fit(tank_dims: Vector3) -> float:
+	var vr := get_viewport().get_visible_rect().size
+	var aspect: float = vr.x / maxf(vr.y, 1.0)
+	var vfov: float = deg_to_rad(camera.fov)
+	var hfov: float = 2.0 * atan(tan(vfov / 2.0) * aspect)
+	var use_fov: float = minf(vfov, hfov)
+	var radius: float = sqrt(pow(tank_dims.x * 0.56, 2.0) + pow(tank_dims.y * 0.5 + 1.0, 2.0) + pow(tank_dims.z * 0.56, 2.0))
+	return (radius / sin(use_fov / 2.0)) * 0.82
+
+func _ensure_world(rec: Dictionary) -> TSWorld:
+	var id: String = str(rec["id"])
+	if worlds.has(id):
+		return worlds[id]
+	var w := TSWorld.new()
+	w.name = "tank-" + id
+	world_root.add_child(w)
+	w.build(rec)
+	worlds[id] = w
+	return w
+
+func _bind_runtime(rec: Dictionary) -> void:
+	if rec.is_empty():
+		return
+	var world := _ensure_world(rec)
+	active_record = rec
+	active_id = str(rec["id"])
+	library["activeTankId"] = active_id
+	active_world = world
+	for wid in worlds:
+		worlds[wid].visible = (wid == active_id)
+	world.visible = true
+	_close_care()
+	fit_dist = _compute_fit(TSData.dims(str(rec.get("presetId", TSData.DEFAULT_PRESET))))
 	min_dist = fit_dist * 0.28
 	max_dist = fit_dist * 1.65
 	dist = fit_dist
-	_update_camera()
+	world.sync_from_record()
+	_tick_active(false)
+	_sync_tank_ui()
+	_layout_ui.call_deferred()
 
-func _update_camera() -> void:
-	if camera == null:
+func _has_tank(id: String) -> bool:
+	return not _find_record(id).is_empty()
+
+func _find_record(id: String) -> Dictionary:
+	for rec in library.get("tanks", []):
+		if str(rec["id"]) == id:
+			return rec
+	return {}
+
+func _switch_active_tank(id: String) -> void:
+	if not _has_tank(id):
 		return
-	var cy := pitch
-	camera.position = Vector3(
-		sin(yaw) * cos(cy) * dist,
-		sin(cy) * dist + 0.35,
-		cos(yaw) * cos(cy) * dist
-	)
-	camera.look_at(Vector3.ZERO, Vector3.UP)
+	if not active_record.is_empty() and active_id == id:
+		if library_open:
+			_close_library()
+		return
+	_persist(true)
+	if care_open:
+		_close_care()
+	var rec := _find_record(id)
+	_bind_runtime(rec)
+	_persist(true)
+	if library_open:
+		_close_library()
+
+func _persist(force := false) -> bool:
+	if library.is_empty():
+		return false
+	var now := Time.get_ticks_msec()
+	if not force and now - last_save_ms < 4000:
+		return false
+	last_save_ms = now
+	if not active_record.is_empty():
+		active_record["updatedAt"] = TSModel.now_ms()
+	return TSModel.save_library(library, _lib_path)
+
+# ------------------------------------------------------------------ simulation / actions
+
+func _tick_active(step: bool) -> void:
+	if active_record.is_empty() or active_world == null:
+		return
+	var tdims := TSData.dims(str(active_record["presetId"]))
+	var result := TSModel.tick_sim(active_record, tdims, step)
+	plant_factors = result["plants"]["factors"]
+	plant_summary = result["plants"]
+	fish_status = {"text": result["fishStatus"], "color": result["fishColor"]}
+	active_world.set_plant_health(active_record["plantHealth"])
+	_update_stats_ui()
+	if care_open:
+		_render_care_panel()
+	if step:
+		_persist(false)
+
+func _set_msg(text: String) -> void:
+	if msg_label != null:
+		msg_label.text = text
+		msg_label.tooltip_text = text
+
+func _on_feed_pressed() -> void:
+	if active_record.is_empty():
+		return
+	wake()
+	var ws := TSModel.feed(active_record)
+	active_world.add_food()
+	_set_msg("Fed! Watch NH₃ — %d L of water means a bigger or smaller spike." % TSModel.water_liters(active_record))
+	_tick_active(false)
+	_persist(true)
+
+func _on_light_pressed() -> void:
+	if active_record.is_empty():
+		return
+	wake()
+	var sim: Dictionary = active_record["sim"]
+	sim["light"] = not bool(sim["light"])
+	active_world.apply_lighting(sim)
+	_update_power_buttons()
+	_update_equip_info()
+	_tick_active(false)
+	_persist(true)
+
+func _on_filter_pressed() -> void:
+	if active_record.is_empty():
+		return
+	wake()
+	var sim: Dictionary = active_record["sim"]
+	sim["filter"] = not bool(sim["filter"])
+	_update_power_buttons()
+	if not sim["filter"]:
+		_set_msg("Filter OFF — ammonia will climb. Turn it back on!")
+	_tick_active(false)
+	_persist(true)
+
+func _on_air_pressed() -> void:
+	if active_record.is_empty():
+		return
+	wake()
+	var sim: Dictionary = active_record["sim"]
+	sim["air"] = not bool(sim["air"])
+	_update_power_buttons()
+	_tick_active(false)
+	_persist(true)
+
+func _on_co2_pressed() -> void:
+	if active_record.is_empty():
+		return
+	wake()
+	var sim: Dictionary = active_record["sim"]
+	if sim["co2System"] == "none":
+		_set_msg("No CO₂ system installed — choose one in Tank setup.")
+		return
+	sim["co2On"] = not bool(sim["co2On"])
+	_update_power_buttons()
+	if active_world != null:
+		active_world.set_co2_active(bool(sim["co2On"]) and str(sim["co2System"]) != "none")
+	if sim["co2On"]:
+		_set_msg("CO₂ injection ON — high-tech plants respond over the next minute. Watch O₂ if the aerator is off.")
+	else:
+		_set_msg("CO₂ OFF — plants return to ambient CO₂.")
+	_tick_active(false)
+	_persist(true)
+
+func _on_fert_pressed() -> void:
+	if active_record.is_empty():
+		return
+	wake()
+	TSModel.dose_liquid_fertilizer(active_record)
+	_set_msg("Liquid fertilizer dosed — water-column nutrients up.")
+	_tick_active(false)
+	_persist(true)
+
+func _on_screen_pressed() -> void:
+	set_screen(not screen_mode)
+
+func _on_setup_selected(index: int, field: String) -> void:
+	if active_record.is_empty():
+		return
+	wake()
+	var ids: Array = setup_ids.get(field, [])
+	if index < 0 or index >= ids.size():
+		return
+	var val: String = str(ids[index])
+	var sim: Dictionary = active_record["sim"]
+	match field:
+		"substrate":
+			sim["substrate"] = val
+			active_world.set_substrate(val)
+			_set_msg("Substrate: %s." % str(TSData.SUBSTRATES.get(val, {}).get("label", val)))
+			_tick_active(false)
+			_update_equip_info()
+			_persist(true)
+		"filter":
+			sim["filterType"] = val
+			active_world.set_filter(val)
+			_set_msg("%s installed." % str(TSData.FILTERS.get(val, {}).get("label", val)))
+			_update_equip_info()
+			_tick_active(false)
+			_persist(true)
+		"co2System":
+			sim["co2System"] = val
+			if val == "none":
+				sim["co2On"] = false
+			active_world.set_co2_system(val)
+			active_world.set_co2_active(bool(sim["co2On"]) and val != "none")
+			_update_power_buttons()
+			_update_equip_info()
+			_tick_active(false)
+			_persist(true)
+		"lightModel":
+			sim["lightModel"] = val
+			active_world.apply_lighting(sim)
+			_update_equip_info()
+			_tick_active(false)
+			_persist(true)
+
+func _on_dimmer_changed(value: float) -> void:
+	if active_record.is_empty():
+		return
+	var sim: Dictionary = active_record["sim"]
+	sim["lightDim"] = clampf(value, 0.0, 100.0)
+	if dim_value_label != null:
+		dim_value_label.text = "%d%%" % int(round(float(sim["lightDim"])))
+	if active_world != null:
+		active_world.apply_lighting(sim)
+	_update_equip_info()
+	_tick_active(false)
+	_persist(true)
+
+func _on_tank_selected(index: int) -> void:
+	if index < 0 or index >= tank_select_ids.size():
+		return
+	wake()
+	_switch_active_tank(str(tank_select_ids[index]))
+
+# ------------------------------------------------------------------ plant care
+
+func _ensure_care_factors() -> void:
+	if active_record.is_empty():
+		return
+	if plant_factors.is_empty():
+		_tick_active(false)
+
+func _toggle_care() -> void:
+	if active_record.is_empty():
+		return
+	if care_open:
+		_close_care()
+	else:
+		wake()
+		care_open = true
+		care_panel.visible = true
+		_render_care_panel()
+		_layout_ui.call_deferred()
+
+func _close_care() -> void:
+	care_open = false
+	if care_panel != null:
+		care_panel.visible = false
+	if btn_plants != null:
+		btn_plants.button_pressed = false
+
+func _render_care_panel() -> void:
+	if care_panel == null or active_record.is_empty():
+		return
+	_ensure_care_factors()
+	for child in care_list_vbox.get_children():
+		child.queue_free()
+	var report := TSModel.care_report(active_record, plant_factors)
+	if report["items"].is_empty():
+		var ok_label := Label.new()
+		ok_label.text = "All 10 plant species are happy. Keep light, CO₂ and nutrients steady."
+		ok_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ok_label.add_theme_font_size_override("font_size", 12)
+		ok_label.add_theme_color_override("font_color", GOOD_COLOR)
+		care_list_vbox.add_child(ok_label)
+	else:
+		for item in report["items"]:
+			var v := VBoxContainer.new()
+			v.add_theme_constant_override("separation", 2)
+			var head := HBoxContainer.new()
+			var name_l := Label.new()
+			name_l.text = str(item["label"])
+			name_l.add_theme_font_size_override("font_size", 12)
+			name_l.add_theme_color_override("font_color", STD_COLOR)
+			head.add_child(name_l)
+			var sp := Control.new()
+			sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			head.add_child(sp)
+			var pct := Label.new()
+			pct.text = "%d%%" % int(round(float(item["health"]) * 100.0))
+			pct.add_theme_font_size_override("font_size", 12)
+			pct.add_theme_color_override("font_color", WARN_COLOR)
+			head.add_child(pct)
+			v.add_child(head)
+			var reason_l := Label.new()
+			reason_l.text = " · ".join(item["reasons"])
+			reason_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			reason_l.add_theme_font_size_override("font_size", 11)
+			reason_l.add_theme_color_override("font_color", MUTED_COLOR)
+			v.add_child(reason_l)
+			var fix_l := Label.new()
+			fix_l.text = "→ " + " · ".join(item["fixes"])
+			fix_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			fix_l.add_theme_font_size_override("font_size", 11)
+			fix_l.add_theme_color_override("font_color", ACCENT_COLOR)
+			v.add_child(fix_l)
+			care_list_vbox.add_child(v)
+			var sep := HSeparator.new()
+			sep.modulate = Color(0.55, 0.86, 1.0, 0.15)
+			care_list_vbox.add_child(sep)
+	var sim: Dictionary = active_record["sim"]
+	var b_fert: Button = care_buttons.get("fert")
+	var b_root: Button = care_buttons.get("root")
+	var b_co2: Button = care_buttons.get("co2")
+	var b_light: Button = care_buttons.get("light")
+	if b_fert != null:
+		b_fert.text = "Liquid fertilizer (%d%%)" % int(round(float(sim["fert"]) * 100.0))
+	if b_root != null:
+		b_root.text = "Root tabs (%d%%)" % int(round(float(sim["rootTabs"]) * 100.0))
+	if b_co2 != null:
+		if sim["co2System"] == "none":
+			b_co2.text = "CO₂: no system"
+			b_co2.disabled = true
+			_set_button_on(b_co2, false)
+		elif sim["co2On"]:
+			b_co2.text = "CO₂ ON"
+			b_co2.disabled = true
+			_set_button_on(b_co2, true)
+		else:
+			b_co2.text = "Turn CO₂ ON"
+			b_co2.disabled = false
+			_set_button_on(b_co2, false)
+	if b_light != null:
+		if not sim["light"]:
+			b_light.text = "Turn Light ON"
+			b_light.disabled = false
+			_set_button_on(b_light, false)
+		elif float(sim["lightDim"]) < 100.0:
+			b_light.text = "Light 100%"
+			b_light.disabled = false
+			_set_button_on(b_light, true)
+		else:
+			b_light.text = "Light MAX"
+			b_light.disabled = true
+			_set_button_on(b_light, true)
+
+func _on_care_fert() -> void:
+	if active_record.is_empty():
+		return
+	wake()
+	TSModel.dose_liquid_fertilizer(active_record)
+	_set_msg("Liquid fertilizer dosed — water-column nutrients up.")
+	_tick_active(false)
+	_persist(true)
+
+func _on_care_root() -> void:
+	if active_record.is_empty():
+		return
+	wake()
+	TSModel.add_root_tabs(active_record)
+	_set_msg("Root tabs pushed under the root feeders — root nutrient reserve up.")
+	_tick_active(false)
+	_persist(true)
+
+func _on_care_co2() -> void:
+	wake()
+	if active_record.is_empty():
+		return
+	if active_record["sim"]["co2System"] != "none":
+		_on_co2_pressed()
+
+func _on_care_light() -> void:
+	wake()
+	if active_record.is_empty():
+		return
+	var sim: Dictionary = active_record["sim"]
+	if not sim["light"]:
+		sim["light"] = true
+	elif float(sim["lightDim"]) < 100.0:
+		sim["lightDim"] = 100.0
+	else:
+		return
+	if dim_slider != null:
+		dim_slider.set_value_no_signal(float(sim["lightDim"]))
+	if dim_value_label != null:
+		dim_value_label.text = "%d%%" % int(round(float(sim["lightDim"])))
+	active_world.apply_lighting(sim)
+	_update_power_buttons()
+	_update_equip_info()
+	_tick_active(false)
+	_persist(true)
+
+# ------------------------------------------------------------------ tank modes / camera input
+
+func wake() -> void:
+	last_active_ms = Time.get_ticks_msec()
+	if screen_mode:
+		set_screen(false)
+
+func set_screen(on: bool) -> void:
+	if on and library_open:
+		_close_library()
+	if on and care_open:
+		_close_care()
+	if on:
+		_release_focus()
+	screen_mode = on
+	last_active_ms = Time.get_ticks_msec()
+	if hud_root != null:
+		hud_root.visible = not on
+	if wake_label != null:
+		wake_label.visible = on
+	if zoom_hbox != null:
+		zoom_hbox.visible = not on
+	_update_power_buttons()
+
+func _toggle_fullscreen() -> void:
+	var mode := DisplayServer.window_get_mode()
+	if mode == DisplayServer.WINDOW_MODE_FULLSCREEN or mode == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	else:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+
+func _zoom_by(factor: float) -> void:
+	dist = clampf(dist * factor, min_dist, max_dist)
+
+func _pair_distance() -> float:
+	if touches.size() < 2:
+		return 0.0
+	var vals := touches.values()
+	var a: Vector2 = vals[0]
+	var b: Vector2 = vals[1]
+	return a.distance_to(b)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if screen_mode:
+		if event is InputEventMouseButton and event.pressed:
+			wake()
+		elif event is InputEventScreenTouch and event.pressed:
+			wake()
+		return
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT:
-			dragging = event.pressed
-		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			dist = clampf(dist * 0.88, min_dist, max_dist)
-		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			dist = clampf(dist * 1.14, min_dist, max_dist)
-	elif event is InputEventMouseMotion and dragging:
-		yaw -= event.relative.x * 0.006
-		pitch = clampf(pitch + event.relative.y * 0.004, 0.06, 1.15)
-	elif event is InputEventScreenDrag:
-		if touches.has(event.index):
-			var prev_pos: Vector2 = touches[event.index]
-			if touches.size() >= 2:
-				var other_idx: int = -1
-				for k in touches:
-					if k != event.index:
-						other_idx = k
-						break
-				if other_idx >= 0:
-					var other_pos: Vector2 = touches[other_idx]
-					var new_pos: Vector2 = event.position
-					var old_d: float = prev_pos.distance_to(other_pos)
-					var new_d: float = new_pos.distance_to(other_pos)
-					if old_d > 8.0 and new_d > 8.0:
-						dist = clampf(dist * (old_d / new_d), min_dist, max_dist)
+			if event.pressed:
+				dragging = true
+				auto_orbit = false
+				wake()
 			else:
-				yaw -= event.relative.x * 0.006
-				pitch = clampf(pitch + event.relative.y * 0.004, 0.06, 1.15)
-			touches[event.index] = event.position as Vector2
-		else:
-			touches[event.index] = event.position as Vector2
+				dragging = false
+		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			wake()
+			_zoom_by(0.9)
+		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			wake()
+			_zoom_by(1.1)
+	elif event is InputEventMouseMotion:
+		if dragging:
+			yaw -= event.relative.x * 0.005
+			pitch = clampf(pitch + event.relative.y * 0.003, 0.05, 1.1)
+			wake()
 	elif event is InputEventScreenTouch:
 		if event.pressed:
-			touches[event.index] = event.position as Vector2
+			touches[int(event.index)] = event.position
+			auto_orbit = false
+			wake()
+			if touches.size() == 2:
+				pinch_dist = _pair_distance()
 		else:
-			touches.erase(event.index)
+			touches.erase(int(event.index))
+			pinch_dist = 0.0
+	elif event is InputEventScreenDrag:
+		if touches.has(int(event.index)):
+			touches[int(event.index)] = event.position
+			if touches.size() >= 2:
+				var nd := _pair_distance()
+				if pinch_dist > 0.0 and nd > 0.0:
+					_zoom_by(pinch_dist / nd)
+				pinch_dist = nd
+				wake()
+			else:
+				yaw -= event.relative.x * 0.005
+				pitch = clampf(pitch + event.relative.y * 0.003, 0.05, 1.1)
+				wake()
+		else:
+			touches[int(event.index)] = event.position
+	elif event is InputEventMagnifyGesture:
+		_zoom_by(1.0 / maxf(0.1, event.factor))
 
-# ---------------------------------------------------------------------- UI
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not (event is InputEventKey):
+		return
+	var key := event as InputEventKey
+	if not key.pressed or key.echo:
+		return
+	if library_open:
+		if key.keycode == KEY_ESCAPE:
+			_close_library()
+		wake()
+		return
+	if screen_mode:
+		if key.keycode == KEY_F:
+			_toggle_fullscreen()
+		set_screen(false)
+		wake()
+		return
+	if key.keycode == KEY_F:
+		_toggle_fullscreen()
+	elif key.keycode == KEY_S:
+		set_screen(not screen_mode)
+		return
+	elif key.keycode == KEY_ESCAPE and care_open:
+		_close_care()
+	wake()
 
-func _make_label(text: String, pos: Vector2, size: int, col := Color(0.92, 0.97, 1.0)) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.position = pos
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", col)
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55))
-	l.add_theme_constant_override("outline_size", 4)
-	add_child(l)
-	return l
+func _on_viewport_resized() -> void:
+	if active_world != null:
+		fit_dist = _compute_fit(TSData.dims(str(active_record["presetId"])))
+		min_dist = fit_dist * 0.28
+		max_dist = fit_dist * 1.65
+		dist = clampf(dist, min_dist, max_dist)
+	_layout_ui.call_deferred()
 
-func _setup_ui() -> void:
-	var layer := CanvasLayer.new()
-	add_child(layer)
-	var title := Label.new()
-	title.text = "TankSim  -  Godot prototype"
-	title.position = Vector2(24, 16)
-	title.add_theme_font_size_override("font_size", 28)
-	title.add_theme_color_override("font_color", Color(0.92, 0.97, 1.0))
-	title.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55))
-	title.add_theme_constant_override("outline_size", 5)
-	layer.add_child(title)
-	var sub := Label.new()
-	sub.text = "Balloon Mollies  -  11 variants  -  5-7 cm  -  fin/tail shader"
-	sub.position = Vector2(26, 52)
-	sub.add_theme_font_size_override("font_size", 14)
-	sub.add_theme_color_override("font_color", Color(0.72, 0.88, 0.96))
-	sub.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.5))
-	sub.add_theme_constant_override("outline_size", 3)
-	layer.add_child(sub)
-	var hint := Label.new()
-	hint.text = "Drag to orbit  -  Pinch / wheel to zoom (close-up)  -  Godot 4.8  -  GL Compatibility"
-	hint.position = Vector2(26, 684)
-	hint.add_theme_font_size_override("font_size", 13)
-	hint.add_theme_color_override("font_color", Color(0.65, 0.80, 0.88))
-	hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.5))
-	hint.add_theme_constant_override("outline_size", 3)
-	layer.add_child(hint)
-	label_fps = Label.new()
-	label_fps.text = "-- FPS"
-	label_fps.position = Vector2(get_viewport().get_visible_rect().size.x - 104.0, 20)
-	label_fps.add_theme_font_size_override("font_size", 14)
-	label_fps.add_theme_color_override("font_color", Color(0.75, 0.9, 0.95))
-	label_fps.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.5))
-	label_fps.add_theme_constant_override("outline_size", 3)
-	layer.add_child(label_fps)
-
-# -------------------------------------------------------------------- loop
+func _release_focus() -> void:
+	var vp := get_viewport()
+	if vp != null:
+		vp.gui_release_focus()
 
 func _process(delta: float) -> void:
 	delta = minf(delta, 0.05)
-	elapsed += delta
-	frame_count += 1
-	if not dragging:
-		yaw += delta * 0.045
-	_update_camera()
-	_update_fish(delta)
-	if label_fps != null:
-		label_fps.text = "%d FPS" % Engine.get_frames_per_second()
-		label_fps.position.x = get_viewport().get_visible_rect().size.x - 104.0
-	if not printed_info and elapsed > 0.5:
-		print("[godot] molly fish: %d, variants: %d, sizes: %.1f-%.1f cm, renderer: %s" % [
-			fish_list.size(), _variant_count(), min_size_cm(), max_size_cm(),
-			RenderingServer.get_current_rendering_driver_name()
-		])
-		printed_info = true
-	if smoke_mode and frame_count >= 30:
-		print("[godot] smoke OK: %d fish, %.2f-%.2f cm" % [fish_list.size(), min_size_cm(), max_size_cm()])
-		get_tree().quit()
-		return
-	if capture_path != "" and elapsed >= capture_after:
-		_capture_and_quit()
+	clock_time += delta
+	var now := Time.get_ticks_msec()
+	if not screen_mode and not library_open and now - last_active_ms > 60000:
+		set_screen(true)
+	if screen_mode:
+		yaw += delta * 0.12
+	elif auto_orbit:
+		yaw += delta * 0.04
+	var cy := pitch
+	var cd := dist
+	if screen_mode:
+		cy = 0.35 + sin(clock_time * 0.18) * 0.25
+		cd = fit_dist * (0.94 + sin(clock_time * 0.10) * 0.06)
+	camera.position = Vector3(sin(yaw) * cos(cy) * cd, sin(cy) * cd + 0.35, cos(yaw) * cos(cy) * cd)
+	camera.look_at(Vector3.ZERO, Vector3.UP)
 
-func _variant_count() -> int:
-	var set_ids := {}
-	for f in fish_list:
-		set_ids[f.variant] = true
-	return set_ids.size()
+	if library_open:
+		last_tick_ms = now
+	elif active_world != null and now - last_tick_ms >= 1000:
+		last_tick_ms = now
+		_tick_active(true)
 
-func _capture_and_quit() -> void:
-	if capturing:
-		return
-	capturing = true
-	print("[godot] capture requested: %s" % capture_path)
+	if _capture_path != "" and not _captured and clock_time >= _capture_after:
+		_captured = true
+		_save_capture()
+
+func _save_capture() -> void:
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
 	if img != null:
-		var err := img.save_png(capture_path)
-		print("[godot] capture saved: %s err=%d size=%s" % [capture_path, err, str(img.get_size())])
+		var err := img.save_png(_capture_path)
+		print("[godot] capture saved: %s err=%d size=%s" % [_capture_path, err, str(img.get_size())])
 	else:
-		print("[godot] capture failed: no viewport image")
+		print("[godot] capture failed")
 	get_tree().quit()
+
+func _apply_ui_state() -> void:
+	match _ui_state:
+		"library":
+			_open_library()
+		"care":
+			_toggle_care()
+		"newtank":
+			_open_library()
+			_toggle_new_tank_form()
+		"screen":
+			set_screen(true)
+
+# ------------------------------------------------------------------ UI helpers / theme
+
+func _sb(bg: Color, border: Color, radius := 8, bw := 1, margin := Vector4(8, 8, 5, 5)) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.border_color = border
+	s.set_border_width_all(bw)
+	s.set_corner_radius_all(radius)
+	s.content_margin_left = margin.x
+	s.content_margin_right = margin.y
+	s.content_margin_top = margin.z
+	s.content_margin_bottom = margin.w
+	return s
+
+func _make_label(text: String, size := 12, color := STD_COLOR) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+func _small_button(text: String) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size.y = 25
+	b.add_theme_font_size_override("font_size", 11)
+	return b
+
+func _build_theme() -> Theme:
+	var t := Theme.new()
+	t.default_font_size = 12
+	t.set_color("font_color", "Label", STD_COLOR)
+	var b_normal := _sb(Color(0.043, 0.208, 0.278, 0.95), Color(0.47, 0.86, 1.0, 0.35), 7, 1, Vector4(8, 8, 4, 4))
+	var b_hover := _sb(Color(0.060, 0.280, 0.360, 0.98), Color(0.60, 0.92, 1.0, 0.55), 7, 1, Vector4(8, 8, 4, 4))
+	var b_pressed := _sb(Color(0.075, 0.380, 0.500, 1.0), Color(0.60, 0.92, 1.0, 0.65), 7, 1, Vector4(8, 8, 4, 4))
+	var b_disabled := _sb(Color(0.035, 0.12, 0.16, 0.6), Color(0.4, 0.7, 0.8, 0.18), 7, 1, Vector4(8, 8, 4, 4))
+	var b_focus := _sb(Color(0, 0, 0, 0), Color(0.62, 0.92, 1.0, 0.7), 7, 1, Vector4(8, 8, 4, 4))
+	for type_name in ["Button", "OptionButton"]:
+		t.set_stylebox("normal", type_name, b_normal)
+		t.set_stylebox("hover", type_name, b_hover)
+		t.set_stylebox("pressed", type_name, b_pressed)
+		t.set_stylebox("disabled", type_name, b_disabled)
+		t.set_stylebox("focus", type_name, b_focus)
+		t.set_color("font_color", type_name, Color(0.79, 0.945, 1.0))
+		t.set_color("font_hover_color", type_name, Color(0.92, 0.98, 1.0))
+		t.set_color("font_pressed_color", type_name, Color(0.92, 0.98, 1.0))
+		t.set_color("font_focus_color", type_name, Color(0.92, 0.98, 1.0))
+		t.set_color("font_disabled_color", type_name, Color(0.50, 0.70, 0.78, 0.5))
+	t.set_color("font_color", "Button", Color(0.79, 0.945, 1.0))
+	t.set_stylebox("normal", "LineEdit", _sb(Color(0.043, 0.208, 0.278, 0.95), Color(0.47, 0.86, 1.0, 0.35), 6, 1, Vector4(7, 7, 4, 4)))
+	t.set_stylebox("focus", "LineEdit", _sb(Color(0.043, 0.208, 0.278, 0.95), Color(0.62, 0.92, 1.0, 0.8), 6, 1, Vector4(7, 7, 4, 4)))
+	t.set_color("font_color", "LineEdit", Color(0.84, 0.965, 1.0))
+	t.set_color("font_placeholder_color", "LineEdit", Color(0.55, 0.72, 0.8, 0.6))
+	t.set_color("caret_color", "LineEdit", ACCENT_COLOR)
+	t.set_stylebox("normal", "TextEdit", _sb(Color(0.03, 0.13, 0.18, 0.95), Color(0.47, 0.86, 1.0, 0.35), 6, 1, Vector4(7, 7, 5, 5)))
+	t.set_stylebox("focus", "TextEdit", _sb(Color(0.03, 0.13, 0.18, 0.95), Color(0.62, 0.92, 1.0, 0.8), 6, 1, Vector4(7, 7, 5, 5)))
+	t.set_color("font_color", "TextEdit", Color(0.84, 0.965, 1.0))
+	t.set_stylebox("panel", "PanelContainer", _sb(Color(0.016, 0.078, 0.11, 0.84), Color(0.47, 0.86, 1.0, 0.28), 12, 1, Vector4(12, 12, 8, 8)))
+	t.set_stylebox("panel", "PopupMenu", _sb(Color(0.02, 0.10, 0.14, 0.98), Color(0.47, 0.86, 1.0, 0.35), 6, 1, Vector4(6, 6, 6, 6)))
+	t.set_color("font_color", "PopupMenu", STD_COLOR)
+	t.set_color("font_hover_color", "PopupMenu", Color.WHITE)
+	t.set_constant("separation", "VBoxContainer", 3)
+	t.set_constant("separation", "HBoxContainer", 4)
+	return t
+
+func _setup_ui() -> void:
+	theme_res = _build_theme()
+	btn_on_style = _sb(Color(0.055, 0.42, 0.54, 1.0), Color(0.55, 0.90, 1.0, 0.6), 7, 1, Vector4(8, 8, 4, 4))
+	btn_flat_style = _sb(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 4, 0, Vector4(4, 4, 1, 1))
+	btn_flat_hover = _sb(Color(0.47, 0.86, 1.0, 0.12), Color(0, 0, 0, 0), 4, 0, Vector4(4, 4, 1, 1))
+	ui_layer = CanvasLayer.new()
+	ui_layer.layer = 10
+	add_child(ui_layer)
+	ui_root = Control.new()
+	ui_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui_root.theme = theme_res
+	ui_layer.add_child(ui_root)
+	hud_root = Control.new()
+	hud_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui_root.add_child(hud_root)
+	_build_title()
+	_build_stats_panel()
+	_build_setup_panel()
+	_build_care_panel()
+	_build_zoom_controls()
+	_build_wake_label()
+	_build_library_overlay()
+
+func _build_title() -> void:
+	title_block = VBoxContainer.new()
+	title_block.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title_block.position = Vector2(16, 10)
+	title_block.add_theme_constant_override("separation", 2)
+	hud_root.add_child(title_block)
+	var top_row := HBoxContainer.new()
+	top_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_row.add_theme_constant_override("separation", 8)
+	title_block.add_child(top_row)
+	var logo := _make_label("TankSim", 22, Color(0.875, 0.965, 1.0))
+	top_row.add_child(logo)
+	title_tank_label = _make_label("", 14, Color(0.875, 0.965, 1.0, 0.72))
+	title_tank_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top_row.add_child(title_tank_label)
+	var tools := HBoxContainer.new()
+	tools.add_theme_constant_override("separation", 6)
+	title_block.add_child(tools)
+	tank_select = OptionButton.new()
+	tank_select.custom_minimum_size = Vector2(230, 28)
+	tank_select.fit_to_longest_item = false
+	tank_select.clip_text = true
+	tank_select.add_theme_font_size_override("font_size", 12)
+	tank_select.item_selected.connect(_on_tank_selected)
+	tools.add_child(tank_select)
+	btn_my_tanks = Button.new()
+	btn_my_tanks.text = "My Tanks"
+	btn_my_tanks.custom_minimum_size = Vector2(84, 28)
+	btn_my_tanks.add_theme_font_size_override("font_size", 12)
+	btn_my_tanks.pressed.connect(_on_my_tanks_pressed)
+	tools.add_child(btn_my_tanks)
+	var help := _make_label("Drag to look · Scroll / pinch or ± to zoom · F fullscreen · S screensaver · idle 60s auto-hides", 11, MUTED_COLOR)
+	help.modulate.a = 0.85
+	title_block.add_child(help)
+
+func _add_stat_row(parent: VBoxContainer, key: String, label: String, initial: String) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	row.custom_minimum_size.y = 17
+	parent.add_child(row)
+	var l := _make_label(label, 10, MUTED_COLOR)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(l)
+	var val := _make_label(initial, 11, STD_COLOR)
+	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	row.add_child(val)
+	stat_labels[key] = val
+
+func _build_stats_panel() -> void:
+	stats_panel = PanelContainer.new()
+	stats_panel.position = Vector2(16, 84)
+	stats_panel.custom_minimum_size = Vector2(258, 0)
+	hud_root.add_child(stats_panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 2)
+	stats_panel.add_child(v)
+	_add_stat_row(v, "temp", "Temp", "25.0°C")
+	_add_stat_row(v, "ph", "pH", "7.00")
+	_add_stat_row(v, "o2", "O₂", "7.6 mg/L")
+	_add_stat_row(v, "co2", "CO₂", "3.0 ppm")
+	_add_stat_row(v, "nh3", "NH₃", "0.00 ppm")
+	_add_stat_row(v, "no2", "NO₂", "0.00 ppm")
+	_add_stat_row(v, "no3", "NO₃", "5.0 ppm")
+	var prow := HBoxContainer.new()
+	prow.add_theme_constant_override("separation", 4)
+	prow.custom_minimum_size.y = 20
+	v.add_child(prow)
+	btn_plants = Button.new()
+	btn_plants.text = "Plants  care"
+	btn_plants.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	btn_plants.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn_plants.custom_minimum_size.y = 20
+	btn_plants.add_theme_font_size_override("font_size", 11)
+	btn_plants.add_theme_color_override("font_color", Color(0.80, 0.94, 1.0))
+	btn_plants.add_theme_stylebox_override("normal", btn_flat_style)
+	btn_plants.add_theme_stylebox_override("hover", btn_flat_hover)
+	btn_plants.add_theme_stylebox_override("pressed", btn_flat_hover)
+	btn_plants.add_theme_stylebox_override("focus", btn_flat_style)
+	btn_plants.pressed.connect(_toggle_care)
+	prow.add_child(btn_plants)
+	val_plants = _make_label("growing", 12, STD_COLOR)
+	prow.add_child(val_plants)
+	stat_labels["plants"] = val_plants
+	var frow := HBoxContainer.new()
+	frow.add_theme_constant_override("separation", 4)
+	frow.custom_minimum_size.y = 18
+	v.add_child(frow)
+	var fl := _make_label("Fish state", 11, MUTED_COLOR)
+	fl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	frow.add_child(fl)
+	val_fish = _make_label("schooling", 12, STD_COLOR)
+	frow.add_child(val_fish)
+	stat_labels["fish"] = val_fish
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 4)
+	grid.add_theme_constant_override("v_separation", 4)
+	v.add_child(grid)
+	var specs := [
+		["feed", "Feed", _on_feed_pressed],
+		["light", "Light: ON", _on_light_pressed],
+		["filter", "Filter: ON", _on_filter_pressed],
+		["air", "Aerator: ON", _on_air_pressed],
+		["co2", "CO₂: OFF", _on_co2_pressed],
+		["fert", "Liquid fert", _on_fert_pressed],
+		["screen", "Screensaver", _on_screen_pressed]
+	]
+	for spec in specs:
+		var b := Button.new()
+		b.text = str(spec[1])
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size.y = 22
+		b.add_theme_font_size_override("font_size", 10)
+		b.pressed.connect(spec[2] as Callable)
+		grid.add_child(b)
+		btn_power[str(spec[0])] = b
+	msg_label = _make_label(TANK_DEFAULT_MSG, 10, MUTED_COLOR)
+	msg_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	msg_label.custom_minimum_size = Vector2(0, 24)
+	msg_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	msg_label.max_lines_visible = 2
+	msg_label.clip_text = true
+	v.add_child(msg_label)
+
+func _labels_for_field(field: String, ids: Array) -> Array:
+	var labels: Array = []
+	for id_v in ids:
+		var id: String = str(id_v)
+		match field:
+			"preset":
+				labels.append(str(TSData.TANK_PRESETS.get(id, {}).get("label", id)))
+			"substrate":
+				labels.append(str(TSData.SUBSTRATES.get(id, {}).get("label", id)))
+			"filter":
+				labels.append(str(TSData.FILTERS.get(id, {}).get("label", id)))
+			"co2":
+				labels.append(str(TSData.CO2_SYSTEMS.get(id, {}).get("label", id)))
+			"light":
+				labels.append(str(TSData.LIGHTS.get(id, {}).get("label", id)))
+			_:
+				labels.append(id)
+	return labels
+
+func _fill_option(opt: OptionButton, ids: Array, labels: Array, current: String) -> void:
+	opt.clear()
+	for label in labels:
+		opt.add_item(str(label))
+	var cur := ids.find(current)
+	if cur < 0:
+		cur = 0
+	if opt.item_count > 0:
+		opt.select(cur)
+
+func _opt_id(opt: OptionButton, ids: Array) -> String:
+	var idx := opt.selected
+	if idx < 0 or idx >= ids.size():
+		if ids.is_empty():
+			return ""
+		return str(ids[0])
+	return str(ids[idx])
+
+func _build_setup_panel() -> void:
+	setup_panel = PanelContainer.new()
+	setup_panel.custom_minimum_size = Vector2(258, 0)
+	setup_panel.add_theme_stylebox_override("panel", _sb(Color(0.016, 0.078, 0.11, 0.84), Color(0.47, 0.86, 1.0, 0.28), 12, 1, Vector4(10, 10, 8, 8)))
+	hud_root.add_child(setup_panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 3)
+	setup_panel.add_child(v)
+	var ttl := _make_label("TANK SETUP", 11, Color(0.66, 0.89, 0.96))
+	v.add_child(ttl)
+	var fields := [
+		["substrate", "Substrate", TSData.SUBSTRATE_ORDER],
+		["filter", "Filter", TSData.FILTER_ORDER],
+		["co2System", "CO₂ system", TSData.CO2_ORDER],
+		["lightModel", "Light", TSData.LIGHT_ORDER]
+	]
+	for fdef in fields:
+		var field: String = str(fdef[0])
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 5)
+		v.add_child(row)
+		var l := _make_label(str(fdef[1]), 11, MUTED_COLOR)
+		l.custom_minimum_size.x = 68
+		row.add_child(l)
+		var opt := OptionButton.new()
+		opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		opt.custom_minimum_size.y = 24
+		opt.fit_to_longest_item = false
+		opt.clip_text = true
+		opt.add_theme_font_size_override("font_size", 11)
+		row.add_child(opt)
+		var ids: Array = (fdef[2] as Array).duplicate()
+		setup_ids[field] = ids
+		setup_opts[field] = opt
+		_fill_option(opt, ids, _labels_for_field(field, ids), "")
+		opt.item_selected.connect(_on_setup_selected.bind(field))
+	var dim_row := HBoxContainer.new()
+	dim_row.add_theme_constant_override("separation", 5)
+	v.add_child(dim_row)
+	var dl := _make_label("Dimmer", 11, MUTED_COLOR)
+	dl.custom_minimum_size.x = 50
+	dim_row.add_child(dl)
+	dim_slider = HSlider.new()
+	dim_slider.min_value = 0.0
+	dim_slider.max_value = 100.0
+	dim_slider.step = 5.0
+	dim_slider.value = 80.0
+	dim_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dim_slider.custom_minimum_size.y = 20
+	dim_row.add_child(dim_slider)
+	dim_value_label = _make_label("80%", 11, Color(0.66, 0.89, 0.96))
+	dim_value_label.custom_minimum_size.x = 36
+	dim_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	dim_row.add_child(dim_value_label)
+	dim_slider.value_changed.connect(_on_dimmer_changed)
+	var sep := HSeparator.new()
+	sep.modulate = Color(0.55, 0.86, 1.0, 0.18)
+	v.add_child(sep)
+	equip_info_label = _make_label("", 10, MUTED_COLOR)
+	equip_info_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	v.add_child(equip_info_label)
+
+func _build_care_panel() -> void:
+	care_panel = PanelContainer.new()
+	care_panel.visible = false
+	care_panel.custom_minimum_size = Vector2(336, 200)
+	hud_root.add_child(care_panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 4)
+	care_panel.add_child(v)
+	var head := HBoxContainer.new()
+	v.add_child(head)
+	var title_l := _make_label("PLANT CARE", 11, Color(0.66, 0.89, 0.96))
+	title_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title_l)
+	var close_btn := _small_button("x")
+	close_btn.custom_minimum_size = Vector2(26, 22)
+	close_btn.pressed.connect(_close_care)
+	head.add_child(close_btn)
+	care_scroll = ScrollContainer.new()
+	care_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	care_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	care_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	care_scroll.custom_minimum_size = Vector2(0, 140)
+	v.add_child(care_scroll)
+	care_list_vbox = VBoxContainer.new()
+	care_list_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	care_list_vbox.add_theme_constant_override("separation", 4)
+	care_scroll.add_child(care_list_vbox)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 4)
+	grid.add_theme_constant_override("v_separation", 4)
+	v.add_child(grid)
+	var cs := [
+		["fert", "Liquid fertilizer (0%)", _on_care_fert],
+		["root", "Root tabs (30%)", _on_care_root],
+		["co2", "Turn CO₂ ON", _on_care_co2],
+		["light", "Light MAX", _on_care_light]
+	]
+	for spec in cs:
+		var b := _small_button(str(spec[1]))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size.y = 24
+		b.add_theme_font_size_override("font_size", 10)
+		b.pressed.connect(spec[2] as Callable)
+		grid.add_child(b)
+		care_buttons[str(spec[0])] = b
+	var note := _make_label("Root feeders: Cryptocoryne, Vallisneria, Monte Carlo. Water-column feeders: the rest. Aqua soil also feeds roots.", 10, Color(0.52, 0.72, 0.78))
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(note)
+
+func _build_zoom_controls() -> void:
+	zoom_hbox = HBoxContainer.new()
+	zoom_hbox.add_theme_constant_override("separation", 8)
+	hud_root.add_child(zoom_hbox)
+	var minus := _small_button("−")
+	minus.custom_minimum_size = Vector2(36, 36)
+	minus.add_theme_font_size_override("font_size", 20)
+	minus.pressed.connect(_on_zoom_out_pressed)
+	zoom_hbox.add_child(minus)
+	var plus := _small_button("+")
+	plus.custom_minimum_size = Vector2(36, 36)
+	plus.add_theme_font_size_override("font_size", 20)
+	plus.pressed.connect(_on_zoom_in_pressed)
+	zoom_hbox.add_child(plus)
+
+func _on_zoom_in_pressed() -> void:
+	wake()
+	_zoom_by(0.85)
+
+func _on_zoom_out_pressed() -> void:
+	wake()
+	_zoom_by(1.0 / 0.85)
+
+func _build_wake_label() -> void:
+	wake_label = _make_label("move mouse / tap / press key to wake", 12, Color(0.78, 0.94, 1.0, 0.65))
+	wake_label.visible = false
+	wake_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ui_root.add_child(wake_label)
+
+func _on_my_tanks_pressed() -> void:
+	wake()
+	if library_open:
+		_close_library()
+	else:
+		_open_library()
+
+# ------------------------------------------------------------------ HUD state sync
+
+func _update_power_buttons() -> void:
+	if active_record.is_empty() or btn_power.is_empty():
+		return
+	var sim: Dictionary = active_record["sim"]
+	var b_light: Button = btn_power.get("light")
+	var b_filter: Button = btn_power.get("filter")
+	var b_air: Button = btn_power.get("air")
+	var b_co2: Button = btn_power.get("co2")
+	var b_screen: Button = btn_power.get("screen")
+	if b_light != null:
+		b_light.text = "Light: " + ("ON" if sim["light"] else "OFF")
+		_set_button_on(b_light, bool(sim["light"]))
+	if b_filter != null:
+		b_filter.text = "Filter: " + ("ON" if sim["filter"] else "OFF")
+		_set_button_on(b_filter, bool(sim["filter"]))
+	if b_air != null:
+		b_air.text = "Aerator: " + ("ON" if sim["air"] else "OFF")
+		_set_button_on(b_air, bool(sim["air"]))
+	if b_co2 != null:
+		b_co2.text = "CO₂: " + ("ON" if sim["co2On"] else "OFF")
+		b_co2.disabled = sim["co2System"] == "none"
+		_set_button_on(b_co2, bool(sim["co2On"]))
+	if b_screen != null:
+		b_screen.text = "Exit screensaver" if screen_mode else "Screensaver"
+		_set_button_on(b_screen, screen_mode)
+
+func _set_button_on(btn: Button, on: bool) -> void:
+	if btn == null:
+		return
+	if on:
+		btn.add_theme_stylebox_override("normal", btn_on_style)
+		btn.add_theme_stylebox_override("hover", btn_on_style)
+		btn.add_theme_stylebox_override("pressed", btn_on_style)
+	else:
+		btn.remove_theme_stylebox_override("normal")
+		btn.remove_theme_stylebox_override("hover")
+		btn.remove_theme_stylebox_override("pressed")
+
+func _update_equip_info() -> void:
+	if equip_info_label == null or active_record.is_empty():
+		return
+	var sim: Dictionary = active_record["sim"]
+	var tdims := TSData.dims(str(active_record["presetId"]))
+	var l: Dictionary = TSData.LIGHTS.get(str(sim["lightModel"]), TSData.LIGHTS["fullSpectrum"])
+	var f: Dictionary = TSData.FILTERS.get(str(sim["filterType"]), TSData.FILTERS["hob"])
+	var c: Dictionary = TSData.CO2_SYSTEMS.get(str(sim["co2System"]), TSData.CO2_SYSTEMS["none"])
+	var dims_s := "%d×%d×%d cm" % [int(round(tdims.x * 10.0)), int(round(tdims.z * 10.0)), int(round(tdims.y * 10.0))]
+	var light_s: String = ("%d%%" % int(round(float(sim["lightDim"])))) if sim["light"] else "OFF"
+	var co2_s: String = str(c["label"])
+	if int(c["target"]) > 0:
+		co2_s += " → %d ppm" % int(c["target"])
+	equip_info_label.text = "%s · %d L water\nLight: %s · %d W · %s\nFilter: %s · %d L/h · bio %d%%\nCO₂: %s" % [
+		dims_s, TSModel.water_liters(active_record), str(l["label"]), int(l["powerW"]), light_s,
+		str(f["label"]), int(f["flow"]), int(round(float(f["bio"]) * 100.0)), co2_s
+	]
+
+func _update_stats_ui() -> void:
+	if active_record.is_empty() or stat_labels.is_empty():
+		return
+	var sim: Dictionary = active_record["sim"]
+	if stat_labels.has("temp"):
+		stat_labels["temp"].text = "%.1f°C" % float(sim["temp"])
+	if stat_labels.has("ph"):
+		stat_labels["ph"].text = "%.2f" % float(sim["ph"])
+	if stat_labels.has("o2"):
+		stat_labels["o2"].text = "%.1f mg/L" % float(sim["o2"])
+	if stat_labels.has("co2"):
+		var co2l: Label = stat_labels["co2"]
+		co2l.text = "%.1f ppm" % float(sim["co2"])
+		co2l.add_theme_color_override("font_color", Color(1.0, 0.608, 0.42) if float(sim["co2"]) > 32.0 else STD_COLOR)
+	if stat_labels.has("nh3"):
+		var nh3l: Label = stat_labels["nh3"]
+		nh3l.text = "%.2f ppm" % float(sim["nh3"])
+		nh3l.add_theme_color_override("font_color", BAD_COLOR if float(sim["nh3"]) > 0.15 else STD_COLOR)
+	if stat_labels.has("no2"):
+		stat_labels["no2"].text = "%.2f ppm" % float(sim["no2"])
+	if stat_labels.has("no3"):
+		stat_labels["no3"].text = "%.1f ppm" % float(sim["no3"])
+	if not plant_summary.is_empty() and val_plants != null:
+		val_plants.text = str(plant_summary["label"])
+		val_plants.add_theme_color_override("font_color", plant_summary["color"])
+		var lines: Array = []
+		for kind in TSData.PLANT_ORDER:
+			var label: String = str(TSData.PLANT_CARE[kind]["label"])
+			var pct: int = int(round(float(active_record["plantHealth"][kind]) * 100.0))
+			lines.append("%s: %d%%" % [label, pct])
+		var tip := "\n".join(lines)
+		val_plants.tooltip_text = tip
+		if btn_plants != null:
+			btn_plants.tooltip_text = tip
+	if val_fish != null:
+		val_fish.text = str(fish_status.get("text", "schooling"))
+		val_fish.add_theme_color_override("font_color", fish_status.get("color", STD_COLOR))
+
+func _refresh_tank_select() -> void:
+	if tank_select == null or library.is_empty():
+		return
+	tank_select.clear()
+	tank_select_ids.clear()
+	var sel := 0
+	var idx := 0
+	for rec in library["tanks"]:
+		tank_select.add_item(str(rec["name"]))
+		tank_select_ids.append(str(rec["id"]))
+		if str(rec["id"]) == str(library["activeTankId"]):
+			sel = idx
+		idx += 1
+	if tank_select.item_count > 0:
+		tank_select.select(sel)
+
+func _sync_tank_ui() -> void:
+	if active_record.is_empty():
+		return
+	if title_tank_label != null:
+		title_tank_label.text = str(active_record["name"])
+	_refresh_tank_select()
+	var sim: Dictionary = active_record["sim"]
+	var mapping := {
+		"substrate": str(sim["substrate"]),
+		"filter": str(sim["filterType"]),
+		"co2System": str(sim["co2System"]),
+		"lightModel": str(sim["lightModel"])
+	}
+	for field in setup_opts:
+		var opt: OptionButton = setup_opts[field]
+		var ids: Array = setup_ids.get(field, [])
+		_fill_option(opt, ids, _labels_for_field(field, ids), str(mapping.get(field, "")))
+	if dim_slider != null:
+		dim_slider.set_value_no_signal(clampf(float(sim["lightDim"]), 0.0, 100.0))
+	if dim_value_label != null:
+		dim_value_label.text = "%d%%" % int(round(float(sim["lightDim"])))
+	_update_power_buttons()
+	_update_equip_info()
+	_update_stats_ui()
+	if care_open:
+		_render_care_panel()
+
+# ------------------------------------------------------------------ layout
+
+func _layout_ui() -> void:
+	if ui_root == null:
+		return
+	var vp := get_viewport().get_visible_rect().size
+	ui_root.position = Vector2.ZERO
+	ui_root.size = vp
+	if hud_root != null:
+		hud_root.position = Vector2.ZERO
+		hud_root.size = vp
+	if stats_panel != null:
+		stats_panel.position = Vector2(16, 84)
+	if setup_panel != null:
+		var setup_h: float = setup_panel.get_combined_minimum_size().y
+		setup_panel.position = Vector2(16, vp.y - 12.0 - setup_h)
+	if care_panel != null:
+		care_panel.position = Vector2(286, 84)
+		care_panel.size = Vector2(336, clampf(vp.y - 100.0, 180.0, 560.0))
+	if zoom_hbox != null:
+		var zsize: Vector2 = zoom_hbox.get_combined_minimum_size()
+		zoom_hbox.position = Vector2((vp.x - zsize.x) * 0.5, vp.y - 52.0)
+	if wake_label != null:
+		wake_label.position = Vector2(0, vp.y - 34.0)
+		wake_label.size = Vector2(vp.x, 24)
+	if library_overlay != null:
+		library_overlay.position = Vector2.ZERO
+		library_overlay.size = vp
+	if lib_bg_rect != null:
+		lib_bg_rect.position = Vector2.ZERO
+		lib_bg_rect.size = vp
+	if library_card != null:
+		var cw: float = minf(980.0, vp.x - 24.0)
+		var ch: float = maxf(220.0, vp.y - 24.0)
+		library_card.size = Vector2(cw, ch)
+		library_card.position = Vector2((vp.x - cw) * 0.5, (vp.y - ch) * 0.5)
+
+# ------------------------------------------------------------------ library overlay UI
+
+func _build_library_overlay() -> void:
+	library_overlay = Control.new()
+	library_overlay.visible = false
+	library_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	library_overlay.gui_input.connect(_on_library_bg_input)
+	ui_root.add_child(library_overlay)
+	lib_bg_rect = ColorRect.new()
+	lib_bg_rect.color = Color(0.004, 0.035, 0.055, 0.82)
+	lib_bg_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	library_overlay.add_child(lib_bg_rect)
+
+	library_card = PanelContainer.new()
+	library_card.add_theme_stylebox_override("panel", _sb(Color(0.016, 0.078, 0.11, 0.97), Color(0.47, 0.86, 1.0, 0.32), 16, 1, Vector4(16, 16, 14, 14)))
+	library_overlay.add_child(library_card)
+	library_scroll = ScrollContainer.new()
+	library_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	library_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	library_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	library_card.add_child(library_scroll)
+	lib_content = VBoxContainer.new()
+	lib_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lib_content.add_theme_constant_override("separation", 8)
+	library_scroll.add_child(lib_content)
+
+	# Header
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 8)
+	lib_content.add_child(head)
+	var hv := VBoxContainer.new()
+	hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hv.add_theme_constant_override("separation", 1)
+	head.add_child(hv)
+	hv.add_child(_make_label("My Tanks", 20, Color(0.875, 0.965, 1.0)))
+	var sub := _make_label("Create several tanks · background tanks are paused · autosaved on this device", 11, MUTED_COLOR)
+	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hv.add_child(sub)
+	lib_new_btn = _small_button("+ New tank")
+	lib_new_btn.custom_minimum_size = Vector2(100, 28)
+	lib_new_btn.add_theme_font_size_override("font_size", 12)
+	lib_new_btn.add_theme_stylebox_override("normal", btn_on_style)
+	lib_new_btn.add_theme_stylebox_override("hover", btn_on_style)
+	lib_new_btn.add_theme_stylebox_override("pressed", btn_on_style)
+	lib_new_btn.pressed.connect(_toggle_new_tank_form)
+	head.add_child(lib_new_btn)
+	lib_close_btn = _small_button("Back to tank")
+	lib_close_btn.custom_minimum_size = Vector2(96, 28)
+	lib_close_btn.add_theme_font_size_override("font_size", 12)
+	lib_close_btn.pressed.connect(_close_library)
+	head.add_child(lib_close_btn)
+
+	# Backup / restore
+	var bpanel := PanelContainer.new()
+	bpanel.add_theme_stylebox_override("panel", _sb(Color(0.02, 0.09, 0.12, 0.55), Color(0.47, 0.86, 1.0, 0.18), 10, 1, Vector4(10, 10, 8, 8)))
+	lib_content.add_child(bpanel)
+	var bv := VBoxContainer.new()
+	bv.add_theme_constant_override("separation", 5)
+	bpanel.add_child(bv)
+	bv.add_child(_make_label("Backup & restore", 13, STD_COLOR))
+	var bsub := _make_label("Save every tank to one JSON file. Keep it in Downloads or Drive; after reinstalling, come back here and restore it.", 10, MUTED_COLOR)
+	bsub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bv.add_child(bsub)
+	var brow := HBoxContainer.new()
+	brow.add_theme_constant_override("separation", 6)
+	bv.add_child(brow)
+	lib_backup_btn = _small_button("Backup all tanks")
+	lib_backup_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lib_backup_btn.pressed.connect(_start_backup)
+	brow.add_child(lib_backup_btn)
+	lib_restore_btn = _small_button("Restore from file")
+	lib_restore_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lib_restore_btn.pressed.connect(_start_restore_file)
+	brow.add_child(lib_restore_btn)
+	lib_paste_toggle_btn = _small_button("Restore by pasting backup text")
+	lib_paste_toggle_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lib_paste_toggle_btn.pressed.connect(_toggle_paste_box)
+	brow.add_child(lib_paste_toggle_btn)
+	lib_paste_box = VBoxContainer.new()
+	lib_paste_box.visible = false
+	lib_paste_box.add_theme_constant_override("separation", 4)
+	bv.add_child(lib_paste_box)
+	backup_text_edit = TextEdit.new()
+	backup_text_edit.custom_minimum_size = Vector2(0, 58)
+	backup_text_edit.placeholder_text = "Paste a FishTankSim backup JSON here…"
+	backup_text_edit.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	backup_text_edit.add_theme_font_size_override("font_size", 11)
+	lib_paste_box.add_child(backup_text_edit)
+	lib_read_paste_btn = _small_button("Read pasted backup")
+	lib_read_paste_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	lib_read_paste_btn.pressed.connect(_read_pasted_backup)
+	lib_paste_box.add_child(lib_read_paste_btn)
+	lib_confirm_btn = _small_button("Replace my tanks with this backup")
+	lib_confirm_btn.visible = false
+	lib_confirm_btn.add_theme_stylebox_override("normal", btn_on_style)
+	lib_confirm_btn.add_theme_stylebox_override("hover", btn_on_style)
+	lib_confirm_btn.add_theme_stylebox_override("pressed", btn_on_style)
+	lib_confirm_btn.pressed.connect(_confirm_restore)
+	bv.add_child(lib_confirm_btn)
+	backup_status_label = _make_label("", 11, MUTED_COLOR)
+	backup_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	backup_status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bv.add_child(backup_status_label)
+
+	# New tank form
+	_build_new_tank_form(lib_content)
+
+	lib_msg_label = _make_label("", 11, ACCENT_COLOR)
+	lib_msg_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lib_content.add_child(lib_msg_label)
+	tank_list_vbox = VBoxContainer.new()
+	tank_list_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tank_list_vbox.add_theme_constant_override("separation", 6)
+	lib_content.add_child(tank_list_vbox)
+	var footer := _make_label("Each tank keeps its own substrate, filter, CO₂, light, plants, fish and water chemistry. Only the tank you are viewing is simulated.", 10, Color(0.55, 0.76, 0.84))
+	footer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lib_content.add_child(footer)
+
+func _build_new_tank_form(parent: VBoxContainer) -> void:
+	new_tank_form = PanelContainer.new()
+	new_tank_form.visible = false
+	new_tank_form.add_theme_stylebox_override("panel", _sb(Color(0.02, 0.09, 0.12, 0.7), Color(0.47, 0.86, 1.0, 0.22), 10, 1, Vector4(10, 10, 8, 8)))
+	parent.add_child(new_tank_form)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 7)
+	new_tank_form.add_child(v)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 6)
+	v.add_child(grid)
+	var fields := [
+		["name", "Name"], ["preset", "Preset / size"], ["light", "Light"],
+		["substrate", "Substrate"], ["filter", "Filter"], ["co2", "CO₂ system"]
+	]
+	for fdef in fields:
+		var key: String = str(fdef[0])
+		var fv := VBoxContainer.new()
+		fv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		fv.add_theme_constant_override("separation", 2)
+		grid.add_child(fv)
+		fv.add_child(_make_label(str(fdef[1]), 10, MUTED_COLOR))
+		if key == "name":
+			new_name_edit = LineEdit.new()
+			new_name_edit.max_length = 44
+			new_name_edit.custom_minimum_size.y = 26
+			new_name_edit.add_theme_font_size_override("font_size", 12)
+			new_name_edit.text_changed.connect(func(_t: String): _name_edited = true)
+			fv.add_child(new_name_edit)
+		else:
+			var opt := OptionButton.new()
+			opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			opt.custom_minimum_size.y = 26
+			opt.fit_to_longest_item = false
+			opt.clip_text = true
+			opt.add_theme_font_size_override("font_size", 11)
+			fv.add_child(opt)
+			new_opts[key] = opt
+			if key == "preset":
+				opt.item_selected.connect(_on_new_preset_changed)
+	var brow := HBoxContainer.new()
+	brow.add_theme_constant_override("separation", 6)
+	v.add_child(brow)
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	brow.add_child(spacer)
+	new_create_btn = _small_button("Create tank")
+	new_create_btn.custom_minimum_size = Vector2(100, 27)
+	new_create_btn.add_theme_stylebox_override("normal", btn_on_style)
+	new_create_btn.add_theme_stylebox_override("hover", btn_on_style)
+	new_create_btn.add_theme_stylebox_override("pressed", btn_on_style)
+	new_create_btn.pressed.connect(_create_tank_from_form)
+	brow.add_child(new_create_btn)
+	new_cancel_btn = _small_button("Cancel")
+	new_cancel_btn.custom_minimum_size = Vector2(76, 27)
+	new_cancel_btn.pressed.connect(_cancel_new_tank_form)
+	brow.add_child(new_cancel_btn)
+
+# ------------------------------------------------------------------ library operations
+
+func _show_lib_msg(text: String) -> void:
+	if lib_msg_label != null:
+		lib_msg_label.text = text
+
+func _open_library() -> void:
+	if library.is_empty():
+		return
+	_release_focus()
+	if care_open:
+		_close_care()
+	_reset_restore_preview()
+	_set_backup_status("", "")
+	library_open = true
+	if library_overlay != null:
+		library_overlay.visible = true
+	if library_scroll != null:
+		library_scroll.scroll_vertical = 0
+	if new_tank_form != null:
+		new_tank_form.visible = false
+	_show_lib_msg("")
+	_render_library()
+	wake()
+	_layout_ui.call_deferred()
+
+func _close_library() -> void:
+	_release_focus()
+	library_open = false
+	if library_overlay != null:
+		library_overlay.visible = false
+	if new_tank_form != null:
+		new_tank_form.visible = false
+	_show_lib_msg("")
+	wake()
+
+func _on_library_bg_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		_close_library()
+	elif event is InputEventScreenTouch and event.pressed:
+		_close_library()
+
+func _render_library() -> void:
+	if tank_list_vbox == null:
+		return
+	_release_focus()
+	for child in tank_list_vbox.get_children():
+		child.queue_free()
+	for tank in library.get("tanks", []):
+		var card := _make_tank_card(tank)
+		tank_list_vbox.add_child(card)
+	_layout_ui.call_deferred()
+
+func _make_tank_card(tank: Dictionary) -> PanelContainer:
+	var tid: String = str(tank["id"])
+	var is_active: bool = tid == str(library["activeTankId"])
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", _sb(
+		Color(0.031, 0.133, 0.18, 0.7),
+		Color(0.55, 0.92, 1.0, 0.75) if is_active else Color(0.47, 0.86, 1.0, 0.2),
+		12, 1, Vector4(10, 10, 8, 8)
+	))
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	card.add_child(h)
+	var pid: String = str(tank["presetId"])
+	var tdims := TSData.dims(pid)
+	var thumb := TankThumb.new()
+	thumb.custom_minimum_size = Vector2(100, 64)
+	thumb.tank_w = tdims.x
+	thumb.tank_h = tdims.y
+	thumb.active = is_active
+	thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(thumb)
+	var main := VBoxContainer.new()
+	main.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	main.add_theme_constant_override("separation", 2)
+	h.add_child(main)
+	var name_edit := LineEdit.new()
+	name_edit.text = str(tank["name"])
+	name_edit.max_length = 44
+	name_edit.add_theme_font_size_override("font_size", 13)
+	name_edit.custom_minimum_size.y = 26
+	main.add_child(name_edit)
+	name_edit.text_submitted.connect(func(_t: String): _rename_tank(tid, name_edit))
+	name_edit.focus_exited.connect(func(): _rename_tank(tid, name_edit))
+	var preset_id: String = pid if TSData.TANK_PRESETS.has(pid) else TSData.DEFAULT_PRESET
+	var meta1 := _make_label("%s · %s" % [str(TSData.TANK_PRESETS[preset_id]["label"]), TSData.preset_summary(preset_id)], 10, MUTED_COLOR)
+	meta1.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	main.add_child(meta1)
+	var sim: Dictionary = tank["sim"]
+	var light_spec: Dictionary = TSData.LIGHTS.get(str(sim["lightModel"]), TSData.LIGHTS["fullSpectrum"])
+	var light_txt: String = ("%d%%" % int(round(float(sim["lightDim"])))) if sim["light"] else "light OFF"
+	var meta2 := _make_label("%d fish · %s · %s" % [TSData.fish_count(tank), str(light_spec["label"]), light_txt], 10, MUTED_COLOR)
+	main.add_child(meta2)
+	var act := HBoxContainer.new()
+	act.add_theme_constant_override("separation", 5)
+	main.add_child(act)
+	var view_btn := _small_button("Viewing" if is_active else "View")
+	view_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	view_btn.disabled = is_active
+	view_btn.pressed.connect(func(): _view_tank(tid))
+	act.add_child(view_btn)
+	var dup_btn := _small_button("Duplicate")
+	dup_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dup_btn.pressed.connect(func(): _duplicate_tank(tid))
+	act.add_child(dup_btn)
+	var del_btn := _small_button("Delete")
+	del_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	del_btn.pressed.connect(func(): _on_delete_pressed(tid, del_btn))
+	act.add_child(del_btn)
+	return card
+
+func _view_tank(id: String) -> void:
+	if id != active_id:
+		_switch_active_tank(id)
+
+func _rename_tank(id: String, name_edit: LineEdit) -> void:
+	var rec := _find_record(id)
+	if rec.is_empty() or name_edit == null:
+		return
+	var val := name_edit.text.strip_edges()
+	if val.is_empty():
+		name_edit.text = str(rec["name"])
+		return
+	rec["name"] = val.substr(0, 44)
+	rec["updatedAt"] = TSModel.now_ms()
+	_persist(true)
+	_refresh_tank_select()
+	if active_id == id and title_tank_label != null:
+		title_tank_label.text = str(rec["name"])
+	_show_lib_msg("Tank renamed.")
+
+func _duplicate_tank(id: String) -> void:
+	var rec := _find_record(id)
+	if rec.is_empty():
+		return
+	var copy := TSModel.clone_tank_record(rec)
+	library["tanks"].append(copy)
+	_persist(true)
+	_refresh_tank_select()
+	_release_focus()
+	_render_library()
+	_show_lib_msg("Duplicated as \"%s\"." % str(copy["name"]))
+
+func _on_delete_pressed(id: String, btn: Button) -> void:
+	var now := Time.get_ticks_msec()
+	if _delete_armed.has(id) and now <= int(_delete_armed[id]):
+		_delete_armed.erase(id)
+		_delete_tank(id)
+		return
+	_delete_armed[id] = now + 2600
+	if btn != null:
+		btn.text = "Confirm delete?"
+	get_tree().create_timer(2.6).timeout.connect(_reset_delete_button.bind(id, btn))
+
+func _reset_delete_button(id: String, btn: Button) -> void:
+	if _delete_armed.has(id) and Time.get_ticks_msec() >= int(_delete_armed[id]):
+		_delete_armed.erase(id)
+		if is_instance_valid(btn):
+			btn.text = "Delete"
+
+func _delete_tank(id: String) -> void:
+	if library["tanks"].size() <= 1:
+		_show_lib_msg("Keep at least one tank — create another first.")
+		return
+	var index := -1
+	for i in range(library["tanks"].size()):
+		if str(library["tanks"][i]["id"]) == id:
+			index = i
+			break
+	if index < 0:
+		return
+	var was_active: bool = active_id == id
+	var removed_name := str(library["tanks"][index]["name"])
+	library["tanks"].remove_at(index)
+	if worlds.has(id):
+		var w: TSWorld = worlds[id]
+		worlds.erase(id)
+		if active_world == w:
+			active_world = null
+		w.queue_free()
+	if was_active:
+		var next_rec: Dictionary = library["tanks"][maxi(0, index - 1)]
+		library["activeTankId"] = str(next_rec["id"])
+		_bind_runtime(next_rec)
+	else:
+		if not _has_tank(str(library["activeTankId"])):
+			library["activeTankId"] = str(library["tanks"][0]["id"])
+		_refresh_tank_select()
+	_persist(true)
+	_release_focus()
+	_render_library()
+	_show_lib_msg("Deleted \"%s\"." % removed_name)
+
+# ------------------------------------------------------------------ new tank form
+
+func _toggle_new_tank_form() -> void:
+	if new_tank_form.visible:
+		_cancel_new_tank_form()
+	else:
+		_open_new_tank_form()
+
+func _open_new_tank_form() -> void:
+	if active_record.is_empty():
+		return
+	_release_focus()
+	_fill_new_options()
+	var pid: String = str(active_record["presetId"])
+	if not TSData.TANK_PRESETS.has(pid):
+		pid = TSData.DEFAULT_PRESET
+	_apply_preset_to_new_form(pid, true)
+	new_tank_form.visible = true
+	_show_lib_msg("")
+	wake()
+	_layout_ui.call_deferred()
+
+func _fill_new_options() -> void:
+	var sim: Dictionary = active_record["sim"]
+	new_ids = {
+		"preset": TSData.TANK_PRESET_ORDER.duplicate(),
+		"light": TSData.LIGHT_ORDER.duplicate(),
+		"substrate": TSData.SUBSTRATE_ORDER.duplicate(),
+		"filter": TSData.FILTER_ORDER.duplicate(),
+		"co2": TSData.CO2_ORDER.duplicate()
+	}
+	for key in new_opts:
+		var opt: OptionButton = new_opts[key]
+		var ids: Array = new_ids[key]
+		var cur := ""
+		match key:
+			"preset": cur = str(active_record["presetId"])
+			"light": cur = str(sim["lightModel"])
+			"substrate": cur = str(sim["substrate"])
+			"filter": cur = str(sim["filterType"])
+			"co2": cur = str(sim["co2System"])
+		_fill_option(opt, ids, _labels_for_field(key, ids), cur)
+
+func _set_opt_by_id(opt: OptionButton, ids: Array, target: String) -> void:
+	var idx := ids.find(target)
+	if idx >= 0 and opt.item_count > idx:
+		opt.select(idx)
+
+func _apply_preset_to_new_form(pid: String, update_name: bool) -> void:
+	var p: Dictionary = TSData.TANK_PRESETS.get(pid, TSData.TANK_PRESETS[TSData.DEFAULT_PRESET])
+	if new_opts.is_empty():
+		return
+	_set_opt_by_id(new_opts["light"], new_ids["light"], str(p["lightModel"]))
+	_set_opt_by_id(new_opts["substrate"], new_ids["substrate"], str(p["substrate"]))
+	_set_opt_by_id(new_opts["filter"], new_ids["filter"], str(p["filterType"]))
+	_set_opt_by_id(new_opts["co2"], new_ids["co2"], str(p["co2System"]))
+	if update_name and new_name_edit != null:
+		new_name_edit.text = _suggest_tank_name(p)
+		_name_edited = false
+
+func _on_new_preset_changed(index: int) -> void:
+	var ids: Array = new_ids.get("preset", [])
+	if index < 0 or index >= ids.size():
+		return
+	_apply_preset_to_new_form(str(ids[index]), not _name_edited)
+
+func _suggest_tank_name(p: Dictionary) -> String:
+	var names := {}
+	for rec in library.get("tanks", []):
+		names[str(rec["name"]).to_lower()] = true
+	var base := str(p.get("label", "Tank"))
+	if not names.has(base.to_lower()):
+		return base
+	for n in range(2, 999):
+		var candidate := "%s %d" % [base, n]
+		if not names.has(candidate.to_lower()):
+			return candidate
+	return "%s %d" % [base, library["tanks"].size() + 1]
+
+func _cancel_new_tank_form() -> void:
+	_release_focus()
+	if new_tank_form != null:
+		new_tank_form.visible = false
+	_name_edited = false
+	_show_lib_msg("")
+
+func _create_tank_from_form() -> void:
+	if library.is_empty():
+		return
+	var pid := _opt_id(new_opts["preset"], new_ids["preset"])
+	var p: Dictionary = TSData.TANK_PRESETS.get(pid, TSData.TANK_PRESETS[TSData.DEFAULT_PRESET])
+	var tname := new_name_edit.text.strip_edges().substr(0, 44)
+	if tname.is_empty():
+		tname = _suggest_tank_name(p)
+	var record := TSModel.create_tank_record(pid, {
+		"name": tname,
+		"lightModel": _opt_id(new_opts["light"], new_ids["light"]),
+		"substrate": _opt_id(new_opts["substrate"], new_ids["substrate"]),
+		"filterType": _opt_id(new_opts["filter"], new_ids["filter"]),
+		"co2System": _opt_id(new_opts["co2"], new_ids["co2"])
+	})
+	TSModel.sanitize_record(record)
+	library["tanks"].append(record)
+	_release_focus()
+	new_tank_form.visible = false
+	_name_edited = false
+	var msg := "Created \"%s\"." % str(record["name"])
+	_switch_active_tank(str(record["id"]))
+	_show_lib_msg(msg)
+	_set_msg(msg)
+
+# ------------------------------------------------------------------ backup / restore
+
+func _setup_dialogs() -> void:
+	var downloads := OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS)
+	save_dialog = FileDialog.new()
+	save_dialog.title = "Save TankSim backup"
+	save_dialog.file_mode = FileDialog.FILE_MODE_SAVE_FILE
+	save_dialog.access = FileDialog.ACCESS_FILESYSTEM
+	save_dialog.use_native_dialog = true
+	save_dialog.filters = PackedStringArray(["*.json;FishTankSim backup;application/json"])
+	if not downloads.is_empty():
+		save_dialog.current_dir = downloads
+	save_dialog.file_selected.connect(_on_save_file_selected)
+	save_dialog.canceled.connect(_on_save_canceled)
+	add_child(save_dialog)
+
+	restore_dialog = FileDialog.new()
+	restore_dialog.title = "Choose a FishTankSim backup file"
+	restore_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	restore_dialog.access = FileDialog.ACCESS_FILESYSTEM
+	restore_dialog.use_native_dialog = true
+	restore_dialog.filters = PackedStringArray(["*.json;FishTankSim backup;application/json"])
+	if not downloads.is_empty():
+		restore_dialog.current_dir = downloads
+	restore_dialog.file_selected.connect(_on_restore_file_selected)
+	restore_dialog.canceled.connect(_on_restore_canceled)
+	add_child(restore_dialog)
+
+func _create_backup_text() -> String:
+	if not active_record.is_empty():
+		active_record["updatedAt"] = TSModel.now_ms()
+	return JSON.stringify(TSModel.make_backup(library), "  ")
+
+func _start_backup() -> void:
+	if backup_busy or library.is_empty():
+		return
+	wake()
+	_release_focus()
+	var text := _create_backup_text()
+	_pending_backup_text = text
+	_pending_backup_filename = TSModel.backup_filename()
+	backup_busy = true
+	_set_backup_status("Choose where to save \"%s\" (Downloads recommended)…" % _pending_backup_filename, "")
+	save_dialog.current_file = _pending_backup_filename
+	save_dialog.popup_centered_ratio(0.75)
+
+func _on_save_file_selected(path: String) -> void:
+	backup_busy = false
+	var text := _pending_backup_text
+	_pending_backup_text = ""
+	if text.is_empty():
+		text = _create_backup_text()
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		_set_backup_status("Backup failed: " + error_string(FileAccess.get_open_error()), "err")
+		return
+	f.store_string(text)
+	f.close()
+	if not library_open:
+		_open_library()
+	_set_backup_status("Backup saved: %s — %d tank%s. Keep it somewhere safe (Downloads, Google Drive, SD card)." % [
+		_pending_backup_filename, library["tanks"].size(), "" if library["tanks"].size() == 1 else "s"
+	], "ok")
+
+func _on_save_canceled() -> void:
+	backup_busy = false
+	_pending_backup_text = ""
+	_set_backup_status("Backup cancelled — no file was written.", "")
+
+func _start_restore_file() -> void:
+	wake()
+	_release_focus()
+	_reset_restore_preview()
+	_set_backup_status("Choose a FishTankSim backup file…", "")
+	restore_dialog.current_file = ""
+	restore_dialog.popup_centered_ratio(0.75)
+
+func _on_restore_file_selected(path: String) -> void:
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		_set_backup_status("Could not open backup file: " + error_string(FileAccess.get_open_error()), "err")
+		return
+	if f.get_length() > 5 * 1024 * 1024:
+		f.close()
+		_set_backup_status("Backup file is too large (max 5 MB).", "err")
+		return
+	var text := f.get_as_text()
+	f.close()
+	_preview_restore_from_text(text)
+
+func _on_restore_canceled() -> void:
+	_set_backup_status("Restore cancelled.", "")
+
+func _toggle_paste_box() -> void:
+	if lib_paste_box != null:
+		lib_paste_box.visible = not lib_paste_box.visible
+
+func _read_pasted_backup() -> void:
+	wake()
+	_reset_restore_preview()
+	var text := backup_text_edit.text if backup_text_edit != null else ""
+	if text.strip_edges().is_empty():
+		_set_backup_status("Paste a backup JSON into the box first, then press \"Read pasted backup\".", "err")
+		return
+	_preview_restore_from_text(text)
+
+func _set_backup_status(text: String, kind := "") -> void:
+	if backup_status_label == null:
+		return
+	backup_status_label.text = text
+	var col := MUTED_COLOR
+	if kind == "err":
+		col = BAD_COLOR
+	elif kind == "ok":
+		col = GOOD_COLOR
+	backup_status_label.add_theme_color_override("font_color", col)
+
+func _reset_restore_preview() -> void:
+	pending_restore = null
+	if lib_confirm_btn != null:
+		lib_confirm_btn.visible = false
+
+func _preview_restore_from_text(text: String) -> void:
+	_reset_restore_preview()
+	var result := TSModel.parse_backup_text(text)
+	if not result.get("ok", false):
+		_set_backup_status(str(result.get("error", "That is not valid JSON.")), "err")
+		return
+	var lib: Dictionary = result["library"]
+	for rec in lib["tanks"]:
+		TSModel.sanitize_record(rec)
+	pending_restore = lib
+	var names: Array = []
+	for rec in lib["tanks"]:
+		names.append(str(rec["name"]))
+	var label_parts: Array = names.slice(0, 4)
+	var label := ", ".join(label_parts) + (", …" if names.size() > 4 else "")
+	var when := "unknown date"
+	if result.get("exportedAt") != null:
+		when = str(result["exportedAt"]).replace("T", " ").replace("Z", " UTC")
+	if lib_confirm_btn != null:
+		lib_confirm_btn.visible = true
+		lib_confirm_btn.text = "Replace my tanks with this backup (%d)" % lib["tanks"].size()
+	var skipped := ""
+	if int(result.get("skippedTankCount", 0)) > 0:
+		skipped = " (%d unrecognised record(s) skipped)" % int(result["skippedTankCount"])
+	_set_backup_status("Backup ready — %d tank%s from %s: %s%s. Restoring will replace the current %d tank%s." % [
+		lib["tanks"].size(), "" if lib["tanks"].size() == 1 else "s", when, label, skipped,
+		library["tanks"].size(), "" if library["tanks"].size() == 1 else "s"
+	], "")
+
+func _confirm_restore() -> void:
+	if pending_restore == null:
+		return
+	_release_focus()
+	var restored: Dictionary = pending_restore
+	pending_restore = null
+	if lib_confirm_btn != null:
+		lib_confirm_btn.visible = false
+	for wid in worlds:
+		worlds[wid].queue_free()
+	worlds.clear()
+	active_world = null
+	active_record = {}
+	active_id = ""
+	library = restored
+	if not _has_tank(str(library["activeTankId"])):
+		library["activeTankId"] = str(library["tanks"][0]["id"])
+	var rec := _find_record(str(library["activeTankId"]))
+	_bind_runtime(rec)
+	_refresh_tank_select()
+	_render_library()
+	_persist(true)
+	_set_backup_status("Restored %d tank%s — active: %s. Keep this backup file safe for next time." % [
+		library["tanks"].size(), "" if library["tanks"].size() == 1 else "s", str(rec.get("name", ""))
+	], "ok")

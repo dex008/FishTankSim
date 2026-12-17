@@ -5,6 +5,7 @@ uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_disabl
 uniform float uSwimPhase = 0.0;
 uniform float uSwimAmp = 0.5;
 uniform float uLen = 1.0;
+uniform float uStress = 0.0;
 
 void vertex() {
 	// COLOR.rgb carries baked fin weights (R=tail, G=dorsal, B=anal/pelvic)
@@ -54,7 +55,7 @@ void vertex() {
 
 void fragment() {
 	vec4 c = texture(albedo_tex, UV);
-	ALBEDO = c.rgb;
+	ALBEDO = mix(c.rgb, c.rgb * vec3(0.68, 0.80, 0.76), uStress);
 	ALPHA = c.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.4;
 	ROUGHNESS = 0.46;

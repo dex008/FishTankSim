@@ -174,10 +174,13 @@ lighting contribution:
 
 ## Phase 6 — Android/polish
 
-- Engine-portability spike: [`godot/`](../godot/README.md) prototypes one tank
-  with the 11 molly GLBs + fin/tail shader + loose schooling in Godot 4.8;
-  desktop and a debug Android APK on the TECNO run at ~60 FPS. The shipping app
-  remains Three.js/WebView; use this as the reference if a full port is chosen.
+- Engine-portability spike completed as a full Godot 4.8 port in
+  [`godot/`](../godot/README.md): tank library/presets, water chemistry,
+  feeding/dosing, plant care, all 11 molly GLBs + fin/tail shader, all
+  substrates/stones/woods/plants, filters/CO₂/lighting, screensaver, autosave
+  and Android SAF backup/restore. Desktop and a TECNO LJ8k debug APK both run
+  at 60 FPS; headless core/world/UI tests pass. The shipping app remains
+  Three.js/WebView; visual art is procedurally simplified in the Godot port.
 - Performance and memory budgets for phones; touch editor handles; release signing.
 - Keep the APK self-contained and offline (Three.js is vendored; no CDN needed).
 
