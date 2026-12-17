@@ -137,6 +137,16 @@ A ready-to-install debug APK is in
 See [`godot/README.md`](godot/README.md) for the feature list, tests, setup
 commands and remaining visual/scope differences.
 
+**Next milestone (agreed):** Godot-only development of a molly breeding mode —
+dynamic base molly (normal + balloon, age stages, male/female), modular fins,
+genetics-driven colour/patterns, livebearer breeding, mutations and strain
+locking; new tanks can be stocked from a chosen strain. Design docs:
+[plan](godot/docs/molly_breeding_plan.md) ·
+[genetics](godot/docs/genetics_spec_v1.md) ·
+[base asset](godot/docs/base_asset_spec_v1.md) ·
+[prompt pack](godot/docs/nano_banana_prompts_v1.md) ·
+[strain catalog](godot/data/molly/strains_catalog.json).
+
 ![Full Godot port running on the TECNO LJ8k](screenshots/godot-android.png)
 
 ## Tanks, sizes and lighting (v0.2)

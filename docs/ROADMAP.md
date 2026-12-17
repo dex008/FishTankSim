@@ -17,6 +17,27 @@ built yet.
    simulation follow in later releases.
 5. **Economy:** free sandbox for now. Later, breeding and selling fish can become the
    money source for buying tanks and equipment.
+6. **Godot-only next phase (2026-12-17):** the web/Three.js app is frozen as a
+   reference. Future development — starting with the molly breeding simulator —
+   happens in `godot/` only. See [`godot/docs/molly_breeding_plan.md`](../godot/docs/molly_breeding_plan.md).
+
+## Next milestone — v0.3 Molly breeding mode (Godot)
+
+- Dynamic base molly with normal + balloon/short body, fry → juvenile →
+  subadult → adult stages, male/female (gonopodium, gravid spot), modular tail
+  (round/veil/lyre/butterfly), dorsal sail/short/veil and pectoral longfin/
+  butterfly fins; procedural colour/pattern shader driven by genotype + seed.
+- Polygenic threshold model for short-body/balloon (normal-looking carriers
+  can throw short-body/balloon; balloon × balloon gives more balloon), pigment
+  and fin loci, QTL, age/sex/condition expression, germline vs somatic mutations
+  and environmental colour change.
+- Livebearer breeding loop (pregnancy, fry, growth, bioload, fry survival),
+  individual fish records, free DNA/genotype view, pedigree/inbreeding, and
+  strain locking/registration. New tanks can be stocked from a chosen strain.
+- Design docs: [`genetics_spec_v1.md`](../godot/docs/genetics_spec_v1.md),
+  [`base_asset_spec_v1.md`](../godot/docs/base_asset_spec_v1.md),
+  [`nano_banana_prompts_v1.md`](../godot/docs/nano_banana_prompts_v1.md),
+  [`strains_catalog.json`](../godot/data/molly/strains_catalog.json).
 
 ## Tank presets (scene units = decimetres; W×D×H in cm)
 

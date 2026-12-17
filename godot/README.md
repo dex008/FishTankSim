@@ -14,6 +14,23 @@ equipment, lighting, plant care, screensaver, autosave and backup/restore.
 
 ![Full Godot port running on the TECNO LJ8k](<../screenshots/godot-android.png>)
 
+## Planned next milestone — Molly breeding mode (v0.3)
+
+The agreed next direction is **Godot-only** development of a molly breeding
+simulator: one dynamic molly base kit (normal + balloon body, age stages,
+male/female, modular round/veil/lyre/butterfly tails, dorsal sail, longfin
+pectoral fins, eye colours), colour/pattern generated from a genetic model,
+livebearer breeding, germline vs somatic mutations, and strain locking. Free
+breeding sandbox first; new tanks can be stocked from a chosen catalog strain.
+The current v0.2.3 full simulator remains unchanged until the breeding work
+lands.
+
+- [Molly breeding plan](docs/molly_breeding_plan.md)
+- [Genetics spec v1](docs/genetics_spec_v1.md)
+- [Base asset spec v1](docs/base_asset_spec_v1.md)
+- [Nano Banana reference prompt pack v1](docs/nano_banana_prompts_v1.md)
+- [Draft strain catalog (26 canonical families, 145 aliases)](data/molly/strains_catalog.json)
+
 ## Feature parity with the Three.js simulator (v0.2.3)
 
 ### Tank library and persistence

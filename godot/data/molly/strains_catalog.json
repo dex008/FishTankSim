@@ -1,0 +1,2931 @@
+{
+  "schema_version": "molly-strain-catalog-v1-draft",
+  "status": "draft_for_tuning",
+  "updated": "2026-12-17",
+  "engine": "Godot 4.8 only (web/Three.js app frozen as reference)",
+  "canonical_id_policy": "Canonical strain id names the colour/pattern family. Fin morphs (round/veil/lyre/butterfly, short/sail dorsal, normal/longfin pectoral) are independent genetic traits selected separately; market names that include a fin are aliases of the colour family.",
+  "aliases_policy": "Trade names are region- and seller-dependent; aliases are collected from market research and will be expanded after community/user input. Same fish may appear under roundtail/lyretail aliases.",
+  "body_default": "balloon catalog stock; normal-body forms are supported by the same kit via S+/S+ with short_mod 0-2.",
+  "fin_genotype_defaults": {
+    "Tail": [
+      "T+",
+      "T+"
+    ],
+    "Dorsal": [
+      "f",
+      "f"
+    ],
+    "Pectoral": [
+      "Pc+",
+      "Pc+"
+    ]
+  },
+  "fin_options": {
+    "tail": {
+      "round": [
+        "T+",
+        "T+"
+      ],
+      "veil": [
+        "Tv",
+        "T+"
+      ],
+      "lyre": [
+        "Tl",
+        "T+"
+      ],
+      "butterfly": [
+        "Tb",
+        "T+"
+      ]
+    },
+    "dorsal": {
+      "short": [
+        "f",
+        "f"
+      ],
+      "sail": [
+        "F",
+        "f"
+      ],
+      "sail_homo": [
+        "F",
+        "F"
+      ]
+    },
+    "pectoral": {
+      "normal": [
+        "Pc+",
+        "Pc+"
+      ],
+      "longfin": [
+        "PcL",
+        "Pc+"
+      ],
+      "butterfly": [
+        "PcL",
+        "PcL"
+      ]
+    }
+  },
+  "qtl_groups": {
+    "short_mod": {
+      "loci": 4,
+      "max": 8
+    },
+    "spot_load": {
+      "loci": 4,
+      "max": 8
+    },
+    "patch_load": {
+      "loci": 4,
+      "max": 8
+    },
+    "xantho_load": {
+      "loci": 4,
+      "max": 8
+    },
+    "silver_load": {
+      "loci": 3,
+      "max": 6
+    },
+    "dorsal_height": {
+      "loci": 3,
+      "max": 6
+    },
+    "tail_drape": {
+      "loci": 3,
+      "max": 6
+    },
+    "pectoral_scale": {
+      "loci": 3,
+      "max": 6
+    },
+    "body_size": {
+      "loci": 3,
+      "max": 6
+    },
+    "head_load": {
+      "loci": 3,
+      "max": 6
+    }
+  },
+  "qtl_baseline_for_catalog_balloon": {
+    "short_mod": [
+      5,
+      7
+    ],
+    "spot_load": [
+      0,
+      1
+    ],
+    "patch_load": [
+      0,
+      1
+    ],
+    "xantho_load": [
+      0,
+      1
+    ],
+    "silver_load": [
+      3,
+      5
+    ],
+    "dorsal_height": [
+      1,
+      3
+    ],
+    "tail_drape": [
+      1,
+      3
+    ],
+    "pectoral_scale": [
+      1,
+      3
+    ],
+    "body_size": [
+      2,
+      4
+    ],
+    "head_load": [
+      0,
+      2
+    ]
+  },
+  "sb_template_note": "All balloon catalog strains use Sb/S+ (carrier) with short_mod 5-7, so liability = 2.5 + 0.5*(short_mod-4) = 3.0-4.0 -> balloon (>2.8). Offspring can be S+/S+ (normal/mild) or Sb/Sb (strong balloon). Normal-body forms use S+/S+ with short_mod 0-2.",
+  "qtl_tuning_status": "draft: QTL ranges and pigment thresholds are first-pass targets; tune after base mesh + shader exist.",
+  "sources": [
+    "https://www.leopardaquatic.com/molly/1/",
+    "https://www.leopardaquatic.com/molly/2/",
+    "https://mollyjaya.id/product-category/ikan-molly/",
+    "https://www.qualitymarine.com/aquatropic/fish/mollies/",
+    "https://www.srilankabusiness.com/emarketplace/media/sellerAdditionalInfo/1689243770A.pdf",
+    "https://www.aquariumglaser.de/en/18-toothcarps-killis-and-livebearers/dalmatian-marble-and-calico-mollies/",
+    "https://www.aquariumglaser.de/en/18-toothcarps-killis-and-livebearers/poecilia-velifera-dalmatiner-2/",
+    "https://www.tfhmagazine.com/articles/saltwater/magnificent-mollies-full-article",
+    "https://www.tfhdigital.com/tfh/july_2013?linkImageSrc=undefined/pm=2&u1=texterity&pg=31#pg31#1",
+    "https://mollyjaya.id/ikan-molly-balon-langka/"
+  ],
+  "strains": [
+    {
+      "id": "silver",
+      "display_name": "Silver Balloon Molly",
+      "indonesian_name": "Molly Balon Silver",
+      "family": "silver",
+      "status": "draft",
+      "body": "balloon",
+      "body_forms_note": "Balloon stock is catalog default; normal-body form is S+/S+ with short_mod 0-2 and is supported by the model.",
+      "traits": {
+        "base_color": "silver_gray",
+        "pattern": "plain",
+        "eye": "dark",
+        "fins_default": "round tail / short dorsal / normal pectoral"
+      },
+      "aliases": [
+        "Silver Balloon Molly",
+        "Silver Molly Balloon Roundtail",
+        "Silver Molly Balloon Lyretail",
+        "Silver Balloon Lyretail",
+        "Molly Balon Silver"
+      ],
+      "legacy_assets": [],
+      "common_fin_forms": [
+        "round",
+        "lyretail"
+      ],
+      "genome_template": {
+        "sex": "any",
+        "major": {
+          "A": [
+            "A",
+            "A"
+          ],
+          "D": [
+            "d",
+            "d"
+          ],
+          "W": [
+            "w",
+            "w"
+          ],
+          "X": [
+            "x",
+            "x"
+          ],
+          "Eye": [
+            "E+",
+            "E+"
+          ],
+          "Sb": [
+            "Sb",
+            "S+"
+          ],
+          "Pat": [
+            "Ps",
+            "Ps"
+          ]
+        },
+        "qtl_targets": {
+          "short_mod": [
+            5,
+            7
+          ],
+          "spot_load": [
+            0,
+            1
+          ],
+          "patch_load": [
+            0,
+            1
+          ],
+          "xantho_load": [
+            0,
+            1
+          ],
+          "silver_load": [
+            4,
+            6
+          ],
+          "dorsal_height": [
+            1,
+            3
+          ],
+          "tail_drape": [
+            1,
+            3
+          ],
+          "pectoral_scale": [
+            1,
+            3
+          ],
+          "body_size": [
+            2,
+            4
+          ],
+          "head_load": [
+            0,
+            1
+          ]
+        },
+        "fins": "use top-level fin_genotype_defaults unless a fin variant is selected"
+      },
+      "notes": "Plain silver-gray wild-type body; no spots, no xanthophore.",
+      "market_notes": "Base silver/roundtail and lyretail forms share the same colour family."
+    },
+    {
+      "id": "platinum",
+      "display_name": "Platinum Balloon Molly",
+      "indonesian_name": "Molly Balon Platinum",
+      "family": "platinum",
+      "status": "draft",
+      "body": "balloon",
+      "body_forms_note": "Balloon stock is catalog default; normal-body form is S+/S+ with short_mod 0-2 and is supported by the model.",
+      "traits": {
+        "base_color": "platinum_white",
+        "pattern": "plain",
+        "eye": "dark",
+        "fins_default": "round tail / short dorsal / normal pectoral"
+      },
+      "aliases": [
+        "Platinum Balloon Molly",
+        "Platinum Molly Balloon Roundtail",
+        "Platinum Molly Balloon Lyretail",
+        "Platinum Molly Balloon",
+        "Molly Balon Platinum",
+        "Molly Platinum"
+      ],
+      "legacy_assets": [],
+      "common_fin_forms": [
+        "round",
+        "lyretail"
+      ],
+      "genome_template": {
+        "sex": "any",
+        "major": {
+          "A": [
+            "A",
+            "A"
+          ],
+          "D": [
+            "d",
+            "d"
+          ],
+          "W": [
+            "w",
+            "w"
+          ],
+          "X": [
+            "x",
+            "x"
+          ],
+          "Eye": [
+            "E+",
+            "E+"
+          ],
+          "Sb": [
+            "Sb",
+            "S+"
+          ],
+          "Pat": [
+            "Ps",
+            "Ps"
+          ]
+        },
+        "qtl_targets": {
+          "short_mod": [
+            5,
+            7
+          ],
+          "spot_load": [
+            0,
+            1
+          ],
+          "patch_load": [
+            0,
+            1
+          ],
+          "xantho_load": [
+            0,
+            1
+          ],
+          "silver_load": [
+            5,
+            6
+          ],
+          "dorsal_height": [
+            1,
+            3
+          ],
+          "tail_drape": [
+            1,
+            3
+          ],
+          "pectoral_scale": [
+            1,
+            3
+          ],
+          "body_size": [
+            2,
+            4
+          ],
+          "head_load": [
+            0,
+            1
+          ]
+        },
+        "fins": "use top-level fin_genotype_defaults unless a fin variant is selected"
+      },
+      "notes": "Clean bright silver-white body from high iridophore silver_load and no melanin/xanthophore.",
+      "market_notes": "Roundtail/lyretail platinum both occur; blue-eye/red-eye variants are separate entries."
+    },
+    {
+      "id": "red_eye_platinum",
+      "display_name": "Red Eye Platinum Balloon Molly",
+      "indonesian_name": "Molly Balon Red Eye Platinum",
+      "family": "red_eye_platinum",
+      "status": "draft",
+      "body": "balloon",
+      "body_forms_note": "Balloon stock is catalog default; normal-body form is S+/S+ with short_mod 0-2 and is supported by the model.",
+      "traits": {
+        "base_color": "platinum_white",
+        "pattern": "plain",
+        "eye": "ruby",
+        "fins_default": "round tail / short dorsal / normal pectoral"
+      },
+      "aliases": [
+        "Red Eye Platinum Balloon Roundtail",
+        "Red Eye Platinum Balloon Lyretail",
+        "Red Eye Platinum Molly",
+        "Red Eye Platinum Molly Balloon Lyretail",
+        "Molly Red Eye Platinum"
+      ],
+      "legacy_assets": [],
+      "common_fin_forms": [
+        "round",
+        "lyretail"
+      ],
+      "genome_template": {
+        "sex": "any",
+        "major": {
+          "A": [
+            "a",
+            "a"
+          ],
+          "D": [
+            "d",
+            "d"
+          ],
+          "W": [
+            "w",
+            "w"
+          ],
+          "X": [
+            "x",
+            "x"
+          ],
+          "Eye": [
+            "E+",
+            "E+"
+          ],
+          "Sb": [
+            "Sb",
+            "S+"
+          ],
+          "Pat": [
+            "Ps",
+            "Ps"
+          ]
+        },
+        "qtl_targets": {
+          "short_mod": [
+            5,
+            7
+          ],
+          "spot_load": [
+            0,
+            1
+          ],
+          "patch_load": [
+            0,
+            1
+          ],
+          "xantho_load": [
+            0,
+            1
+          ],
+          "silver_load": [
+            5,
+            6
+          ],
+          "dorsal_height": [
+            1,
+            3
+          ],
+          "tail_drape": [
+            1,
+            3
+          ],
+          "pectoral_scale": [
+            1,
+            3
+          ],
+          "body_size": [
+            2,
+            4
+          ],
+          "head_load": [
+            0,
+            1
+          ]
+        },
+        "fins": "use top-level fin_genotype_defaults unless a fin variant is selected"
+      },
+      "notes": "Ruby eye from aa melanin deficiency; silver iridophores remain. No black pigment possible.",
+      "market_notes": "True red-eye platinum; not a blue-diamond-eye variant."
+    },
+    {
+      "id": "blue_eye_platinum",
+      "display_name": "Blue Eyes Platinum Balloon Molly",
+      "indonesian_name": "Molly Balon Blue Eyes Platinum",
+      "family": "blue_eye_platinum",
+      "status": "draft",
+      "body": "balloon",
+      "body_forms_note": "Balloon stock is catalog default; normal-body form is S+/S+ with short_mod 0-2 and is supported by the model.",
+      "traits": {
+        "base_color": "platinum_white",
+        "pattern": "plain",
+        "eye": "blue_diamond",
+        "fins_default": "round tail / short dorsal / normal pectoral"
+      },
+      "aliases": [
+        "Blue Eyes Platinum Molly Roundtail",
+        "Blue Eyes Platinum Roundtail",
+        "Blue Eyes Platinum Balloon Lyretail",
+        "Blue Eyes Platinum Balloon",
+        "Blue Diamond Eye Platinum",
+        "Molly Blue Diamond Eye Platinum"
+      ],
+      "legacy_assets": [],
+      "common_fin_forms": [
+        "round",
+        "lyretail"
+      ],
+      "genome_template": {
+        "sex": "any",
+        "major": {
+          "A": [
+            "A",
+            "A"
+          ],
+          "D": [
+            "d",
+            "d"
+          ],
+          "W": [
+            "w",
+            "w"
+          ],
+          "X": [
+            "x",
+            "x"
+          ],
+          "Eye": [
+            "Eb",
+            "Eb"
+          ],
+          "Sb": [
+            "Sb",
+            "S+"
+          ],
+          "Pat": [
+            "Ps",
+            "Ps"
+          ]
+        },
+        "qtl_targets": {
+          "short_mod": [
+            5,
+            7
+          ],
+          "spot_load": [
+            0,
+            1
+          ],
+          "patch_load": [
+            0,
+            1
+          ],
+          "xantho_load": [
+            0,
+            1
+          ],
+          "silver_load": [
+            5,
+            6
+          ],
+          "dorsal_height": [
+            1,
+            3
+          ],
+          "tail_drape": [
+            1,
+            3
+          ],
+          "pectoral_scale": [
+            1,
+            3
+          ],
+          "body_size": [
+            2,
+            4
+          ],
+          "head_load": [
+            0,
+            1
+          ]
+        },
+        "fins": "use top-level fin_genotype_defaults unless a fin variant is selected"
+      },
+      "notes": "Blue diamond eye from Eye=Eb/Eb with A_ melanin background; silver-white body.",
+      "market_notes": "'Blue Diamond Eye' and 'Blue Eyes' are used interchangeably in the market."
+    },
+    {
+      "id": "golden",
+      "display_name": "Golden Balloon Molly",
+      "indonesian_name": "Molly Balon Golden",
+      "family": "golden",
+      "status": "draft",
+      "body": "balloon",
+      "body_forms_note": "Balloon stock is catalog default; normal-body form is S+/S+ with short_mod 0-2 and is supported by the model.",
+      "traits": {
+        "base_color": "golden_yellow",
+        "pattern": "plain",
+        "eye": "dark",
+        "fins_default": "round tail / short dorsal / normal pectoral"
+      },
+      "aliases": [
+        "Golden Balloon Molly",
+        "Golden Molly Roundtail",
+        "Golden Balloon",
+        "Golden Molly",
+        "Molly Balon Golden",
+        "Molly Golden Balon"
+      ],
+      "legacy_assets": [],
+      "common_fin_forms": [
+        "round",
+        "lyretail"
+      ],
+      "genome_template": {
+        "sex": "any",
+        "major": {
+          "A": [
+            "A",
+            "A"
+          ],
+          "D": [
+            "d",
+            "d"
+          ],
+          "W": [
+            "w",
+            "w"
+          ],
+          "X": [
+            "X",
+            "X"
+          ],
+          "Eye": [
+            "E+",
+            "E+"
+          ],
+          "Sb": [
+            "Sb",
+            "S+"
+          ],
+          "Pat": [
+            "Ps",
+            "Ps"
+          ]
+        },
+        "qtl_targets": {
+          "short_mod": [
+            5,
+            7
+          ],
+          "spot_load": [
+            0,
+            1
+          ],
+          "patch_load": [
+            0,
+            1
+          ],
+          "xantho_load": [
+            4,
+            6
+          ],
+          "silver_load": [
+            2,
+            4
+          ],
+          "dorsal_height": [
+            1,
+            3
+          ],
+          "tail_drape": [
+            1,
+            3
+          ],
+          "pectoral_scale": [
+            1,
+            3
+          ],
+          "body_size": [
+            2,
+            4
+          ],
+          "head_load": [
+            2,
+            4
+          ]
+        },
+        "fins": "use top-level fin_genotype_defaults unless a fin variant is selected"
+      },
+      "notes": "Rich golden yellow from xanthophore X_ + moderate-high xantho_load; no black.",
+      "market_notes": "'Golden Yucatan' has its own entry due to name frequency; golden is the generic golden ballon."
+    },
+    {
+      "id": "golden_yucatan",
+      "display_name": "Golden Yucatan Balloon Molly",
+      "indonesian_name": "Molly Balon Golden Yucatan",
+      "family": "golden_yucatan",
+      "status": "draft",
+      "body": "balloon",
+      "body_forms_note": "Balloon stock is catalog default; normal-body form is S+/S+ with short_mod 0-2 and is supported by the model.",
+      "traits": {
+        "base_color": "golden_yellow",
+        "pattern": "plain",
+        "eye": "dark",
+        "fins_default": "round tail / short dorsal / normal pectoral"
+      },
+      "aliases": [
+        "Golden Yucatan Molly Balloon Roundtail",
+        "Golden Yucatan Balloon Molly",
+        "Golden Yucatan Molly",
+        "Golden Yucatan Balloon"
+      ],
+      "legacy_assets": [],
+      "common_fin_forms": [
+        "round",
+        "lyretail"
+      ],
+      "genome_template": {
+        "sex": "any",
+        "major": {
+          "A": [
+            "A",
+            "A"
+          ],
+          "D": [
+            "d",
+            "d"
+          ],
+          "W": [
+            "w",
+            "w"
+          ],
+          "X": [
+            "X",
+            "X"
+          ],
+          "Eye": [
+            "E+",
+            "E+"
+          ],
+          "Sb": [
+            "Sb",
+            "S+"
+          ],
+          "Pat": [
+            "Ps",
+            "Ps"
+          ]
+        },
+        "qtl_targets": {
+          "short_mod": [
+            5,
+            7
+          ],
+          "spot_load": [
+            0,
+            1
+          ],
+          "patch_load": [
+            0,
+            1
+          ],
+          "xantho_load": [
+            4,
+            6
+          ],
+          "silver_load": [
+            3,
+            5
+          ],
+          "dorsal_height": [
+            1,
+            3
+          ],
+          "tail_drape": [
+            1,
+            3
+          ],
+          "pectoral_scale": [
+            1,
+            3
+          ],
+          "body_size": [
+            2,
+            4
+          ],
+          "head_load": [
+            2,
+            4
+          ]
+        },
+        "fins": "use top-level fin_genotype_defaults unless a fin variant is selected"
+      },
+      "notes": "Golden line with slightly higher silver/iridophore sheen and Yucatan market name.",
+      "market_notes": "Leopard Aquatic lists Golden Yucatan Molly Balloon Roundtail."
+    },
+    {
+      "id": "gold_dust",
+      "display_name": "Gold Dust Balloon Molly",
+      "indonesian_name": "Molly Balon Gold Dust",
+      "family": "gold_dust",
+      "status": "draft",
+      "body": "balloon",
+      "body_forms_note": "Balloon stock is catalog default; normal-body form is S+/S+ with short_mod 0-2 and is supported by the model.",
+      "traits": {
+        "base_color": "gold_with_silver_sparkle",
+        "pattern": "plain_dusted",
+        "eye": "dark",
+        "fins_default": "round tail / short dorsal / normal pectoral"
+      },
+      "aliases": [
+        "Gold Dust Molly",
+        "Gold Dust Lyretail Molly",
+        "Gold Dust Lyretail",
+        "Gold Speckle Balloon Molly",
+        "Gold Dust Balloon Molly"
+      ],
+      "legacy_assets": [],
+      "common_fin_forms": [
+        "round",
+        "lyretail"
+      ],
+      "genome_template": {
+        "sex": "any",
+        "major": {
+          "A": [
+            "A",
+            "A"
+          ],
+          "D": [
+            "d",
+            "d"
+          ],
+          "W": [
+            "w",
+            "w"
+          ],
+          "X": [
+            "X",
+            "X"
+          ],
+          "Eye": [
+            "E+",
+            "E+"
+          ],
+          "Sb": [
+            "Sb",
+            "S+"
+          ],
+          "Pat": [
+            "Ps",
+            "Ps"
+          ]
+        },
+        "qtl_targets": {
+          "short_mod": [
+            5,
+            7
+          ],
+          "spot_load": [
+            0,
+            1
+          ],
+          "patch_load": [
+            0,
+            1
+          ],
+          "xantho_load": [
+            5,
+            7
+          ],
+          "silver_load": [
+            5,
+            6
+          ],
+          "dorsal_height": [
+            1,
+            3
+          ],
+          "tail_drape": [
+            1,
+            3
+          ],
+          "pectoral_scale": [
+            1,
+            3
+          ],
+          "body_size": [
+            2,
+            4
+          ],
+          "head_load": [
+            2,
+            4
+          ]
+        },
+        "fins": "use top-level fin_genotype_defaults unless a fin variant is selected"
+      },
+      "notes": "Fine golden speckle/dust look = high xanthophore + high iridophore silver_load; no black spots.",
+      "market_notes": "Market 'gold dust' is a finish/selection; rendering will tune sparkle contrast."
+    },
+    {
+      "id": "lemon",
+      "display_name": "Lemon Balloon Molly",
+      "indonesian_name": "Molly Balon Lemon",
+      "family": "lemon",
+      "status": "draft",
+      "body": "balloon",
+      "body_forms_note": "Balloon stock is catalog default; normal-body form is S+/S+ with short_mod 0-2 and is supported by the model.",
+      "traits": {
+        "base_color": "lemon_yellow",
+        "pattern": "plain",
+        "eye": "dark",
+        "fins_default": "round tail / short dorsal / normal pectoral"
+      },
+      "aliases": [
+        "Lemon Molly Roundtail",
+        "Lemon Molly Lyretail",
+        "Lemon Balloon Molly",
+        "Molly Balon Lemon"
+      ],
+      "legacy_assets": [],
+      "common_fin_forms": [
+        "round",
+        "lyretail"
+      ],
+      "genome_template": {
+        "sex": "any",
+        "major": {
+          "A": [
+            "A",
+            "A"
+          ],
+          "D": [
+            "d",
+            "d"
+          ],
+          "W": [
+            "w",
+            "w"
+          ],
+          "X": [
+            "X",
+            "X"
+          ],
+          "Eye": [
+            "E+",
+            "E+"
+          ],
+          "Sb": [
+            "Sb",
+            "S+"
+          ],
+          "Pat": [
+            "Ps",
+            "Ps"
+          ]
+        },
+        "qtl_targets": {
+          "short_mod": [
+            5,
+            7
+          ],
+          "spot_load": [
+            0,
+            1
+          ],
+          "patch_load": [
+            0,
+            1
+          ],
+          "xantho_load": [
+            4,
+            6
+          ],
+          "silver_load": [
+            2,
+            4
+          ],
+          "dorsal_height": [
+            1,
+            3
+          ],
+          "tail_drape": [
+            1,
+            3
+          ],
+          "pectoral_scale": [
+            1,
+            3
+          ],
+          "body_size": [
+            2,
+            4
+          ],
+          "head_load": [
+            3,
+            5
+          ]
+        },
+        "fins": "use top-level fin_genotype_defaults unless a fin variant is selected"
+      },
+      "notes": "Lemon-yellow body with slightly stronger head hue.",
+      "market_notes": "Distinct from Lemon Head entry: Lemon is general yellow, Lemon Head is head-localised selection."
+    },
+    {
+      "id": "lemon_head",
+      "display_name": "Lemon Head Balloon Molly",
+      "indonesian_name": "Molly Balon Lemon Head",
+      "family": "lemon_head",
+      "status": "draft",
+      "body": "balloon",
+      "body_forms_note": "Balloon stock is catalog default; normal-body form is S+/S+ with short_mod 0-2 and is supported by the model.",
+      "traits": {
+        "base_color": "lemon_yellow_with_orange_head",
+        "pattern": "plain_head_boost",
+        "eye": "dark",
+        "fins_default": "round tail / short dorsal / normal pectoral"
+      },
+      "aliases": [
+        "Lemon Head Balloon Roundtail",
+        "Lemon Head Balloon Lyretail",
+        "Lemonhead Roundtail",
+        "Lemonhead Balloon Roundtail",
+        "Lemonhead Balloon Lyretail",
+        "Lemon Head Molly",
+        "Molly Balon Lemon Head",
+        "Molly Balon Lemonhead"
+      ],
+      "legacy_assets": [
+        "lemonhead_round",
+        "lemonhead_veil",
+        "lemonhead_lyre"
+      ],
+      "common_fin_forms": [
+        "round",
+        "lyretail"
+      ],
+      "genome_template": {
+        "sex": "any",
+        "major": {
+          "A": [
+            "A",
+            "A"
+          ],
+          "D": [
+            "d",
+            "d"
+          ],
+          "W": [
+            "w",
+            "w"
+          ],
+          "X": [
+            "X",
+            "X"
+          ],
+          "Eye": [
+            "E+",
+            "E+"
+          ],
+          "Sb": [
+            "Sb",
+            "S+"
+          ],
+          "Pat": [
+            "Ps",
+            "Ps"
+          ]
+        },
+        "qtl_targets": {
+          "short_mod": [
+            5,
+            7
+          ],
+          "spot_load": [
+            0,
+            1
+          ],
+          "patch_load": [
+            0,
+            1
+          ],
+          "xantho_load": [
+            5,
+            7
+          ],
+          "silver_load": [
+            2,
+            4
+          ],
+          "dorsal_height": [
+            1,
+            3
+          ],
+          "tail_drape": [
+            1,
+            3
+          ],
+          "pectoral_scale": [
+            1,
+            3
+          ],
+          "body_size": [
+            2,
+            4
+          ],
+          "head_load": [
+            5,
+            6
+          ]
+        },
+        "fins": "use top-level fin_genotype_defaults unless a fin variant is selected"
+      },
+      "notes": "Head-localised xanthophore via high head_load; legacy 11-asset names map here.",
+      "market_notes": "Molly Jaya catalog lists Lemon Head Roundtail & Lyretail; local spelling Lemonhead/Lemon Head."
+    },
+    {
+      "id": "sunkist",
+      "display_name": "Sunkist Balloon Molly",
+      "indonesian_name": "Molly Balon Sunkist",
+      "family": "sunkist",
+      "status": "draft",
+      "body": "balloon",
+      "body_forms_note": "Balloon stock is catalog default; normal-body form is S+/S+ with short_mod 0-2 and is supported by the model.",
+      "traits": {
+        "base_color": "orange_gold",
+        "pattern": "plain",
+        "eye": "dark",
+        "fins_default": "round tail / short dorsal / normal pectoral"
+      },
+      "aliases": [
+        "Sunkist Balloon Roundtail",
+        "Sunkist Balloon Lyretail",
+        "Sunkist Molly Balloon Lyretail",
+        "Sunkist Molly Balloon Roundtail",
+        "Molly Balon Sunkist",
+        "Sunkist Molly"
+      ],
+      "legacy_assets": [],
+      "common_fin_forms": [
+        "round",
+        "lyretail"
+      ],
+      "genome_template": {
+        "sex": "any",
+        "major": {
+          "A": [
+            "A",
+            "A"
+          ],
+          "D": [
+            "d",
+            "d"
+          ],
+          "W": [
+            "w",
+            "w"
+          ],
+          "X": [
+            "X",
+            "X"
+          ],
+          "Eye": [
+            "E+",
+            "E+"
+          ],
+          "Sb": [
+            "Sb",
+            "S+"
+          ],
+          "Pat": [
+            "Ps",
+            "Ps"
+          ]
+        },
+        "qtl_targets": {
+          "short_mod": [
+            5,
+            7
+          ],
+          "spot_load": [
+            0,
+            1
+          ],
+          "patch_load": [
+            0,
+            1
+          ],
+          "xantho_load": [
+            6,
+            8
+          ],
+          "silver_load": [
+            2,
+            4
+          ],
+          "dorsal_height": [
+            1,
+            3
+          ],
+          "tail_drape": [
+            1,
+            3
+          ],
+          "pectoral_scale": [
+            1,
+            3
+          ],
+          "body_size": [
+            2,
+            4
+          ],
+          "head_load": [
+            4,
+            6
+          ]
+        },
+        "fins": "use top-level fin_genotype_defaults unless a fin variant is selected"
+      },
+      "notes": "Bright orange-gold from high xanthophore load.",
+      "market_notes": "Very common in Indonesian market as Sunkist (roundtail/lyretail)."
+    },
+    {
+      "id": "red_head",
+      "display_name": "Red Head Balloon Molly",
+      "indonesian_name": "Molly Balon Red Head",
+      "family": "red_head",
+      "status": "draft",
+      "body": "balloon",
+      "body_forms_note": "Balloon stock is catalog default; normal-body form is S+/S+ with short_mod 0-2 and is supported by the model.",
+      "traits": {
+        "base_color": "pale_silver_with_red_orange_head",
+        "pattern": "plain_head_boost",
+        "eye": "dark",
+        "fins_default": "round tail / short dorsal / normal pectoral"
+      },
+      "aliases": [
+        "Red Head Roundtail",
+        "Red Head Balloon Molly",
+        "Red Head Balloon Roundtail",
+        "Red Head Molly",
+        "Molly Balon Red Head"
+      ],
+      "legacy_assets": [],
+      "common_fin_forms": [
+        "round",
+        "lyretail"
+      ],
+      "genome_template": {
+        "sex": "any",
+        "major": {
+          "A": [
+            "A",
+            "A"
+          ],
+          "D": [
+            "d",
+            "d"
+          ],
+          "W": [
+            "w",
+            "w"
+          ],
+          "X": [
+            "X",
+            "X"
+          ],
+          "Eye": [
+            "E+",
+            "E+"
+          ],
+          "Sb": [
+            "Sb",
+            "S+"
+          ],
+          "Pat": [
+            "Ps",
+            "Ps"
+          ]
+        },
+        "qtl_targets": {
+          "short_mod": [
+            5,
+            7
+          ],
+          "spot_load": [
+            0,
+            1
+          ],
+          "patch_load": [
+            0,
+            1
+          ],
+          "xantho_load": [
+            6,
+            8
+          ],
+          "silver_load": [
+            0,
+            2
+          ],
+          "dorsal_height": [
+            1,
+            3
+          ],
+          "tail_drape": [
+            1,
+            3
+          ],
+          "pectoral_scale": [
+            1,
+            3
+          ],
+          "body_size": [
+            2,
+            4
+          ],
+          "head_load": [
+            5,
+            6
+          ]
+        },
+        "fins": "use top-level fin_genotype_defaults unless a fin variant is selected"
+      },
+      "notes": "Pale/silver body with concentrated orange-red head via high xantho_load + head_load.",
+      "market_notes": "Molly Jaya catalog lists Balon Red Head Roundtail."
+    },
+    {
+      "id": "sakura",
+      "display_name": "Sakura Balloon Molly",
+      "indonesian_name": "Molly Balon Sakura",
+      "family": "sakura",
+      "status": "draft",
+      "body": "balloon",
+      "body_forms_note": "Balloon stock is catalog default; normal-body form is S+/S+ with short_mod 0-2 and is supported by the model.",
+      "traits": {
+        "base_color": "white_silver_red_blush",
+        "pattern": "sakura_blush",
+        "eye": "dark",
+        "fins_default": "round tail / short dorsal / normal pectoral"
+      },
+      "aliases": [
+        "Sakura Balloon Roundtail",
+        "Sakura Balloon Lyretail",
+        "Sakura Balloon Molly",
+        "Sakura Molly Balloon",
+        "Molly Balon Sakura",
+        "Molly Sakura Balon"
+      ],
+      "legacy_assets": [
+        "sakura_round",
+        "sakura_veil",
+        "sakura_lyre"
+      ],
+      "common_fin_forms": [
+        "round",
+        "lyretail"
+      ],
+      "genome_template": {
+        "sex": "any",
+        "major": {
+          "A": [
+            "A",
+            "A"
+          ],
+          "D": [
+            "d",
+            "d"
+          ],
+          "W": [
+            "W",
+            "w"
+          ],
+          "X": [
+            "X",
+            "X"
+          ],
+          "Eye": [
+            "E+",
+            "E+"
+          ],
+          "Sb": [
+            "Sb",
+            "S+"
+          ],
+          "Pat": [
+            "Ps",
+            "Ps"
+          ]
+        },
+        "qtl_targets": {
+          "short_mod": [
+            5,
+            7
+          ],
+          "spot_load": [
+            0,
+            1
+          ],
+          "patch_load": [
+            3,
+            5
+          ],
+          "xantho_load": [
+            5,
+            7
+          ],
+          "silver_load": [
+            3,
+            5
+          ],
+          "dorsal_height": [
+            1,
+            3
+          ],
+          "tail_drape": [
+            1,
+            3
+          ],
+          "pectoral_scale": [
+            1,
+            3
+          ],
+          "body_size": [
+            2,
+            4
+          ],
+          "head_load": [
+            3,
+            5
+          ]
+        },
+        "fins": "use top-level fin_genotype_defaults unless a fin variant is selected"
+      },
+      "notes": "White/silver base + orange-red blush patches (W + X + head modifiers). Legacy 11-asset names map here.",
+      "market_notes": "Sakura is a line-bred market type, likely polygenic; model uses piebald + xanthophore + head modifiers."
+    },
+    {
+      "id": "sakura_blue_diamond_eye",
+      "display_name": "Sakura Blue Diamond Eye Balloon Molly",
+      "indonesian_name": "Molly Balon Sakura Blue Diamond Eye",
+      "family": "sakura_blue_diamond_eye",
+      "status": "draft",
+      "body": "balloon",
+      "body_forms_note": "Balloon stock is catalog default; normal-body form is S+/S+ with short_mod 0-2 and is supported by the model.",
+      "traits": {
+        "base_color": "white_silver_red_blush",
+        "pattern": "sakura_blush",
+        "eye": "blue_diamond",
+        "fins_default": "round tail / short dorsal / normal pectoral"
+      },
+      "aliases": [
+        "Sakura Blue Diamond Eye Lyretail",
+        "Sakura Blue Diamond Eye Balloon Lyretail",
+        "Blue Diamond Eye Sakura",
+        "Sakura Blue Eye Balloon",
+        "Molly Balon Sakura Blue Diamond Eye"
+      ],
+      "legacy_assets": [],
+      "common_fin_forms": [
+        "round",
+        "lyre"
+      ],
+      "genome_template": {
+        "sex": "any",
+        "major": {
+          "A": [
+            "A",
+            "A"
+          ],
+          "D": [
+            "d",
+            "d"
+          ],
+          "W": [
+            "W",
+            "w"
+          ],
+          "X": [
+            "X",
+            "X"
+          ],
+          "Eye": [
+            "Eb",
+            "Eb"
+          ],
+          "Sb": [
+            "Sb",
+            "S+"
+          ],
+          "Pat": [
+            "Ps",
+            "Ps"
+          ]
+        },
+        "qtl_targets": {
+          "short_mod": [
+            5,
+            7
+          ],
+          "spot_load": [
+            0,
+            1
+          ],
+          "patch_load": [
+            3,
+            5
+          ],
+          "xantho_load": [
+            5,
+            7
+          ],
+          "silver_load": [
+            3,
+            5
+          ],
+          "dorsal_height": [
+            1,
+            3
+          ],
+          "tail_drape": [
+            1,
+            3
+          ],
+          "pectoral_scale": [
+            1,
+            3
+          ],
+          "body_size": [
+            2,
+            4
+          ],
+          "head_load": [
+            3,
+            5
+          ]
+        },
+        "fins": "use top-level fin_genotype_defaults unless a fin variant is selected"
+      },
+      "notes": "Sakura blush + blue diamond eye + usually lyretail in trade.",
+      "market_notes": "Japanese/Indonesian premium line: Sakura Blue Diamond Eye Lyretail short-body balloon."
+    },
+    {
+      "id": "black",
+      "display_name": "Black Balloon Molly",
+      "indonesian_name": "Molly Balon Black",
+      "family": "black",
+      "status": "draft",
+      "body": "balloon",
+      "body_forms_note": "Balloon stock is catalog default; normal-body form is S+/S+ with short_mod 0-2 and is supported by the model.",
+      "traits": {
+        "base_color": "solid_black",
+        "pattern": "melanic",
+        "eye": "dark",
+        "fins_default": "round tail / short dorsal / normal pectoral"
+      },
+      "aliases": [
+        "Black Balloon Molly",
+        "Black Molly Balloon Roundtail",
+        "Black Molly Balloon Lyretail",
+        "Black Molly Balloon",
+        "Black Molly Lyretail",
+        "Molly Balon Black"
+      ],
+      "legacy_assets": [],
+      "common_fin_forms": [
+        "round",
+        "lyretail"
+      ],
+      "genome_template": {
+        "sex": "any",
+        "major": {
+          "A": [
+            "A",
+            "A"
+          ],
+          "D": [
+            "D",
+            "D"
+          ],
+          "W": [
+            "w",
+            "w"
+          ],
+          "X": [
+            "x",
+            "x"
+          ],
+          "Eye": [
+            "E+",
+            "E+"
+          ],
+          "Sb": [
+            "Sb",
+            "S+"
+          ],
+          "Pat": [
+            "Ps",
+            "Ps"
+          ]
+        },
+        "qtl_targets": {
+          "short_mod": [
+            5,
+            7
+          ],
+          "spot_load": [
+            6,
+            8
+          ],
+          "patch_load": [
+            0,
+            1
+          ],
+          "xantho_load": [
+            0,
+            1
+          ],
+          "silver_load": [
+            1,
+            3
+          ],
+          "dorsal_height": [
+            1,
+            3
+          ],
+          "tail_drape": [
+            1,
+            3
+          ],
+          "pectoral_scale": [
+            1,
+            3
+          ],
+          "body_size": [
+            2,
+            4
+          ],
+          "head_load": [
+            0,
+            1
+          ]
+        },
+        "fins": "use top-level fin_genotype_defaults unless a fin variant is selected"
+      },
+      "notes": "Extreme of D + high spot_load; black/marble/dalmatian form one coverage continuum.",
+      "market_notes": "Black molly roundtail/lyretail variants; balloon body common."
+    },
+    {
+      "id": "dalmatian",
+      "display_name": "Dalmatian Balloon Molly",
+      "indonesian_name": "Molly Balon Dalmatian",
+      "family": "dalmatian",
+      "status": "draft",
+      "body": "balloon",
+      "body_forms_note": "Balloon stock is catalog default; normal-body form is S+/S+ with short_mod 0-2 and is supported by the model.",
+      "traits": {
+        "base_color": "silver_with_black_spots",
+        "pattern": "dalmatian_spots",
+        "eye": "dark",
+        "fins_default": "round tail / short dorsal / normal pectoral"
+      },
+      "aliases": [
+        "Dalmatian Balloon Roundtail",
+        "Dalmatian Balloon Lyretail",
+        "Dalmatian Molly Balloon Roundtail",
+        "Dalmatian Molly Roundtail",
+        "Dalmatian Molly Lyretail",
+        "Molly Balon Dalmatian"
+      ],
+      "legacy_assets": [
+        "dalmatian_classic",
+        "dalmatian_round",
+        "dalmatian_veil",
+        "dalmatian_lyre"
+      ],
+      "common_fin_forms": [
+        "round",
+        "lyretail"
+      ],
+      "genome_template": {
+        "sex": "any",
+        "major": {
+          "A": [
+            "A",
+            "A"
+          ],
+          "D": [
+            "D",
+            "d"
+          ],
+          "W": [
+            "w",
+            "w"
+          ],
+          "X": [
+            "x",
+            "x"
+          ],
+          "Eye": [
+            "E+",
+            "E+"
+          ],
+          "Sb": [
+            "Sb",
+            "S+"
+          ],
+          "Pat": [
+            "Ps",
+            "Ps"
+          ]
+        },
+        "qtl_targets": {
+          "short_mod": [
+            5,
+            7
+          ],
+          "spot_load": [
+            3,
+            5
+          ],
+          "patch_load": [
+            0,
+            1
+          ],
+          "xantho_load": [
+            0,
+            1
+          ],
+          "silver_load": [
+            4,
+            6
+          ],
+          "dorsal_height": [
+            1,
+            3
+          ],
+          "tail_drape": [
+            1,
+            3
+          ],
+          "pectoral_scale": [
+            1,
+            3
+          ],
+          "body_size": [
+            2,
+            4
+          ],
+          "head_load": [
+            0,
+            1
+          ]
+        },
+        "fins": "use top-level fin_genotype_defaults unless a fin variant is selected"
+      },
+      "notes": "Dd + moderate spot_load = scattered black spots; legacy 11-asset names map here.",
+      "market_notes": "Glaser: dalmatian/marble/calico are a continuum; lighter/dalmatian vs darker/marble is breeder naming."
+    },
+    {
+      "id": "marble",
+      "display_name": "Marble Balloon Molly",
+      "indonesian_name": "Molly Balon Marble",
+      "family": "marble",
+      "status": "draft",
+      "body": "balloon",
+      "body_forms_note": "Balloon stock is catalog default; normal-body form is S+/S+ with short_mod 0-2 and is supported by the model.",
+      "traits": {
+        "base_color": "silver_heavy_black_blotches",
+        "pattern": "marble_blotches",
+        "eye": "dark",
+        "fins_default": "round tail / short dorsal / normal pectoral"
+      },
+      "aliases": [
+        "Marble Balloon Molly",
+        "Marble Lyretail",
+        "Marble Lyretail Molly",
+        "Marble Neon",
+        "Marble Balloon",
+        "Orange Marble Lyretail",
+        "Orange Tail Marble",
+        "Molly Balon Marble"
+      ],
+      "legacy_assets": [],
+      "common_fin_forms": [
+        "round",
+        "lyretail"
+      ],
+      "genome_template": {
+        "sex": "any",
+        "major": {
+          "A": [
+            "A",
+            "A"
+          ],
+          "D": [
+            "D",
+            "D"
+          ],
+          "W": [
+            "w",
+            "w"
+          ],
+          "X": [
+            "X",
+            "x"
+          ],
+          "Eye": [
+            "E+",
+            "E+"
+          ],
+          "Sb": [
+            "Sb",
+            "S+"
+          ],
+          "Pat": [
+            "Ps",
+            "Ps"
+          ]
+        },
+        "qtl_targets": {
+          "short_mod": [
+            5,
+            7
+          ],
+          "spot_load": [
+            5,
+            7
+          ],
+          "patch_load": [
+            0,
+            1
+          ],
+          "xantho_load": [
+            1,
+            3
+          ],
+          "silver_load": [
+            2,
+            4
+          ],
+          "dorsal_height": [
+            1,
+            3
+          ],
+          "tail_drape": [
+            1,
+            3
+          ],
+          "pectoral_scale": [
+            1,
+            3
+          ],
+          "body_size": [
+            2,
+            4
+          ],
+          "head_load": [
+            0,
+            1
+          ]
+        },
+        "fins": "use top-level fin_genotype_defaults unless a fin variant is selected"
+      },
+      "notes": "Darker extreme of the dalmatian/marble continuum; orange-marble aliases use X + low xanthophore.",
+      "market_notes": "Glaser: darker types usually called marble, lighter ones dalmatian. Quality Marine lists Marble, Marble Lyretail, Orange Marble Lyretail."
+    },
+    {
+      "id": "calico",
+      "display_name": "Calico Balloon Molly",
+      "indonesian_name": "Molly Balon Calico",
+      "family": "calico",
+      "status": "draft",
+      "body": "balloon",
+      "body_forms_note": "Balloon stock is catalog default; normal-body form is S+/S+ with short_mod 0-2 and is supported by the model.",
+      "traits": {
+        "base_color": "white_black_orange_patches",
+        "pattern": "calico",
+        "eye": "dark",
+        "fins_default": "round tail / short dorsal / normal pectoral"
+      },
+      "aliases": [
+        "Calico Balloon Molly",
+        "Calico Lyretail",
+        "Calico Balloon",
+        "Calico Molly",
+        "Molly Balon Calico"
+      ],
+      "legacy_assets": [
+        "calico_round"
+      ],
+      "common_fin_forms": [
+        "round",
+        "lyretail"
+      ],
+      "genome_template": {
+        "sex": "any",
+        "major": {
+          "A": [
+            "A",
+            "A"
+          ],
+          "D": [
+            "D",
+            "d"
+          ],
+          "W": [
+            "W",
+            "w"
+          ],
+          "X": [
+            "X",
+            "x"
+          ],
+          "Eye": [
+            "E+",
+            "E+"
+          ],
+          "Sb": [
+            "Sb",
+            "S+"
+          ],
+          "Pat": [
+            "Ps",
+            "Ps"
+          ]
+        },
+        "qtl_targets": {
+          "short_mod": [
+            5,
+            7
+          ],
+          "spot_load": [
+            3,
+            5
+          ],
+          "patch_load": [
+            4,
+            6
+          ],
+          "xantho_load": [
+            4,
+            6
+          ],
+          "silver_load": [
+            2,
+            4
+          ],
+          "dorsal_height": [
+            1,
+            3
+          ],
+          "tail_drape": [
+            1,
+            3
+          ],
+          "pectoral_scale": [
+            1,
+            3
+          ],
+          "body_size": [
+            2,
+            4
+          ],
+          "head_load": [
+            2,
+            4
+          ]
+        },
+        "fins": "use top-level fin_genotype_defaults unless a fin variant is selected"
+      },
+      "notes": "W piebald + D spots + X yellow/orange; legacy calico_round maps here.",
+      "market_notes": "Glaser treats calico/marble/dalmatian as overlapping names; calico is the white+yellow+black patch look."
+    },
+    {
+      "id": "calico_tiger",
+      "display_name": "Calico Tiger Balloon Molly",
+      "indonesian_name": "Molly Balon Calico Tiger",
+      "family": "calico_tiger",
+      "status": "draft",
+      "body": "balloon",
+      "body_forms_note": "Balloon stock is catalog default; normal-body form is S+/S+ with short_mod 0-2 and is supported by the model.",
+      "traits": {
+        "base_color": "white_black_orange_patches",
+        "pattern": "calico_tiger",
+        "eye": "dark",
+        "fins_default": "round tail / short dorsal / normal pectoral"
+      },
+      "aliases": [
+        "Calico Tiger Balloon Roundtail",
+        "Calico Tiger Balloon Lyretail",
+        "Calico Tiger Molly Balloon",
+        "Molly Balon Calico Tiger"
+      ],
+      "legacy_assets": [],
+      "common_fin_forms": [
+        "round",
+        "lyretail"
+      ],
+      "genome_template": {
+        "sex": "any",
+        "major": {
+          "A": [
+            "A",
+            "A"
+          ],
+          "D": [
+            "D",
+            "d"
+          ],
+          "W": [
+            "W",
+            "w"
+          ],
+          "X": [
+            "X",
+            "x"
+          ],
+          "Eye": [
+            "E+",
+            "E+"
+          ],
+          "Sb": [
+            "Sb",
+            "S+"
+          ],
+          "Pat": [
+            "Pt",
+            "Ps"
+          ]
+        },
+        "qtl_targets": {
+          "short_mod": [
+            5,
+            7
+          ],
+          "spot_load": [
+            4,
+            6
+          ],
+          "patch_load": [
+            3,
+            5
+          ],
+          "xantho_load": [
+            4,
+            6
+          ],
+          "silver_load": [
+            2,
+            4
+          ],
+          "dorsal_height": [
+            1,
+            3
+          ],
+          "tail_drape": [
+            1,
+            3
+          ],
+          "pectoral_scale": [
+            1,
+            3
+          ],
+          "body_size": [
+            2,
+            4
+          ],
+          "head_load": [
+            2,
+            4
+          ]
+        },
+        "fins": "use top-level fin_genotype_defaults unless a fin variant is selected"
+      },
+      "notes": "Calico pigments with Pt tiger/streak layout.",
+      "market_notes": "Leopard Aquatic lists Calico Tiger Molly Balloon Roundtail."
+    },
+    {
+      "id": "leopard",
+      "display_name": "Leopard Balloon Molly",
+      "indonesian_name": "Molly Balon Leopard",
+      "family": "leopard",
+      "status": "draft",
+      "body": "balloon",
+      "body_forms_note": "Balloon stock is catalog default; normal-body form is S+/S+ with short_mod 0-2 and is supported by the model.",
+      "traits": {
+        "base_color": "silver_gold_with_dark_leopard_spots",
+        "pattern": "leopard_spots",
+        "eye": "dark",
+        "fins_default": "round tail / short dorsal / normal pectoral"
+      },
+      "aliases": [
+        "Leopard Molly Roundtail",
+        "Leopard Balloon Molly",
+        "Leopard Lyretail",
+        "Leopard Molly Balloon",
+        "Molly Balon Leopard"
+      ],
+      "legacy_assets": [],
+      "common_fin_forms": [
+        "round",
+        "lyretail"
+      ],
+      "genome_template": {
+        "sex": "any",
+        "major": {
+          "A": [
+            "A",
+            "A"
+          ],
+          "D": [
+            "D",
+            "d"
+          ],
+          "W": [
+            "w",
+            "w"
+          ],
+          "X": [
+            "X",
+            "x"
+          ],
+          "Eye": [
+            "E+",
+            "E+"
+          ],
+          "Sb": [
+            "Sb",
+            "S+"
+          ],
+          "Pat": [
+            "Pt",
+            "Pt"
+          ]
+        },
+        "qtl_targets": {
+          "short_mod": [
+            5,
+            7
+          ],
+          "spot_load": [
+            5,
+            7
+          ],
+          "patch_load": [
+            0,
+            1
+          ],
+          "xantho_load": [
+            2,
+            4
+          ],
+          "silver_load": [
+            2,
+            4
+          ],
+          "dorsal_height": [
+            1,
+            3
+          ],
+          "tail_drape": [
+            1,
+            3
+          ],
+          "pectoral_scale": [
+            1,
+            3
+          ],
+          "body_size": [
+            2,
+            4
+          ],
+          "head_load": [
+            1,
+            3
+          ]
+        },
+        "fins": "use top-level fin_genotype_defaults unless a fin variant is selected"
+      },
+      "notes": "Pt streak/spots layout + moderate xanthophore = leopard-like dark markings on silver/gold.",
+      "market_notes": "Aqua Ally lists Leopard among molly colors; Leopard Aquatic sells Leopard Molly Roundtail."
+    },
+    {
+      "id": "zebra",
+      "display_name": "Zebra Balloon Molly",
+      "indonesian_name": "Molly Balon Zebra",
+      "family": "zebra",
+      "status": "draft",
+      "body": "balloon",
+      "body_forms_note": "Balloon stock is catalog default; normal-body form is S+/S+ with short_mod 0-2 and is supported by the model.",
+      "traits": {
+        "base_color": "silver_with_dark_bars",
+        "pattern": "zebra_bars",
+        "eye": "dark",
+        "fins_default": "round tail / short dorsal / normal pectoral"
+      },
+      "aliases": [
+        "Zebra Balloon Lyretail",
+        "Zebra Lyretail",
+        "Zebra Balloon Roundtail",
+        "Zebra Molly Balloon",
+        "Molly Balon Zebra"
+      ],
+      "legacy_assets": [],
+      "common_fin_forms": [
+        "round",
+        "lyretail"
+      ],
+      "genome_template": {
+        "sex": "any",
+        "major": {
+          "A": [
+            "A",
+            "A"
+          ],
+          "D": [
+            "D",
+            "d"
+          ],
+          "W": [
+            "w",
+            "w"
+          ],
+          "X": [
+            "X",
+            "x"
+          ],
+          "Eye": [
+            "E+",
+            "E+"
+          ],
+          "Sb": [
+            "Sb",
+            "S+"
+          ],
+          "Pat": [
+            "Pb",
+            "Pb"
+          ]
+        },
+        "qtl_targets": {
+          "short_mod": [
+            5,
+            7
+          ],
+          "spot_load": [
+            4,
+            6
+          ],
+          "patch_load": [
+            0,
+            1
+          ],
+          "xantho_load": [
+            1,
+            3
+          ],
+          "silver_load": [
+            3,
+            5
+          ],
+          "dorsal_height": [
+            1,
+            3
+          ],
+          "tail_drape": [
+            1,
+            3
+          ],
+          "pectoral_scale": [
+            1,
+            3
+          ],
+          "body_size": [
+            2,
+            4
+          ],
+          "head_load": [
+            0,
+            2
+          ]
+        },
+        "fins": "use top-level fin_genotype_defaults unless a fin variant is selected"
+      },
+      "notes": "Pb/Pb bars + D melanin = dark vertical bars on silver.",
+      "market_notes": "Molly Jaya lists Molly Balon Zebra Lyretail; local Zebra is a bar/stripe trade type."
+    },
+    {
+      "id": "choco_zebra_albino",
+      "display_name": "Choco Zebra Albino Balloon Molly",
+      "indonesian_name": "Molly Balon Choco Zebra Albino",
+      "family": "choco_zebra_albino",
+      "status": "draft",
+      "body": "balloon",
+      "body_forms_note": "Balloon stock is catalog default; normal-body form is S+/S+ with short_mod 0-2 and is supported by the model.",
+      "traits": {
+        "base_color": "chocolate_brown_zebra_pale",
+        "pattern": "zebra_brown_semi_albedo",
+        "eye": "amber",
+        "fins_default": "round tail / short dorsal / normal pectoral"
+      },
+      "aliases": [
+        "Choco Zebra Albino",
+        "Choco Zebra Albino Balloon",
+        "Choco Zebra Albino Lyretail",
+        "Choco Zebra Albino Balloon Lyretail",
+        "Molly Balon Choco Zebra Albino"
+      ],
+      "legacy_assets": [],
+      "common_fin_forms": [
+        "round",
+        "lyretail"
+      ],
+      "genome_template": {
+        "sex": "any",
+        "major": {
+          "A": [
+            "A",
+            "a"
+          ],
+          "D": [
+            "D",
+            "d"
+          ],
+          "W": [
+            "w",
+            "w"
+          ],
+          "X": [
+            "X",
+            "x"
+          ],
+          "Eye": [
+            "Ea",
+            "Ea"
+          ],
+          "Sb": [
+            "Sb",
+            "S+"
+          ],
+          "Pat": [
+            "Pb",
+            "Pb"
+          ]
+        },
+        "qtl_targets": {
+          "short_mod": [
+            5,
+            7
+          ],
+          "spot_load": [
+            3,
+            5
+          ],
+          "patch_load": [
+            0,
+            1
+          ],
+          "xantho_load": [
+            3,
+            5
+          ],
+          "silver_load": [
+            1,
+            3
+          ],
+          "dorsal_height": [
+            1,
+            3
+          ],
+          "tail_drape": [
+            1,
+            3
+          ],
+          "pectoral_scale": [
+            1,
+            3
+          ],
+          "body_size": [
+            2,
+            4
+          ],
+          "head_load": [
+            0,
+            2
+          ]
+        },
+        "fins": "use top-level fin_genotype_defaults unless a fin variant is selected"
+      },
+      "notes": "Trade 'albino' is often semi-albino/chocolate; modelled as A/a semi-albino + brownish xanthophore + Pb bars + amber eye. True aa removes black bars; Brown pigment locus deferred to v2.",
+      "market_notes": "Choco Zebra Albino appears in Indonesian market listings; verify eye/body variation per seller."
+    },
+    {
+      "id": "golden_panda",
+      "display_name": "Golden Panda Balloon Molly",
+      "indonesian_name": "Molly Balon Golden Panda",
+      "family": "golden_panda",
+      "status": "draft",
+      "body": "balloon",
+      "body_forms_note": "Balloon stock is catalog default; normal-body form is S+/S+ with short_mod 0-2 and is supported by the model.",
+      "traits": {
+        "base_color": "white_black_gold_patches",
+        "pattern": "golden_panda",
+        "eye": "dark",
+        "fins_default": "round tail / short dorsal / normal pectoral"
+      },
+      "aliases": [
+        "Golden Panda Roundtail",
+        "Golden Panda Lyretail",
+        "Golden Panda Balloon Molly",
+        "Golden Panda Molly",
+        "Molly Balon Golden Panda"
+      ],
+      "legacy_assets": [],
+      "common_fin_forms": [
+        "round",
+        "lyretail"
+      ],
+      "genome_template": {
+        "sex": "any",
+        "major": {
+          "A": [
+            "A",
+            "A"
+          ],
+          "D": [
+            "D",
+            "d"
+          ],
+          "W": [
+            "W",
+            "w"
+          ],
+          "X": [
+            "X",
+            "X"
+          ],
+          "Eye": [
+            "E+",
+            "E+"
+          ],
+          "Sb": [
+            "Sb",
+            "S+"
+          ],
+          "Pat": [
+            "Ps",
+            "Ps"
+          ]
+        },
+        "qtl_targets": {
+          "short_mod": [
+            5,
+            7
+          ],
+          "spot_load": [
+            4,
+            6
+          ],
+          "patch_load": [
+            4,
+            6
+          ],
+          "xantho_load": [
+            4,
+            6
+          ],
+          "silver_load": [
+            2,
+            4
+          ],
+          "dorsal_height": [
+            1,
+            3
+          ],
+          "tail_drape": [
+            1,
+            3
+          ],
+          "pectoral_scale": [
+            1,
+            3
+          ],
+          "body_size": [
+            2,
+            4
+          ],
+          "head_load": [
+            2,
+            4
+          ]
+        },
+        "fins": "use top-level fin_genotype_defaults unless a fin variant is selected"
+      },
+      "notes": "Piebald white + black spots + yellow/gold patches: a three-colour 'panda' pattern.",
+      "market_notes": "Quality Marine related names include Golden Panda, Golden Panda Lyretail; Indonesian catalog also lists Golden Panda."
+    },
+    {
+      "id": "ninja",
+      "display_name": "Ninja Balloon Molly",
+      "indonesian_name": "Molly Balon Ninja",
+      "family": "ninja",
+      "status": "draft",
+      "body": "balloon",
+      "body_forms_note": "Balloon stock is catalog default; normal-body form is S+/S+ with short_mod 0-2 and is supported by the model.",
+      "traits": {
+        "base_color": "blue_black_charcoal",
+        "pattern": "melanic_blue",
+        "eye": "dark",
+        "fins_default": "round tail / short dorsal / normal pectoral"
+      },
+      "aliases": [
+        "Ninja Molly Roundtail",
+        "Ninja Molly Lyretail",
+        "Ninja Balloon Roundtail",
+        "Ninja Balloon Lyretail",
+        "Ninja Balloon Molly",
+        "Molly Balon Ninja"
+      ],
+      "legacy_assets": [],
+      "common_fin_forms": [
+        "round",
+        "lyretail"
+      ],
+      "genome_template": {
+        "sex": "any",
+        "major": {
+          "A": [
+            "A",
+            "A"
+          ],
+          "D": [
+            "D",
+            "D"
+          ],
+          "W": [
+            "w",
+            "w"
+          ],
+          "X": [
+            "x",
+            "x"
+          ],
+          "Eye": [
+            "E+",
+            "E+"
+          ],
+          "Sb": [
+            "Sb",
+            "S+"
+          ],
+          "Pat": [
+            "Ps",
+            "Ps"
+          ]
+        },
+        "qtl_targets": {
+          "short_mod": [
+            5,
+            7
+          ],
+          "spot_load": [
+            5,
+            7
+          ],
+          "patch_load": [
+            0,
+            1
+          ],
+          "xantho_load": [
+            0,
+            1
+          ],
+          "silver_load": [
+            4,
+            6
+          ],
+          "dorsal_height": [
+            1,
+            3
+          ],
+          "tail_drape": [
+            1,
+            3
+          ],
+          "pectoral_scale": [
+            1,
+            3
+          ],
+          "body_size": [
+            2,
+            4
+          ],
+          "head_load": [
+            0,
+            1
+          ]
+        },
+        "fins": "use top-level fin_genotype_defaults unless a fin variant is selected"
+      },
+      "notes": "Deep blue-black/charcoal: high D coverage + moderate-high silver sheen, no xanthophore.",
+      "market_notes": "Leopard Aquatic lists Ninja Molly Roundtail/Lyretail/Balloon Roundtail/Balloon Lyretail."
+    },
+    {
+      "id": "blue_electric",
+      "display_name": "Blue Electric Balloon Molly",
+      "indonesian_name": "Molly Balon Blue Electric",
+      "family": "blue_electric",
+      "status": "draft",
+      "body": "balloon",
+      "body_forms_note": "Balloon stock is catalog default; normal-body form is S+/S+ with short_mod 0-2 and is supported by the model.",
+      "traits": {
+        "base_color": "electric_blue_silver",
+        "pattern": "plain_blue",
+        "eye": "dark",
+        "fins_default": "round tail / short dorsal / normal pectoral"
+      },
+      "aliases": [
+        "Blue Electric Molly Roundtail",
+        "Blue Electric Molly Lyretail",
+        "Blue Electric Balloon Roundtail",
+        "Blue Electric Balloon Lyretail",
+        "Blue Electric Balloon",
+        "Molly Balon Blue Electric"
+      ],
+      "legacy_assets": [],
+      "common_fin_forms": [
+        "round",
+        "lyretail"
+      ],
+      "genome_template": {
+        "sex": "any",
+        "major": {
+          "A": [
+            "A",
+            "A"
+          ],
+          "D": [
+            "d",
+            "d"
+          ],
+          "W": [
+            "w",
+            "w"
+          ],
+          "X": [
+            "x",
+            "x"
+          ],
+          "Eye": [
+            "E+",
+            "E+"
+          ],
+          "Sb": [
+            "Sb",
+            "S+"
+          ],
+          "Pat": [
+            "Ps",
+            "Ps"
+          ]
+        },
+        "qtl_targets": {
+          "short_mod": [
+            5,
+            7
+          ],
+          "spot_load": [
+            0,
+            1
+          ],
+          "patch_load": [
+            0,
+            1
+          ],
+          "xantho_load": [
+            0,
+            1
+          ],
+          "silver_load": [
+            6,
+            6
+          ],
+          "dorsal_height": [
+            1,
+            3
+          ],
+          "tail_drape": [
+            1,
+            3
+          ],
+          "pectoral_scale": [
+            1,
+            3
+          ],
+          "body_size": [
+            2,
+            4
+          ],
+          "head_load": [
+            0,
+            1
+          ]
+        },
+        "fins": "use top-level fin_genotype_defaults unless a fin variant is selected"
+      },
+      "notes": "No black spots; high silver_load + no xanthophore maps to electric blue-silver iridophore palette in shader.",
+      "market_notes": "Leopard Aquatic lists Blue Electric Roundtail/Lyretail/Balloon Roundtail/Balloon Lyretail."
+    },
+    {
+      "id": "albino",
+      "display_name": "Albino Balloon Molly",
+      "indonesian_name": "Molly Balon Albino",
+      "family": "albino",
+      "status": "draft",
+      "body": "balloon",
+      "body_forms_note": "Balloon stock is catalog default; normal-body form is S+/S+ with short_mod 0-2 and is supported by the model.",
+      "traits": {
+        "base_color": "pale_golden_white_ruby_eye",
+        "pattern": "plain",
+        "eye": "ruby",
+        "fins_default": "round tail / short dorsal / normal pectoral"
+      },
+      "aliases": [
+        "Albino Balloon Molly",
+        "Albino Golden Balloon",
+        "Albino White Sailfin Roundtail",
+        "Albino Golden Sailfin Lyretail",
+        "Red Eye Golden Balloon Lyretail",
+        "Red Eye Golden Molly Balloon Lyretail",
+        "Molly Balon Albino"
+      ],
+      "legacy_assets": [],
+      "common_fin_forms": [
+        "round",
+        "lyretail"
+      ],
+      "genome_template": {
+        "sex": "any",
+        "major": {
+          "A": [
+            "a",
+            "a"
+          ],
+          "D": [
+            "d",
+            "d"
+          ],
+          "W": [
+            "w",
+            "w"
+          ],
+          "X": [
+            "X",
+            "X"
+          ],
+          "Eye": [
+            "E+",
+            "E+"
+          ],
+          "Sb": [
+            "Sb",
+            "S+"
+          ],
+          "Pat": [
+            "Ps",
+            "Ps"
+          ]
+        },
+        "qtl_targets": {
+          "short_mod": [
+            5,
+            7
+          ],
+          "spot_load": [
+            0,
+            1
+          ],
+          "patch_load": [
+            0,
+            1
+          ],
+          "xantho_load": [
+            4,
+            6
+          ],
+          "silver_load": [
+            1,
+            3
+          ],
+          "dorsal_height": [
+            1,
+            3
+          ],
+          "tail_drape": [
+            1,
+            3
+          ],
+          "pectoral_scale": [
+            1,
+            3
+          ],
+          "body_size": [
+            2,
+            4
+          ],
+          "head_load": [
+            2,
+            4
+          ]
+        },
+        "fins": "use top-level fin_genotype_defaults unless a fin variant is selected"
+      },
+      "notes": "aa removes melanin, ruby eyes; xanthophore gives golden/pale yellow body. Sailfin aliases are normal-form market names; balloon form is the default here.",
+      "market_notes": "Quality Marine/Leopard list Red Eye Golden and Albino Golden/White Sailfin; albino eyes are pink/red."
+    },
+    {
+      "id": "creamsicle",
+      "display_name": "Creamsicle Balloon Molly",
+      "indonesian_name": "Molly Balon Creamsicle",
+      "family": "creamsicle",
+      "status": "draft",
+      "body": "balloon",
+      "body_forms_note": "Balloon stock is catalog default; normal-body form is S+/S+ with short_mod 0-2 and is supported by the model.",
+      "traits": {
+        "base_color": "cream_white_orange",
+        "pattern": "piebald_orange",
+        "eye": "dark",
+        "fins_default": "round tail / short dorsal / normal pectoral"
+      },
+      "aliases": [
+        "Cremecicle Lyretail",
+        "Creamcicle Lyretail",
+        "Creamsicle Balloon Molly",
+        "Creamsicle Lyretail Molly",
+        "Creamsicle Balloon",
+        "Molly Balon Creamsicle"
+      ],
+      "legacy_assets": [],
+      "common_fin_forms": [
+        "round",
+        "lyretail"
+      ],
+      "genome_template": {
+        "sex": "any",
+        "major": {
+          "A": [
+            "A",
+            "A"
+          ],
+          "D": [
+            "d",
+            "d"
+          ],
+          "W": [
+            "W",
+            "w"
+          ],
+          "X": [
+            "X",
+            "X"
+          ],
+          "Eye": [
+            "E+",
+            "E+"
+          ],
+          "Sb": [
+            "Sb",
+            "S+"
+          ],
+          "Pat": [
+            "Ps",
+            "Ps"
+          ]
+        },
+        "qtl_targets": {
+          "short_mod": [
+            5,
+            7
+          ],
+          "spot_load": [
+            0,
+            1
+          ],
+          "patch_load": [
+            5,
+            7
+          ],
+          "xantho_load": [
+            4,
+            6
+          ],
+          "silver_load": [
+            2,
+            4
+          ],
+          "dorsal_height": [
+            1,
+            3
+          ],
+          "tail_drape": [
+            1,
+            3
+          ],
+          "pectoral_scale": [
+            1,
+            3
+          ],
+          "body_size": [
+            2,
+            4
+          ],
+          "head_load": [
+            1,
+            3
+          ]
+        },
+        "fins": "use top-level fin_genotype_defaults unless a fin variant is selected"
+      },
+      "notes": "Cream/white base + orange patches (piebald + xanthophore, no black spots); trade spellings vary.",
+      "market_notes": "Quality Marine uses Cremecicle/Creamcicle; Indonesian sellers often write Creamsicle."
+    }
+  ]
+}
