@@ -120,6 +120,18 @@ More pages:
 - [Photo → skin workbench](http://127.0.0.1:8080/tools/fish-skin.html) — extra
   tool for making a fish skin from a photo
 
+## Godot prototype (experimental)
+
+[`godot/`](godot/README.md) is a separate **Godot 4.8** portability trial: one
+40 L-style tank, the same 11 balloon molly GLBs (5–7 cm) and fin/tail shader,
+loose schooling, touch orbit/zoom and a HUD, exported as an Android debug APK.
+It is not the shipping app (v0.2.3 remains the Three.js/WebView build above).
+Both the desktop build and the TECNO LJ8k run it at ~60 FPS with OpenGL
+Compatibility / GLES 3.2. See [`godot/README.md`](godot/README.md) for scope,
+setup commands, verification details and the full-port gap list.
+
+![Godot 4.8 prototype running on the TECNO LJ8k](screenshots/godot-android.png)
+
 ## Tanks, sizes and lighting (v0.2)
 
 ### Tank presets (8)

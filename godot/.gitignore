@@ -1,0 +1,4 @@
+# Godot import cache and local build output
+.godot/
+build/
+*.log
