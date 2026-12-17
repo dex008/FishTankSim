@@ -15,7 +15,8 @@ touching the shipping app.
 - **One tank scene** (45 × 30 × 30 cm, 40 L-style proportions; 1 scene unit =
   1 dm): glass box, dark silicone frame and hood, glowing LED strip, sand bed,
   three rocks, four ribbon-plant clusters, moss balls, bubble stream, directional
-  + omni lighting and a dark teal environment.
+  + omni lighting and a dark teal environment. The bubble stream is bounded to
+  the water column (particles die out before reaching the tank rim).
 - **All 11 balloon molly variants** from `assets/fish/molly/` — one fish of each
   variant, 5.1–6.9 cm adults, loaded as imported GLB scenes.
 - **Fin/tail shader** (`shaders/molly_fish.gdshader`), ported from the web
@@ -54,6 +55,7 @@ root node with that script. There is no editor-built scene yet.
 | Android APK | Debug, **34.5 MB**, arm64-v8a, prebuilt template, debug-signed; installs and launches |
 | Android runtime | **59–61 FPS**; Godot log shows 11/11 fish loaded; no Godot errors in logcat |
 | Android touch orbit | Verified with an `adb shell input swipe`: before/after screenshots show a new camera side and the tank remains visible |
+| Bubble stream | Confined inside the tank on both desktop and TECNO screenshots; no particles rise past the rim/hood |
 
 ![Before touch orbit](../screenshots/godot-android.png)
 

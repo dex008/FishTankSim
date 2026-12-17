@@ -192,16 +192,19 @@ func _setup_tank() -> void:
 	# Small bubble stream.
 	var p := CPUParticles3D.new()
 	p.amount = 26
-	p.lifetime = 5.0
+	# Keep the whole bubble path inside the water column: with the emitter near
+	# the substrate and lifetime 4.5 s, max rise is 0.40*4.5 + 0.5*0.04*4.5^2
+	# = 2.21 units, ending at y <= 1.32 (tank top is y = 1.5).
+	p.lifetime = 4.5
 	p.preprocess = 4.0
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	p.emission_box_extents = Vector3(0.05, 0.12, 0.05)
-	p.position = Vector3(-w / 2.0 + 0.32, -0.55, 0.35)
+	p.emission_box_extents = Vector3(0.04, 0.10, 0.04)
+	p.position = Vector3(-w / 2.0 + 0.32, SAND_TOP + 0.15, 0.35)
 	p.direction = Vector3(0, 1, 0)
-	p.spread = 8.0
-	p.gravity = Vector3(0, 0.15, 0)
-	p.initial_velocity_min = 0.20
-	p.initial_velocity_max = 0.42
+	p.spread = 4.0
+	p.gravity = Vector3(0, 0.04, 0)
+	p.initial_velocity_min = 0.28
+	p.initial_velocity_max = 0.40
 	p.scale_amount_min = 0.4
 	p.scale_amount_max = 1.0
 	var bmesh := SphereMesh.new()
