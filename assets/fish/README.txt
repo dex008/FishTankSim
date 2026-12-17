@@ -1,6 +1,6 @@
 # TankSim fish assets
 
-## Current fish roster (v0.2.2, temporary): Balloon Mollies
+## Current fish roster (v0.2.3, temporary): Balloon Mollies
 
 All fish in TankSim now use the built **balloon molly `.glb` models** in
 [`molly/`](molly/). The old procedural tetra / platy / angelfish models are no
@@ -28,8 +28,19 @@ Each fish is assigned variants in catalog order from `MOLLY_CATALOG` in
 record keys only to size the roster. Mollies loosely shoal part of the time,
 then individual fish take short solo roams and regroup (separation + alignment
 + cohesion with a varying shoal mood; smooth rate-limited turns and banking,
-plus a stronger body-to-tail swim wave in the vertex shader); existing
-libraries and backups restore without migration and now display mollies.
+plus animated fins in the vertex shader); existing libraries and backups
+restore without migration and now display mollies.
+
+### Fin/tail animation data
+Each bundled molly GLB carries a normalized UBYTE `_FIN` attribute (4 bytes per
+vertex, ~0.3 MB total across the 11 models): R = tail fin (root 0 → tips 1),
+G = dorsal fin, B = anal/pelvic fins, A = reserved. The weights were baked from
+the original side-view cutouts and body polygons. In the vertex shader the tail
+rotates around a hinge near the peduncle with lagging tips, the dorsal sail
+ripples/flutters, and the anal/pelvic fins trail softly; the body wave travels
+head-to-tail and the tail beat is ~1.2–1.9 Hz (faster while feeding). Motion
+and fin kinematics were tuned against a Wikimedia Commons slow-motion
+Poecilia velifera clip (CC BY-SA 4.0, Romik69) and free molly video references.
 
 ### Size and orientation
 - Adult balloon molly length in this roster is **5–7 cm = 0.50–0.70 scene units**

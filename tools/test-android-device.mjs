@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
-const apk = path.join(root, 'dist', 'FishTankSim-0.2.2-debug.apk');
+const apk = path.join(root, 'dist', 'FishTankSim-0.2.3-debug.apk');
 const pkg = 'com.dex008.fishtanksim';
 const activity = pkg + '/.MainActivity';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

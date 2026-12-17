@@ -37,6 +37,22 @@ with one of the 11 built balloon molly GLBs (5–7 cm); the old hidden counts
 still scale with tank size, and all mollies loosely school together. Compatibility
 rules and a real molly catalog come with the catalog phase.
 
+## Patch 0.2.3 — Fin/tail animation + intermittent schooling (done)
+
+- Baked normalized per-vertex `_FIN` weights (tail, dorsal, anal/pelvic) from
+  each variant's side cutout + body polygon into all 11 game GLBs, and added a
+  `_FIN` attribute to the swim shader.
+- Tail now swings around a peduncle hinge with lagging tips and foreshortening;
+  dorsal sail ripples/flutters, anal/pelvic follow softly; body wave fixed to
+  travel head→tail; tail beat raised to ~1.2–1.9 Hz with accumulated phase.
+- Mollies no longer school constantly: slow shoal mood + periodic short solo
+  roams (4–9 s) before rejoining; boids steering remains smooth with banking.
+- Studied a real slow-motion Poecilia velifera video (Wikimedia Commons,
+  CC BY-SA 4.0, Romik69) plus free molly clip references.
+- Phone-only test on TECNO LJ8k: logcat `molly models loaded: 11/11 fin masks:
+  11/11`, `molly roster: 13 fish, 5.2-6.8 cm, 11 variants`; screen recording
+  and zoom-in tap test passed. No headless Chrome used.
+
 ## Patch 0.2.2 — Molly fish assets (temporary, done)
 
 - All fish in TankSim now use the 11 balloon molly GLB models built from the

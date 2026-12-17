@@ -10,9 +10,9 @@ give every tank its own substrate, filter, CO₂ system, light model with dimmer
 fish roster, aquascape and water chemistry. Background tanks pause; everything
 is autosaved locally. **v0.2.1 adds portable backup & restore:** save the whole
 library to one JSON file (Android system file picker; browser download/file
-input/paste) and restore it after reinstalling the app. **v0.2.2** temporarily
+input/paste) and restore it after reinstalling the app. **v0.2.3** temporarily
 replaces all tank fish with the built balloon molly GLB models (11 variants,
-5–7 cm adults, loose schooling). See
+5–7 cm adults, intermittent loose schooling, animated fins/tail). See
 [`docs/ROADMAP.md`](docs/ROADMAP.md) for the agreed plan toward editors, a larger
 species catalog and deeper simulation.
 
@@ -52,11 +52,11 @@ Controls:
 
 ## Android app
 
-A ready-to-install debug APK is in [`dist/FishTankSim-0.2.2-debug.apk`](dist/FishTankSim-0.2.2-debug.apk)
-(about 10.3 MB):
+A ready-to-install debug APK is in [`dist/FishTankSim-0.2.3-debug.apk`](dist/FishTankSim-0.2.3-debug.apk)
+(about 10.8 MB):
 
 ```bash
-adb install -r dist/FishTankSim-0.2.2-debug.apk
+adb install -r dist/FishTankSim-0.2.3-debug.apk
 # or copy the APK to the phone and open it (allow installing unknown apps)
 ```
 
@@ -208,7 +208,7 @@ next phases (editor, catalog expansion and deep simulation).
 
 ## What is in the tank
 
-### Fish — temporary balloon molly roster (v0.2.2)
+### Fish — temporary balloon molly roster (v0.2.3)
 All fish in every tank now render as **balloon molly** models from
 [`assets/fish/molly/`](assets/fish/molly/): 11 built GLBs across Dalmatian,
 Calico, Lemonhead and Sakura strains, with round, veil and lyre tails. Fish are
@@ -221,7 +221,10 @@ Existing library records and backups stay compatible: the old hidden fish
 counts only size the roster. Mollies loosely shoal intermittently and take short
 solo roams (varying shoal mood; separation, alignment, cohesion), with smooth
 rate-limited turns, banking and a visible body-to-tail swim wave,
-but every fish is drawn with a molly model. The molly GLBs use 512² RGBA embedded textures,
+but every fish is drawn with a molly model. Tail, dorsal and anal/pelvic fin regions carry
+baked per-vertex `_FIN` weights: the tail swings around its peduncle hinge with
+lagging, foreshortening tips, the dorsal sail ripples/flutters, and the anal and
+pelvic fins follow more softly. The molly GLBs use 512² RGBA embedded textures,
 alpha-tested fin cutouts, clearcoat and the same vertex swim shader. See
 [`assets/fish/README.txt`](assets/fish/README.txt) for the catalog and size notes.
 A real molly-only roster, genetics and breeding are planned for later phases.
@@ -350,7 +353,7 @@ docs/ROADMAP.md         agreed multi-tank / editor / catalog / sim plan
 vendor/                 local Three.js 0.160 module + needed addons (offline)
 assets/skins/           photo-derived fish skins (PNG)
 android/                Android WebView wrapper project (see android/README.md)
-dist/                   built APK (FishTankSim-0.2.2-debug.apk)
+dist/                   built APK (FishTankSim-0.2.3-debug.apk)
 tools/make_skins.py     builds the skins from the reference photos
 tools/fetch-refs.mjs    downloads the reference photos
 tools/vendor-three.mjs  re-downloads the vendored Three.js files

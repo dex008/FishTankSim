@@ -10,14 +10,14 @@ site are needed at runtime.
 The repo root contains a debug-signed build:
 
 ```
-../dist/FishTankSim-0.2.2-debug.apk
+../dist/FishTankSim-0.2.3-debug.apk
 ```
 
-Version 0.2.2 temporarily replaces every fish with the built balloon molly GLB models (11 variants, 5–7 cm, loose schooling); all web assets including `assets/fish/molly/` are bundled and loaded at boot.
+Version 0.2.3 keeps the temporary molly-only roster (11 variants, 5–7 cm) and adds intermittent loose schooling plus animated tail/dorsal/anal fins via baked `_FIN` vertex weights; all web assets including `assets/fish/molly/` are bundled and loaded at boot.
 Install it with:
 
 ```bash
-adb install -r ../dist/FishTankSim-0.2.2-debug.apk
+adb install -r ../dist/FishTankSim-0.2.3-debug.apk
 ```
 
 or copy it to the phone and open it (allow installing unknown apps). It is
@@ -98,6 +98,12 @@ WebView 158.0.8127.92):
   `[tanksim] molly roster: 13 fish, 5.2-6.8 cm, 11 variants`; the zoom-in button
   was tapped six times to verify the closer 0.28× camera limit. Old backup JSONs
   from earlier sessions were deleted from the PC and the phone before this test.
+- v0.2.3 (fin/tail animation + intermittent schooling) was installed and verified
+  on the phone only: logcat reported `[tanksim] molly models loaded: 11/11 fin
+  masks: 11/11` and `[tanksim] molly roster: 13 fish, 5.2-6.8 cm, 11 variants`;
+  an 8-second on-device screen recording was inspected frame-by-frame and showed
+  lagging tail sweep/foreshortening, dorsal sail flutter and loose regroup/solo
+  swimming.
 
 ## Backup & restore internals
 

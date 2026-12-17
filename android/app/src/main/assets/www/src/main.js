@@ -24,7 +24,7 @@ const msg = $('msg');
 const qp = new URLSearchParams(location.search);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const REF_TANK = { w: 4.5, h: 3.0, d: 3.0 };
-const APP_VERSION = '0.2.2';
+const APP_VERSION = '0.2.3';
 const PLANT_ORDER = Object.keys(PLANT_CARE);
 const FISH_ORDER = ['angel', 'platy', 'tetra'];
 // Temporary molly-only roster: every fish uses one of the built molly GLBs.
@@ -113,7 +113,12 @@ const MODELS = {};
     }
   }));
   for (const item of loaded) if (item) MODELS[item[0]] = item[1];
-  console.log('[tanksim] molly models loaded:', Object.keys(MODELS).length + '/' + MOLLY_CATALOG.length);
+  let withFin = 0;
+  for (const scene of Object.values(MODELS)) {
+    scene.traverse((o) => { if (o.isMesh && o.geometry.attributes._fin) withFin++; });
+  }
+  console.log('[tanksim] molly models loaded:', Object.keys(MODELS).length + '/' + MOLLY_CATALOG.length,
+    'fin masks:', withFin + '/' + MOLLY_CATALOG.length);
 }
 
 // ---------- library + active-tank bindings ----------
@@ -198,16 +203,44 @@ function makeModelFish(variant, kind, i, g) {
         sh.uniforms.uSwimPh = { value: i * 1.7 };
         sh.uniforms.uSwimAmp = { value: 0.5 };
         sh.uniforms.uLen = { value: localLen };
-        sh.vertexShader = 'uniform float uSwimPh;\nuniform float uSwimAmp;\nuniform float uLen;\n' +
+        sh.vertexShader = 'uniform float uSwimPh;\nuniform float uSwimAmp;\nuniform float uLen;\nattribute vec4 _fin;\n' +
           sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
             float along = clamp(transformed.z / uLen, -0.55, 0.55);
-            float bodyW = (1.0 - smoothstep(-0.35, 0.42, along)) * 0.62;
-            float tailW = smoothstep(0.06, 0.50, -along) * 0.78;
+            float bodyW = (1.0 - smoothstep(-0.35, 0.42, along)) * 0.60;
+            float tailW = smoothstep(0.06, 0.50, -along) * 0.75;
             float swimW = bodyW + tailW;
-            float ph = uSwimPh - along * 5.4;
-            transformed.x += sin(ph) * 0.085 * uSwimAmp * swimW;
-            transformed.x += sin(ph * 0.5 + 0.8) * 0.018 * uSwimAmp * smoothstep(-0.05, 0.45, -along);
-            transformed.y += cos(ph * 0.8 + 0.4) * 0.016 * uSwimAmp * swimW;`);
+            // body wave travels head -> tail (tail lags the head)
+            float ph = uSwimPh + along * 5.2;
+            transformed.x += sin(ph) * 0.070 * uSwimAmp * swimW;
+            transformed.y += cos(ph * 0.8 + 0.4) * 0.012 * uSwimAmp * swimW;
+            transformed.x += sin(ph * 0.5 + 0.8) * 0.016 * uSwimAmp * smoothstep(-0.05, 0.45, -along);
+            // baked fin regions: x=tail, y=dorsal, z=anal/pelvic, w=reserved
+            float ft = _fin.x;
+            float fd = _fin.y;
+            float fa = _fin.z;
+            // caudal fin: swings around a vertical hinge at the peduncle;
+            // the tips lag and ripple (adds visible foreshortening from the side)
+            float tailLag = uSwimPh - 2.0 - ft * 1.7;
+            float tailAng = clamp(sin(tailLag) * 0.90 * uSwimAmp * ft, -0.85, 0.85);
+            float tRoot = -0.24;
+            float dz = transformed.z - tRoot;
+            float ox = transformed.x;
+            float ct = cos(tailAng);
+            float st = sin(tailAng);
+            transformed.x = ox * ct + dz * st;
+            transformed.z = tRoot + dz * ct - ox * st;
+            transformed.y += sin(tailLag - 0.5 + ft * 0.9) * 0.018 * uSwimAmp * ft;
+            // dorsal sail: stays flared, lags and quivers across its span
+            float dph = uSwimPh + 0.5 - fd * 2.2;
+            transformed.x += sin(dph) * 0.050 * uSwimAmp * fd;
+            transformed.y += cos(dph) * 0.028 * uSwimAmp * fd;
+            transformed.z += sin(dph * 0.5 + 0.7) * 0.024 * uSwimAmp * fd;
+            transformed.x += sin(uSwimPh * 2.0 - fd * 3.0) * 0.012 * uSwimAmp * fd;
+            // anal and pelvic fins follow more softly
+            float aph = uSwimPh + 1.0 - fa * 2.0;
+            transformed.x += sin(aph) * 0.048 * uSwimAmp * fa;
+            transformed.y += cos(aph) * 0.022 * uSwimAmp * fa;
+            transformed.z += sin(aph * 0.5 + 0.3) * 0.020 * uSwimAmp * fa;`);
         shaders.push(sh);
       };
       o.material.needsUpdate = true;
@@ -1475,7 +1508,8 @@ function animate() {
       // tail beat follows speed and feeding smoothly
       const throttleTarget = clamp(0.30 + (f.speed / Math.max(f.cruise, 0.001)) * 0.45 + foodBoost * 0.20, 0.25, 1.05);
       f.throttle += (throttleTarget - f.throttle) * Math.min(1, dt * 3.0);
-      const beat = 4.2 + f.throttle * 3.0;
+      // molly tail beat at 5–7 cm: ~1.2–1.9 Hz, faster when feeding
+      const beat = 7.2 + f.throttle * 4.2;
       f.swimPhase += beat * dt;
       const swimPh = f.swimPhase + f.phase;
       if (f.tail) f.tail.rotation.y = Math.PI / 2 + Math.sin(swimPh) * (0.14 + f.throttle * 0.26);
