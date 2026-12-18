@@ -230,8 +230,9 @@ modular kit; B1 stays as the legacy/rollback path:
 
 At this checkpoint: `test_molly_hybrid.gd` **552 checks / 0 fails**, max active
 27,121 triangles; the unchanged B1 test is **789 / 0**, core/world/ui PASS.
-30 hybrid fish: **~512.6 FPS** uncapped at 1280×720 on Intel Arc 140V (desktop
-only; phone not re-measured yet). The hybrid already supports photo detail,
+30 hybrid fish: **~394 FPS** uncapped at 1280×720 on Intel Arc 140V after the
+reference-led colour pass (512.6 before it), desktop only; phone not
+re-measured yet. The hybrid already supports photo detail,
 normal/balloon kit switching, modular tail/dorsal/anal/pelvic/eye nodes and the
 full B1 colour/pattern recipe set. **Not yet done in this pass:** modular
 pectoral fins (painted for now), true blend-shape morphs, phone benchmark, and

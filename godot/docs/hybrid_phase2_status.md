@@ -120,8 +120,10 @@ Results at this checkpoint:
 - OpenGL Compatibility previews rendered without shader errors; images above
   were regenerated from the integrated hybrid kit.
 - Desktop hybrid benchmark (Intel Arc 140V, 30 fish, 1280×720, uncapped):
-  **avg_fps 512.60**, frames 2,564 / 5.002 s, worst frame **3.10 ms**
-  (322.3 FPS). No phone benchmark was run for this hybrid pass.
+  **avg_fps 394.14** after the reference-led colour pass, frames 1,971 / 5.001 s,
+  worst frame **4.41 ms** (226.9 FPS); the pre-colour-pass run was 512.60 FPS,
+  frames 2,564 / 5.002 s, worst 3.10 ms. No phone benchmark was run for this
+  hybrid pass.
 
 ## Known limitations (read before calling Phase 2 finished)
 
