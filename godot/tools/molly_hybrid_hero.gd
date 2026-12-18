@@ -28,25 +28,25 @@ func _run() -> void:
 
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.014, 0.050, 0.064)
+	env.background_color = Color(0.014, 0.024, 0.030)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.82, 0.90, 0.97)
-	env.ambient_light_energy = 0.60
+	env.ambient_light_color = Color(0.93, 0.94, 0.96)
+	env.ambient_light_energy = 0.55
 	var world_env := WorldEnvironment.new()
 	world_env.environment = env
 	root.add_child(world_env)
 
 	var key := DirectionalLight3D.new()
 	key.rotation_degrees = Vector3(-28.0, -70.0, 0.0)
-	key.light_color = Color(1.0, 0.98, 0.95)
-	key.light_energy = 1.65
+	key.light_color = Color(1.0, 0.95, 0.88)
+	key.light_energy = 2.05
 	key.shadow_enabled = false
 	root.add_child(key)
 
 	var fill := DirectionalLight3D.new()
 	fill.rotation_degrees = Vector3(18.0, 115.0, 0.0)
-	fill.light_color = Color(0.76, 0.86, 1.0)
-	fill.light_energy = 0.52
+	fill.light_color = Color(0.82, 0.89, 1.0)
+	fill.light_energy = 0.38
 	fill.shadow_enabled = false
 	root.add_child(fill)
 

@@ -221,8 +221,10 @@ modular kit; B1 stays as the legacy/rollback path:
   [`tools/molly_hybrid_hero.gd`](tools/molly_hybrid_hero.gd),
   [`tools/molly_hybrid_bench.tscn`](tools/molly_hybrid_bench.tscn)
 - status, results and known limits: [`docs/hybrid_phase2_status.md`](docs/hybrid_phase2_status.md)
+- colour research: [`docs/molly_coloration_refs.md`](docs/molly_coloration_refs.md)
 - previews: [hero 3/4](<../docs/previews/molly_hybrid_hero_3q.png>),
   [hero side](<../docs/previews/molly_hybrid_hero_side.png>),
+  [reference-led colour morphs](<../docs/previews/molly_hybrid_colors.png>),
   [main 20](<../docs/previews/molly_hybrid_main.png>),
   [special 12](<../docs/previews/molly_hybrid_specials.png>)
 
@@ -234,6 +236,15 @@ normal/balloon kit switching, modular tail/dorsal/anal/pelvic/eye nodes and the
 full B1 colour/pattern recipe set. **Not yet done in this pass:** modular
 pectoral fins (painted for now), true blend-shape morphs, phone benchmark, and
 rewiring existing scenes from B1 to the hybrid runtime.
+
+**Colour pass:** the first hybrid previews were visually reviewed and the
+coloration was reworked against real balloon molly references (Molly Jaya
+breeder photos + an independent Tropical Fish & Aquariums overview). The shader
+now has a brighter pearl/lavender silver ramp, saturated gold/orange/red
+xanthophores, cobalt→cyan blue, pigment-tinted scale glints and irregular
+dalmatian/tiger spots; preview lighting is no longer blue-washed. See
+[`docs/molly_coloration_refs.md`](docs/molly_coloration_refs.md) and the
+[colour morph sheet](<../docs/previews/molly_hybrid_colors.png>).
 
 ### Local setup notes
 

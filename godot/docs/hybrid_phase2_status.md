@@ -27,8 +27,29 @@ Previews:
 
 - [Hero 3/4 — photo detail, modular fins, recipe pigment](../docs/previews/molly_hybrid_hero_3q.png)
 - [Hero side](../docs/previews/molly_hybrid_hero_side.png)
+- [Reference-led colour morph sheet — platinum, gold, sunkist, dalmatian, calico, blue electric](../docs/previews/molly_hybrid_colors.png)
 - [Main 20 recipes](../docs/previews/molly_hybrid_main.png)
 - [Special 12 recipes](../docs/previews/molly_hybrid_specials.png)
+
+### Reference-led colour pass (after the first Phase 2 commit)
+
+After visual review the muted/grey-blue coloration was reworked against real
+balloon molly references: see [`molly_coloration_refs.md`](molly_coloration_refs.md)
+for the sources (Molly Jaya breeder gallery, Tropical Fish & Aquariums) and the
+morph-by-morph observations.
+
+- Silver/platinum now uses a nonlinear wild-slate → pearl-platinum ramp with a
+  cool lavender pearl tint and brighter belly; gold/sunkist use a saturated
+  yellow → gold/orange → red xanthophore ramp; blue uses cobalt → electric cyan.
+- Scale glints are pigment-tinted (cool pearl on silver, warm gold on xanthic,
+  cyan on blue, muted on melanic), with a faint blue/teal sheen for black fish.
+- Dalmatian/tiger marks are now irregular warped spots of varied radii plus a
+  fine speckle layer, and zebra bars are wider, more ragged.
+- Preview lighting was neutral-warm instead of blue-washed, so colour recipes
+  read closer to their intended hues.
+- New colour sheet tool: `tools/molly_hybrid_colors.gd`; refreshed previews
+  above. Calico/marble still have simpler patterns than the photos (see
+  reference notes §Remaining colour issues).
 
 ## What changed from B1
 

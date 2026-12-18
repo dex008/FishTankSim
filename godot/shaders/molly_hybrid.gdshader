@@ -77,24 +77,45 @@ float fbm3(vec3 p) {
 }
 
 float spot_pattern(vec3 p, float cover) {
-	vec3 q = p * 12.0 + vec3(uSeed * 0.37, uSeed * 0.21, uSeed * 0.53);
+	// Reference: dalmatian / golden-tiger balloon mollies have irregular
+	// black spots in mixed sizes, not a regular dot grid. Warp the cell field
+	// and vary each spot's radius; a second finer layer gives small speckles.
+	vec3 off = vec3(uSeed * 0.37, uSeed * 0.21, uSeed * 0.53);
+	vec3 warp = vec3(
+		vnoise(p * 6.1 + vec3(2.0, 0.0, uSeed * 0.2)),
+		vnoise(p * 5.7 + vec3(0.0, 4.0, uSeed * 0.3)),
+		vnoise(p * 6.5 + vec3(7.0, 1.0, uSeed * 0.1))
+	) - 0.5;
+	vec3 q = p * 10.5 + off + warp * 0.62;
 	vec3 cell = floor(q);
 	vec3 f = fract(q);
 	vec3 h = hash33(cell + 1.7);
-	vec3 center = 0.5 + (h - 0.5) * 0.55;
-	float d = length(f - center);
-	float rad = clamp(0.18 + 0.30 * cover, 0.18, 0.50) * (0.65 + 0.55 * h.y);
-	float spot = smoothstep(rad + 0.035, rad - 0.035, d);
-	float keep = step(1.0 - clamp(cover * 1.8 + 0.10, 0.0, 1.0), h.x);
-	return spot * keep;
+	vec3 center = 0.5 + (h - 0.5) * 0.64;
+	vec3 dv = f - center;
+	dv.z *= 0.88;
+	float rad = clamp(0.13 + 0.34 * cover, 0.14, 0.52) * (0.50 + 0.72 * h.z);
+	float wobble = 0.045 * vnoise(p * 34.0 + cell * 2.3);
+	float spot = 1.0 - smoothstep(rad - 0.045, rad + 0.045, length(dv) + wobble);
+	float density = clamp(cover * 1.55 + 0.08, 0.0, 0.90);
+	float coarse = spot * step(1.0 - density, h.x);
+
+	// fine speckles on body and fins (dalmatian / leopard / tiger)
+	vec3 q2 = p * 23.0 + off * 1.7 + warp * 0.3;
+	vec3 c2 = floor(q2); vec3 f2 = fract(q2);
+	vec3 h2 = hash33(c2 + 3.1);
+	float srad = (0.16 + 0.18 * cover) * (0.55 + 0.55 * h2.y);
+	float speck = 1.0 - smoothstep(srad - 0.05, srad + 0.05, length(f2 - (0.5 + (h2 - 0.5) * 0.55)));
+	float fine = speck * step(1.0 - clamp(cover * 0.85, 0.0, 0.42), h2.x);
+	return max(coarse, fine * 0.69);
 }
 
 float bar_pattern(vec3 p, float cover) {
-	float warp = vnoise(p * vec3(2.6, 2.6, 2.6) + vec3(uSeed * 0.3, 1.9, uSeed * 0.7)) * 4.5;
-	float s = sin(p.z * 24.0 + warp + p.y * 1.5);
+	float warp = vnoise(p * vec3(2.6, 2.6, 2.6) + vec3(uSeed * 0.3, 1.9, uSeed * 0.7)) * 5.2;
+	warp += vnoise(p * 7.5 + vec3(1.0, 4.0, uSeed)) * 0.8;
+	float s = sin(p.z * 19.0 + warp + p.y * 1.8);
 	float th = mix(0.85, -0.45, clamp(cover, 0.0, 1.0));
 	float bar = smoothstep(th, th + 0.16, s);
-	float ragged = 0.82 + 0.18 * smoothstep(0.15, 0.75, vnoise(p * 8.0 + vec3(2.0, uSeed, 4.0)));
+	float ragged = 0.72 + 0.28 * smoothstep(0.12, 0.72, vnoise(p * 8.0 + vec3(2.0, uSeed, 4.0)));
 	return bar * ragged;
 }
 
@@ -130,7 +151,7 @@ float piebald_pattern(vec3 p, float cover) {
 		return 0.0;
 	}
 	float n = fbm3(p * 2.7 + vec3(uSeed * 0.45, 5.0, uSeed * 0.15));
-	float th = 0.82 - 0.62 * clamp(cover, 0.0, 1.0);
+	float th = 0.83 - 0.66 * clamp(cover, 0.0, 1.0);
 	return smoothstep(th - 0.05, th + 0.05, n);
 }
 
@@ -139,7 +160,7 @@ float xantho_patch(vec3 p) {
 		return 1.0;
 	}
 	float n = fbm3(p * 3.1 + vec3(7.0, 3.0, uSeed * 0.2));
-	float m = smoothstep(0.42, 0.60, n);
+	float m = smoothstep(0.39, 0.56, n);
 	return mix(1.0, m, uXanthoPatchy);
 }
 
@@ -176,34 +197,43 @@ void fragment() {
 	float maturity = clamp(uMaturity, 0.0, 1.0);
 
 	// ---- dermal base: silver / slate with optional blue iridescence ----------
-	vec3 base = mix(vec3(0.33, 0.38, 0.38), vec3(0.86, 0.89, 0.88), clamp(uSilver, 0.0, 1.0));
-	float irid = vnoise(p * 9.0 + vec3(uSeed * 0.4, 1.0, 3.0));
-	base = mix(base, vec3(0.30, 0.61, 0.91), clamp(uBlue * (0.55 + 0.45 * irid), 0.0, 1.0));
-	base = mix(base, vec3(0.35, 0.52, 0.78), uBlue * 0.20);
+	// Reference-led palette: slate wild-type -> pearl silver/platinum;
+	// cobalt->electric-cyan iridescence for blue strains.
+	float silver_k = smoothstep(0.0, 0.90, clamp(uSilver, 0.0, 1.0) * 1.12);
+	vec3 base = mix(vec3(0.30, 0.33, 0.36), vec3(0.96, 0.95, 0.91), silver_k);
+	float irid = vnoise(p * 8.5 + vec3(uSeed * 0.4, 1.0, 3.0));
+	// Platinum pearls have a faint lavender/cool sheen, not flat white.
+	vec3 pearl_tone = mix(vec3(0.97, 0.96, 0.92), vec3(0.83, 0.86, 0.98), 0.35 + 0.25 * irid);
+	base = mix(base, pearl_tone, smoothstep(0.35, 0.90, silver_k) * 0.35);
+	vec3 cobalt = vec3(0.035, 0.16, 0.58);
+	vec3 electric = vec3(0.045, 0.46, 0.86);
+	base = mix(base, mix(cobalt, electric, smoothstep(0.28, 0.82, irid)), clamp(uBlue * 1.15, 0.0, 1.0));
+	base = mix(base, vec3(0.10, 0.26, 0.56), uBlue * 0.18);
 	if (is_body) {
-		base *= 1.0 - 0.30 * back;
-		base = mix(base, base * 1.14 + 0.025, belly * 0.55);
+		base *= 1.0 - 0.22 * back;
+		base = mix(base, base * 1.13 + 0.03, belly * 0.62);
 	}
 
 	// ---- xanthophores (yellow / gold / orange / red) --------------------------
-	vec3 xcol = mix(vec3(0.95, 0.83, 0.28), vec3(1.0, 0.58, 0.12), smoothstep(0.0, 0.55, uXanthoHue));
-	xcol = mix(xcol, vec3(0.93, 0.28, 0.22), smoothstep(0.55, 1.0, uXanthoHue));
-	vec3 head_xcol = mix(vec3(1.0, 0.58, 0.12), vec3(0.93, 0.28, 0.22), uHeadHue);
+	// lemon -> 24K gold -> sunkist/tangerine -> red/pink from real colour morphs.
+	vec3 xcol = mix(vec3(1.0, 0.79, 0.035), vec3(1.0, 0.42, 0.010), smoothstep(0.0, 0.55, uXanthoHue));
+	xcol = mix(xcol, vec3(0.95, 0.15, 0.035), smoothstep(0.55, 1.0, uXanthoHue));
+	vec3 head_xcol = mix(vec3(1.0, 0.42, 0.010), vec3(0.95, 0.13, 0.025), uHeadHue);
 	float head_hue_mix = clamp(head * max(0.0, uHeadBoost - 1.0), 0.0, 1.0);
 	xcol = mix(xcol, head_xcol, head_hue_mix);
 	float xpatch = xantho_patch(p);
-	float xboost = 1.0 + 0.55 * max(0.0, uHeadBoost - 1.0) * head;
+	float xboost = 1.0 + 0.78 * max(0.0, uHeadBoost - 1.0) * head;
 	float xm = clamp(uXantho * xpatch * xboost * mix(0.25, 1.0, maturity), 0.0, 1.0);
 	base = mix(base, xcol, xm);
 
 	// ---- melanin pattern ------------------------------------------------------
 	float gate = smoothstep(0.02, 0.20, maturity);
 	float melanin = uMelaninOn * gate * melanin_pattern(p, uMelaninCover);
-	base = mix(base, vec3(0.012, 0.014, 0.016), clamp(melanin, 0.0, 1.0));
+	base = mix(base, vec3(0.020, 0.023, 0.028), clamp(melanin, 0.0, 1.0));
 
 	// ---- piebald / white leucophore patches (after melanin) -------------------
 	float white = piebald_pattern(p, uPiebaldCover) * gate;
-	base = mix(base, vec3(0.93, 0.94, 0.93), white * 0.96);
+	base = mix(base, vec3(0.94, 0.94, 0.91), white * 0.96);
 
 	// ---- optional somatic mosaic overlay (cosmetic only) ----------------------
 	if (uMosaic > 0.001) {
@@ -229,11 +259,23 @@ void fragment() {
 
 	// ---- photographic detail layer: scales, gill, mouth, fin rays ------------
 	// (linear-space texture sample; strengthens scale contrast over flat B1)
-	float shade = mix(0.64, 1.15, clamp(detail, 0.0, 1.0));
+	float shade = mix(0.66, 1.20, clamp(detail, 0.0, 1.0));
 	if (!is_body) {
-		shade = mix(0.68, 1.16, clamp(detail, 0.0, 1.0));
+		shade = mix(0.70, 1.20, clamp(detail, 0.0, 1.0));
 	}
 	base *= shade;
+	// Iridescent scale glints: cool pearl on silver/platinum, warm gold on
+	// xanthic fish, electric cyan on blue strains. Kept subtle on melanic fish.
+	float glint = smoothstep(0.52, 0.96, clamp(detail, 0.0, 1.0));
+	float warm = clamp(uXantho + max(0.0, uHeadBoost - 1.0) * 0.35, 0.0, 1.0);
+	vec3 glint_tint = mix(vec3(0.68, 0.67, 1.0), vec3(1.0, 0.72, 0.10), warm);
+	glint_tint = mix(glint_tint, vec3(0.12, 0.60, 1.0), clamp(uBlue * 0.90, 0.0, 1.0));
+	base += glint_tint * glint * (0.085 + 0.06 * uSilver) * (1.0 - 0.82 * clamp(uMelaninCover, 0.0, 1.0));
+	// Black mollies are not dead-flat black: velvet-dark scales with a faint
+	// blue/teal sheen, as in the reference photos.
+	float dark = smoothstep(0.72, 0.93, uMelaninCover) * uMelaninOn * gate;
+	vec3 dark_sheen = mix(vec3(0.022, 0.034, 0.048), vec3(0.042, 0.078, 0.105), vnoise(p * 5.2 + vec3(1.0, uSeed * 0.2, 4.0)));
+	base += dark_sheen * dark * (0.48 + 0.62 * clamp(detail, 0.0, 1.0));
 
 	ALBEDO = base;
 	ALPHA = texel.a;
