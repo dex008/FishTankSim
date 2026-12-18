@@ -96,27 +96,32 @@ const LIGHT_ORDER := ["nanoClip", "slimLed", "fullSpectrum", "pendant", "twinBar
 const LIGHTS := {
 	"nanoClip": {
 		"label": "Nano clip LED", "short": "Nano clip", "powerW": 8,
-		"coverage": 3.0, "factor": 0.85, "tint": Color(0.902, 0.984, 1.0),
+		"coverage": 3.0, "factor": 0.85, "tint": Color(0.78, 0.90, 1.0),
+		"render_gain": 0.58, "glow_height": 0.56,
 		"note": "Compact clip-on light for nano and mini tanks."
 	},
 	"slimLed": {
 		"label": "Slim LED bar", "short": "Slim bar", "powerW": 18,
-		"coverage": 4.5, "factor": 0.97, "tint": Color(0.922, 0.984, 1.0),
+		"coverage": 4.5, "factor": 0.97, "tint": Color(0.88, 0.96, 1.0),
+		"render_gain": 0.80, "glow_height": 0.27,
 		"note": "Low-profile bar for 30–45 cm tanks."
 	},
 	"fullSpectrum": {
 		"label": "Full-spectrum planted LED", "short": "Full spectrum", "powerW": 30,
-		"coverage": 5.5, "factor": 1.12, "tint": Color(1.0, 0.945, 0.839),
+		"coverage": 5.5, "factor": 1.12, "tint": Color(1.0, 0.92, 0.78),
+		"render_gain": 1.00, "glow_height": 0.44,
 		"note": "Warm planted-spectrum bar with strong output."
 	},
 	"pendant": {
 		"label": "Pendant LED", "short": "Pendant", "powerW": 45,
-		"coverage": 6.5, "factor": 1.25, "tint": Color(1.0, 0.957, 0.886),
+		"coverage": 6.5, "factor": 1.25, "tint": Color(1.0, 0.85, 0.64),
+		"render_gain": 1.16, "glow_height": 0.82,
 		"note": "Suspended fixture for taller 60–90 L tanks."
 	},
 	"twinBar": {
 		"label": "Twin-tube LED bar", "short": "Twin tube", "powerW": 55,
-		"coverage": 7.0, "factor": 1.38, "tint": Color(0.949, 0.984, 1.0),
+		"coverage": 7.0, "factor": 1.38, "tint": Color(0.82, 0.94, 1.0),
+		"render_gain": 1.36, "glow_height": 0.34,
 		"note": "High-output twin-tube bar for 90 L tanks."
 	}
 }

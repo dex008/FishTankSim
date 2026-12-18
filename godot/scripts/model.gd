@@ -389,6 +389,17 @@ static func tick_sim(record: Dictionary, tank_dims: Vector3, step: bool = true) 
 	if step:
 		var filter_spec: Dictionary = TSData.FILTERS.get(str(sim["filterType"]), TSData.FILTERS["hob"])
 		var bio: float = float(filter_spec["bio"])
+		# Fish always excrete a little ammonia, even between feedings. This
+		# steady bioload is what makes biofilter capacity visible: a canister
+		# holds NH3 lower than a fish toilet, and a switched-off filter climbs.
+		# 13 fish in 36 L produce ~0.0065 ppm NH3 per 1 s simulation tick.
+		var fish_n: int = TSData.fish_count(record)
+		var water_l: float = float(maxi(1, water_liters(record)))
+		sim["nh3"] = float(sim["nh3"]) + 0.0005 * float(fish_n) * (36.0 / water_l)
+		# Filter flow drives surface gas exchange too; bio media drives NH3/NO2.
+		var flow_factor: float = clampf(float(filter_spec.get("flow", 300.0)) / 300.0, 0.70, 2.0)
+		if not sim["filter"]:
+			flow_factor = 0.55
 		if sim["filter"]:
 			sim["nh3"] = float(sim["nh3"]) * (1.0 - 0.20 * bio)
 			sim["no2"] = float(sim["no2"]) * (1.0 - 0.16 * bio)
@@ -404,10 +415,15 @@ static func tick_sim(record: Dictionary, tank_dims: Vector3, step: bool = true) 
 		var system: Dictionary = TSData.CO2_SYSTEMS.get(str(sim["co2System"]), TSData.CO2_SYSTEMS["none"])
 		var target_co2: float = float(system["target"]) if (sim["co2On"] and float(system["target"]) > 0.0) else 3.0
 		sim["co2"] = float(sim["co2"]) + (target_co2 - float(sim["co2"])) * 0.025
-		var ph_target: float = (7.0 if sim["light"] else 6.85) - (0.55 if sim["co2On"] else 0.0)
+		var light_metrics := lighting_metrics(str(sim["lightModel"]), tank_dims, float(sim["lightDim"]))
+		var light_intensity: float = clampf(float(light_metrics["intensity"]), 0.0, 1.25)
+		var light_factor: float = light_intensity if sim["light"] else 0.0
+		# pH follows actual dissolved CO2, not the on/off switch: it only drops
+		# as CO2 dissolves. Lamp intensity drives photosynthesis/O2 as well.
+		var ph_target: float = 7.0 - 0.024 * (float(sim["co2"]) - 3.0) - (0.0 if sim["light"] else 0.08)
 		sim["ph"] = float(sim["ph"]) + (ph_target - float(sim["ph"])) * 0.04
-		var o2_target: float = (7.8 if sim["air"] else 5.6) - (0.35 if sim["co2On"] else 0.0)
-		sim["o2"] = float(sim["o2"]) + (o2_target - float(sim["o2"])) * 0.15 + (0.03 if sim["light"] else -0.05)
+		var o2_target: float = 5.55 + (2.20 if sim["air"] else 0.0) + 0.38 * (flow_factor - 1.0) - (0.35 if sim["co2On"] else 0.0)
+		sim["o2"] = float(sim["o2"]) + (o2_target - float(sim["o2"])) * 0.15 + (0.045 * light_factor if sim["light"] else -0.05)
 		sim["o2"] = clampf(float(sim["o2"]), 4.5, 8.6)
 		sim["temp"] = float(sim["temp"]) + (25.2 - float(sim["temp"])) * 0.05
 		sim["no3"] = maxf(0.0, float(sim["no3"]) - (0.06 if sim["light"] else 0.01))

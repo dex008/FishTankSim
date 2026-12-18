@@ -178,6 +178,12 @@ func _ready() -> void:
 	if rec0.is_empty():
 		rec0 = library["tanks"][0]
 	_bind_runtime(rec0)
+	var dbg_light := OS.get_environment("GODOT_DEBUG_LIGHT")
+	if not dbg_light.is_empty() and TSData.LIGHTS.has(dbg_light):
+		active_record["sim"]["lightModel"] = dbg_light
+		active_world.apply_lighting(active_record["sim"])
+		_sync_tank_ui()
+		_update_equip_info()
 	var warm := OS.get_environment("GODOT_WARMUP_TICKS")
 	if not warm.is_empty():
 		for i in range(clampi(int(warm), 0, 500)):
@@ -210,8 +216,9 @@ func _setup_env_camera() -> void:
 	sky.sky_material = sm
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.55, 0.72, 0.86)
-	env.ambient_light_energy = 0.42
+	# Neutral/dim ambient so the selected lamp profile dominates the tank.
+	env.ambient_light_color = Color(0.40, 0.50, 0.60)
+	env.ambient_light_energy = 0.30
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 1.0
 	we.environment = env
@@ -419,7 +426,10 @@ func _on_setup_selected(index: int, field: String) -> void:
 		"filter":
 			sim["filterType"] = val
 			active_world.set_filter(val)
-			_set_msg("%s installed." % str(TSData.FILTERS.get(val, {}).get("label", val)))
+			var fdef: Dictionary = TSData.FILTERS.get(val, {})
+			_set_msg("%s installed — %d L/h, bio %d%%. Watch NH₃/NO₂ respond over the next few seconds." % [
+				str(fdef.get("label", val)), int(fdef.get("flow", 0)),
+				int(round(float(fdef.get("bio", 0.0)) * 100.0))])
 			_update_equip_info()
 			_tick_active(false)
 			_persist(true)
@@ -429,6 +439,12 @@ func _on_setup_selected(index: int, field: String) -> void:
 				sim["co2On"] = false
 			active_world.set_co2_system(val)
 			active_world.set_co2_active(bool(sim["co2On"]) and val != "none")
+			if val == "none":
+				_set_msg("CO₂ system removed.")
+			else:
+				var cdef: Dictionary = TSData.CO2_SYSTEMS.get(val, {})
+				_set_msg("%s installed — press the CO₂ power button to start injection (target %d ppm)." % [
+					str(cdef.get("label", val)), int(cdef.get("target", 0))])
 			_update_power_buttons()
 			_update_equip_info()
 			_tick_active(false)
@@ -436,6 +452,10 @@ func _on_setup_selected(index: int, field: String) -> void:
 		"lightModel":
 			sim["lightModel"] = val
 			active_world.apply_lighting(sim)
+			var ldef: Dictionary = TSData.LIGHTS.get(val, {})
+			_set_msg("%s installed — %d W, dimmer %d%%. Tank lighting and plant spectrum updated." % [
+				str(ldef.get("label", val)), int(ldef.get("powerW", 0)),
+				int(round(float(sim["lightDim"])))])
 			_update_equip_info()
 			_tick_active(false)
 			_persist(true)

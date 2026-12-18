@@ -73,7 +73,8 @@ func _initialize() -> void:
 	TSModel.tick_sim(rec, dims, true)
 	check(approx(float(s["co2"]), 3.0), "co2 target 3 when injection off")
 	check(approx(float(s["ph"]), 7.0), "ph target 7 with light on")
-	check(approx(float(s["o2"]), 7.66), "o2 update 7.66")
+	# O2 now includes lamp-intensity photosynthesis + filter-flow gas exchange.
+	check(approx(float(s["o2"]), 7.66282, 0.001), "o2 update includes light + flow")
 	check(approx(float(s["no3"]), 4.9865), "no3 nitrification minus uptake")
 	check(approx(float(s["rootTabs"]), 0.2994), "root tabs decay")
 	check(approx(float(s["no2"]), 0.0), "no2 stays zero initially")

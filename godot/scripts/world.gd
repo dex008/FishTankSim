@@ -142,6 +142,7 @@ var fill_light: OmniLight3D
 var caustics_mat: ShaderMaterial
 var rays: Array = []
 var ray_mats: Array = []
+var light_visual_power := 1.0
 var aerator_bubbles: CPUParticles3D
 var dust_particles: CPUParticles3D
 
@@ -1062,8 +1063,13 @@ func apply_lighting(sim: Dictionary) -> void:
 	var bri: float = dim_v / 100.0 if on else 0.0
 	var light_spec: Dictionary = TSData.LIGHTS.get(model, TSData.LIGHTS["fullSpectrum"])
 	var tint: Color = light_spec["tint"]
-	var model_boost: float = clampf(0.82 + 0.18 * float(light_spec["factor"]), 0.85, 1.12)
-	var p: float = bri * model_boost
+	# Lamp types must be visibly different, not just 3-7% energy changes:
+	# cool/weak nano clip -> neutral slim -> warm planted/full spectrum ->
+	# warm pendant -> bright cool twin tube. render_gain is a rendering-only
+	# multiplier; TSModel.lighting_metrics still uses factor/coverage for plants.
+	var gain: float = float(light_spec.get("render_gain", 1.0))
+	var p: float = bri * gain
+	light_visual_power = p if on else 0.0
 	for key in light_strips:
 		for mat in light_strips[key]:
 			var base_tint: Color = TSData.LIGHTS.get(key, TSData.LIGHTS["fullSpectrum"])["tint"]
@@ -1071,12 +1077,25 @@ func apply_lighting(sim: Dictionary) -> void:
 			(mat as StandardMaterial3D).albedo_color = Color(base_tint.r * k, base_tint.g * k, base_tint.b * k, 1.0)
 	if dir_light != null:
 		dir_light.light_color = tint
-		dir_light.light_energy = (0.35 + 1.0 * p) if on else 0.12
+		dir_light.light_energy = (0.20 + 1.75 * p) if on else 0.06
 	if glow_light != null:
+		glow_light.position = Vector3(0.0, dims.y / 2.0 + float(light_spec.get("glow_height", 0.6)), 0.0)
 		glow_light.light_color = tint
-		glow_light.light_energy = (0.6 + 2.2 * p) if on else 0.35
+		glow_light.light_energy = (0.30 + 3.20 * p) if on else 0.10
+		glow_light.omni_range = maxf(5.0, dims.y * (2.2 + 0.25 * p))
+		glow_light.omni_attenuation = 1.25
+	if fill_light != null:
+		# The old constant blue fill washed every lamp toward the same colour.
+		fill_light.light_color = tint.lerp(Color(0.08, 0.26, 0.38), 0.55)
+		fill_light.light_energy = (0.12 + 0.55 * p) if on else 0.12
 	if caustics_mat != null:
-		caustics_mat.set_shader_parameter("uOn", (0.08 + 0.92 * bri) if on else 0.05)
+		caustics_mat.set_shader_parameter("uOn", (0.06 + 1.02 * p) if on else 0.03)
+	for rm in ray_mats:
+		var rm_mat := rm as StandardMaterial3D
+		if rm_mat != null:
+			var a: float = rm_mat.albedo_color.a
+			var ry: Color = tint.lerp(Color(0.55, 0.85, 1.0), 0.25)
+			rm_mat.albedo_color = Color(ry.r, ry.g, ry.b, a)
 	for ray in rays:
 		ray.visible = on and bri > 0.02
 
@@ -1682,7 +1701,8 @@ func _update_light_effects(t: float) -> void:
 	var on := bool(record.get("sim", {}).get("light", true))
 	for i in range(ray_mats.size()):
 		var rm: StandardMaterial3D = ray_mats[i]
-		var alpha: float = (0.055 if on else 0.008) + sin(t * 1.3 + float(i)) * 0.012
+		var boost: float = clampf(0.55 + 0.65 * light_visual_power, 0.35, 1.5)
+		var alpha: float = ((0.055 if on else 0.008) + sin(t * 1.3 + float(i)) * 0.012) * boost
 		alpha = clampf(alpha, 0.0, 0.2)
 		var col: Color = rm.albedo_color
 		rm.albedo_color = Color(col.r, col.g, col.b, alpha)

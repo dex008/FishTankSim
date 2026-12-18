@@ -229,7 +229,8 @@ modular kit; B1 stays as the legacy/rollback path:
   [main 20](<../docs/previews/molly_hybrid_main.png>),
   [special 12](<../docs/previews/molly_hybrid_specials.png>),
   [Windows tank UI](<../docs/previews/molly_hybrid_tank_windows.png>),
-  [Windows tank orbit close-up](<../docs/previews/molly_hybrid_tank_windows_closeup.png>)
+  [Windows tank orbit close-up](<../docs/previews/molly_hybrid_tank_windows_closeup.png>),
+  [lamp-type lighting comparison](<../docs/previews/lighting_lamp_compare_windows.png>)
 
 At this checkpoint: `test_molly_hybrid.gd` **552 checks / 0 fails**, max active
 27,121 triangles; the unchanged B1 test is **789 / 0**, core/world/ui PASS.
@@ -265,6 +266,22 @@ earlier 6-hybrid + 7-legacy A/B mix; `TANKSIM_HYBRID=0` restores all-legacy.
 `test_hybrid_tank.gd` 56/0; full tests remain green. Windows Desktop export
 preset and local build are in `godot/build/windows/`; the rebuilt exe ran the
 default 40 L all-hybrid tank (captures above).
+
+**Lighting & equipment feedback pass (2026-12-18, after tank review):**
+- Lamp type now visibly changes the tank: each model has its own colour
+  temperature, `render_gain`, top-glow height/energy, fill, caustic power and
+  ray colour. Nano clip is cool/dim, slim neutral, full-spectrum warm, pendant
+  warmer/brighter and twin-tube bright/cool; key energy spans 1.01 to 2.10 at
+  80%. Scene ambient was neutralised so it no longer washes all lamps alike.
+  See [the lamp comparison](<../docs/previews/lighting_lamp_compare_windows.png>).
+- Equipment now has visible water-parameter effects: baseline fish waste gives
+  filter bio capacity something to process; filter flow drives O2 gas exchange;
+  pH follows actual dissolved CO2; lamp intensity drives photosynthetic O2.
+  Default 30 s: canister NH3 0.026 vs HOB 0.049 ppm, O2 8.39 vs 8.02 mg/L;
+  weak-bio fish toilet leaves NO2 0.028 ppm. Details and limitations:
+  [`docs/lighting_equipment_pass.md`](docs/lighting_equipment_pass.md).
+- New `tools/test_lighting_equipment.gd` **34/0**; `test_core` updated for the
+  intentional O2 formula change and PASS; all other tests remain green.
 
 ### Local setup notes
 
