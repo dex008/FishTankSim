@@ -128,7 +128,8 @@ class      = "normal"    if liability < 1.2
   `health_penalty = clamp(0.10 * (liability - 1.2), 0, 0.45)`; applies to
   fertility, fry survival and stress sensitivity. Inbreeding adds its own
   penalty. High-liability fish are not automatically dead; they are harder to
-  keep/breed well.
+  keep/breed well. This penalty is **sublethal and does not cap adult size**;
+  excellent care can produce a large, well-filled balloon fish (see §4.4).
 
 ### 4.2 Tail, dorsal, pectoral
 
@@ -207,7 +208,49 @@ Approximate visual classes (final palette is in the shader spec):
   `Blue Electric`, `Ninja`, etc.) are produced from combinations above plus
   QTL ranges — see `strains_catalog.json`. Tuning these is expected.
 
-### 4.4 Pattern and colour recipe handoff
+### 4.4 Growth, adult size and environmental expression
+
+**Size is separate from shape.** `Sb` + `short_mod` decide how short/round the
+body is; the `body_size` QTL and the environment decide how large the fish
+actually grows. A show-quality balloon molly is therefore short and deep but can
+still be long overall: high `short_mod` with high `body_size` and good care can
+reach 7 cm standard length or slightly more.
+
+Draft growth model (tune after implementation):
+
+```
+base_SL_cm      = 6.0 for a female, 5.4 for a male (with body_size = 0)
+size_factor     = 0.85 + 0.08 * body_size          # score 0..6 -> 0.85..1.33
+max_SL_cm       = base_SL_cm * size_factor
+care_growth     = 0.75 .. 1.00                     # from daily care index below
+realized_SL_cm  = max_SL_cm * care_growth
+```
+
+- `care_index` is a 0..1 weighted blend of daily tank observations: nutrition /
+  food quality 0.30, water quality and oxygen 0.25, temperature fit 0.15,
+  space / stocking density 0.15, health and stress 0.15 (draft weights).
+- Growth is fastest in fry/juvenile stages. Sustained low care during the growth
+  window causes **stunting**: a persistent penalty up to ~20% on `max_SL_cm`.
+  Improved care can recover part of the lost growth before adulthood, but a
+  prolonged bad start is not fully reversible. Once adult, length is fixed.
+- High `body_size` (5–6) + `care_growth` ≥ 0.9 gives the large show-size fish;
+  low `body_size` or poor care gives a small fish regardless of morph.
+- **Environmental expression:** good care cannot create alleles, but it removes
+  suppression. It raises `condition_sail`/`condition`, colour saturation,
+  carotenoid colour, fin extension and realized size within the genetic
+  potential. Bad care (stress, poor diet, bad water) can suppress those traits
+  in a genetically capable fish — a reversible phenotypic effect, not a
+  mutation.
+- The balloon **shape** is genetic and is not "cured" or created by care; good
+  care produces a large, full, wide short-body balloon, poor care a small
+  stunted one.
+- `body_size` is independent of colour/fin loci, so large size can be selected
+  into any colour/fin strain. The strain registry (§7) may include a size target
+  band.
+- UI should show standard length in cm, a growth/care indicator, and a
+  "stunted" marker when the growth window was poor.
+
+### 4.5 Pattern and colour recipe handoff
 
 The genotype/QTL/stage evaluator outputs an **AppearanceRecipe** consumed by the
 shader/renderer. The renderer must not run its own random genetics. Recipe
@@ -240,6 +283,10 @@ Provisional game-time defaults (tunable; game clock is paused when not playing):
   a different genotype.
 - **Gravid:** belly depth blend increases in pregnancy; gravid spot darkens in
   the vent region. Fins/colour otherwise unchanged.
+- **Growth/condition:** `condition` (0..1) is built from the tank's nutrition,
+  water quality, temperature, space and health/stress. It drives growth rate and
+  condition-dependent trait expression as described in §4.4; the typical adult
+  standard length is shown in cm and is fixed once adult.
 
 ## 6. Inheritance, sex, mutation and inbreeding
 
@@ -324,10 +371,20 @@ Assuming `A_` and normal QTL unless stated:
 Monte Carlo tests should run e.g. 20,000 offspring per cross and check
 frequencies within statistical tolerance.
 
+Additional unit scenarios for growth and environment:
+
+- high `body_size`, excellent care → adult female reaches ~7–8 cm, including a
+  balloon morph at 7 cm+ (wide, short but large);
+- same genotype, poor care during fry/juvenile → stunted adult (~15–25% shorter)
+  with partial recovery after care improves before adulthood;
+- genetically capable sailfin/colour fish under poor care → suppressed fin or
+  colour; improved care restores expression (phenotype, not genotype);
+- `health_penalty` from balloon liability must not change `max_SL_cm`.
+
 ## 9. UI / data rules
 
 - Fish always show phenotype: stage, sex (once mature), colour/pattern class,
-  fins, health, pregnancy.
+  fins, health, pregnancy, standard length in cm and a care/growth indicator.
 - **DNA test in v1 sandbox is free** and shows the germline genotype of major
   loci and the QTL scores; somatic mutations are listed separately as
   "not inherited".

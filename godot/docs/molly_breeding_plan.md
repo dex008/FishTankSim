@@ -28,12 +28,17 @@ changed yet. The current Godot build remains the v0.2.3 full simulator.
 - **Mutations** follow germline/somatic biology: some are inherited, some are
   not, and adult colour can also change through normal maturation, diet,
   hormones, stress or a late-expressed allele.
+- **Post-genotype potential:** phenotype is genotype + environment. Good
+  nutrition/water quality lets a genetically large fish (including a balloon
+  morph) reach its full show size (7 cm+); poor early care can stunt growth, and
+  condition-dependent colour/fins can be suppressed or brought out. See
+  [`genetics_spec_v1.md`](genetics_spec_v1.md) §4.4.
 
 ## Documents in this package
 
 | Document | Purpose |
 |---|---|
-| [`genetics_spec_v1.md`](genetics_spec_v1.md) | Gene/QTL tables, phenotype formulas, age/sex/condition expression, inheritance, mutations, inbreeding, strain-locking rules |
+| [`genetics_spec_v1.md`](genetics_spec_v1.md) | Gene/QTL tables, phenotype formulas, growth/adult size and environment, age/sex/condition expression, inheritance, mutations, inbreeding, strain-locking rules |
 | [`base_asset_spec_v1.md`](base_asset_spec_v1.md) | Required Blender/GLB base kit: body blend shapes, modular fins, eyes, masks, shader appearance recipe, budgets, Godot runtime |
 | [`nano_banana_prompts_v1.md`](nano_banana_prompts_v1.md) | 13 copy-paste prompts for Gemini/Nano Banana reference sheets |
 | [`strains_catalog.json`](../data/molly/strains_catalog.json) | Draft canonical strain catalog (26 colour/pattern families) with aliases, legacy asset ids and draft genotype/QTL templates |
@@ -61,9 +66,9 @@ changed yet. The current Godot build remains the v0.2.3 full simulator.
 | Milestone | Content | Exit criteria |
 |---|---|---|
 | **B1 — Base molly kit** | Blender base body (normal + balloon blend shapes, age/sex/gravid shapes), modular fins, eyes, `COLOR_0` masks; Godot `MollyVisual` scene; procedural pattern shader; 3–5 test genomes | Normal + balloon, adult male/female, fry/juvenile/adult, round/lyre/veil/butterfly, sailfin, longfin pectoral, eye colours render in Godot; phone FPS stays acceptable |
-| **B2 — Genetics core** | Major loci + QTL, phenotype evaluator, deterministic appearance recipe, inheritance, mutation classes, inbreeding, unit tests | Cross ratios match spec; all catalogue strain templates produce distinct phenotypes; 10-generation simulation stable |
+| **B2 — Genetics core** | Major loci + QTL, phenotype evaluator, growth/size and care expression, deterministic appearance recipe, inheritance, mutation classes, inbreeding, unit tests | Cross ratios match spec; catalogue templates produce distinct phenotypes; high body_size + good care reaches show size (7 cm+ balloon), poor care stunts; 10-generation simulation stable |
 | **B3 — Individuals & UI** | Per-fish records, inspector, pedigree, DNA/genotype view, strain picker in new-tank wizard, strain book | Old tank records migrate to synthetic individuals; new tanks can be stocked from a chosen strain |
-| **B4 — Breeding loop** | Sexing, gestation, fry, growth stages, bioload coupling, fry survival, population control, time controls | Breeding produces viable, correctly staged fry; backup/restore roundtrips individuals |
+| **B4 — Breeding loop** | Sexing, gestation, fry, growth stages and care-based growth/stunting, bioload coupling, fry survival, population control, time controls | Breeding produces viable, correctly staged fry; growth/size responds to care; backup/restore roundtrips individuals |
 | **B5 — Lock strain** | Fixation metrics, test-cross, strain registration, hidden-recessive handling | A player can stabilise and register a line; catalogue/aliases still resolve |
 
 ## Data flow and compatibility

@@ -165,44 +165,40 @@ STYLE: exact orthographic, no 3/4 angles, no tilt; flat even shadowless studio l
 Do not include: balloon/short body, female body, gravid belly, female triangular anal fin, needle/wire/detached gonopodium, missing gonopodium, sailfin, lyre, veil, butterfly, long fins, spots, patches, yellow/orange/red pigment, extra fins, extra fish, shadows, tank, plants, labels, watermark.
 ```
 
-## NB-03 — Balloon/short-body adult female, strict 6-view
+## NB-03 — Balloon/short-body adult female, strict 6-view (v2, edit path)
 
 **Output file:** `ref_NB03_balloon_female.png`
-**Attachment:** `_molly_tmp/reference_pack/style_lemonhead_round.jpeg` **only**
-for balloon proportions/render style. Ignore its yellow colour, pattern and
-conflicting fin detail. Do not attach the normal-body sheet for body shape.
+
+**Why v2:** the accepted v1 passed the layout and morph test but scored lower
+than NB-01/NB-02 because the dorsal fin sat at the top of the "short" range and
+the head/back carried a warm yellow-olive cast. v2 edits the same sheet to
+neutralise the colour and clearly shorten the dorsal fin, keeping everything
+else identical.
+
+**Attachment:** `ref_NB03_balloon_female.jpeg` (the v1 sheet itself).
+
+### Hard acceptance checklist
+
+- [ ] exact same 6 views, layout, pose, scale and fish identity as the attached v1;
+- [ ] dorsal fin clearly a **neutral short dorsal**: height/area reduced by
+      about 30%, low compact fan along the back, not tall/sail-like (same
+      attachment point, same in all side views);
+- [ ] clean **cool neutral silver-gray**: no yellow, olive, beige, gold or tan
+      cast on head, cheeks, back, belly or fins; dark eye; no spots/patches;
+- [ ] still a balloon/short-body female: short compressed torso, deep rounded
+      belly, normal female anal fin, no gonopodium, round tail;
+- [ ] background #f2f2f2, no text/labels/watermark.
 
 ```text
-Use the attached lemonhead balloon molly sheet ONLY as a reference for balloon/short-body proportions, six-view rendering style and scale detail. Ignore its yellow colour and any conflicting pattern; follow the identity and colours in this prompt.
+Edit this reference sheet in place. Keep the exact 6-panel layout, camera angles, background, lighting, rendering style, resolution and the same 6 views (left side / front / right side on the top row; rear / top / underside on the bottom row). Do not add, remove, duplicate or rearrange any panel.
 
-Create a professional scientific fish turnaround reference sheet (not an aquarium scene) of one adult female balloon / short-body molly.
+Keep the same adult female balloon / short-body molly, same head, mouth, dark eye, gill cover, balloon torso, female anal fin, round tail, pelvic and pectoral fins, and the same pose and scale. Make only these two corrections:
 
-FISH IDENTITY — must be identical in every panel:
-- adult female balloon / short-body morph: shortened spine and compressed torso with a deep rounded belly, appearing noticeably shorter and rounder than a normal molly; keep the head, mouth, dark round eye, gill cover and fins clearly molly-like (NOT a pufferfish, NOT a disc fish, NOT a frog).
-- no gonopodium; normal female anal fin; no gravid belly beyond the natural balloon roundness.
-- wild-type neutral silver-gray colour with fine scale rows and subtle silvery sheen; NO black spots, NO patches, NO yellow/orange/red pigment, NO blue neon; dark round eye with one small highlight.
-- neutral short rounded tail fin (not lyre, not veil, not butterfly); neutral short dorsal fin (not sailfin, not long/veil); small neutral pale translucent pectoral, pelvic and anal fins; all fins intact with visible rays; no long flowing fins.
+1. DORSAL FIN — shorten the dorsal fin into a neutral short dorsal fin: reduce its height and area by about 30%, making it a low compact rounded/fan-shaped fin sitting along the back, with short fin rays. It must NOT be tall, sail-like or high. Keep its attachment position; keep tail, anal, pelvic and pectoral fins unchanged.
 
-STRICT 6-VIEW ORTHOGRAPHIC LAYOUT — 2 rows x 3 columns, same fish, same scale, whole fish inside every panel, generous margins:
-TOP ROW, left to right:
-1. LEFT SIDE view — camera exactly perpendicular to the fish's side; fish horizontal, head pointing RIGHT, tail pointing LEFT.
-2. FRONT view — camera directly in front of the mouth looking back along the body axis; left/right symmetric.
-3. RIGHT SIDE view — camera exactly perpendicular to the other side; fish horizontal, head pointing LEFT, tail pointing RIGHT.
-BOTTOM ROW, left to right:
-4. REAR VIEW — camera directly behind the tail looking forward toward the head; the tail fin points to the camera and is centered/foreshortened; the body looks compact/oval with the dorsal ridge at the top and paired fins at the sides; the head is hidden behind the body. Do NOT draw a side view or a top view here.
-5. TOP view — camera directly above the fish; fish vertical in frame, head at TOP, tail at BOTTOM; the dorsal fin ridge lies exactly on the centre line; both pectoral fins symmetric.
-6. UNDERSIDE view — camera directly below the fish; fish vertical in frame, head at TOP, tail at BOTTOM; pale belly, paired pelvic fins and the small anal vent centered; the dorsal fin is not visible in front.
+2. COLOUR — neutralise the colour: remove all warm yellow, olive, beige, tan and golden cast from the head, cheeks, back, belly and fins. Make the fish clean cool neutral wild-type silver-gray: slightly darker neutral gray along the back, bright silver flanks, pale silver-white belly, subtle cool silvery sheen, pale translucent neutral-gray fins. NO yellow, NO beige, NO gold, NO orange, NO spots, NO patches. Keep the dark eye.
 
-Exactly one of each view is required: one left side, one front, one right side, one rear, one top, one underside. Do NOT repeat the top view. Do NOT replace the rear view with another top view.
-
-STYLE / CAMERA:
-- exact orthographic projection, zero perspective distortion, no 3/4 angles, no tilted fish; flat side profiles; all panels aligned to an even grid; same fish length and scale in every panel (except natural foreshortening in front/rear views).
-- flat, even, shadowless studio lighting; clean high-resolution natural-history / aquarium reference look.
-- plain uniform very light neutral gray background exactly #f2f2f2, no gradient, no vignette, no shadows, no reflections, no floor or horizon, no tank, no plants, no decor, no extra fish.
-
-OUTPUT: 3:2 landscape, highest available resolution, sharp eye, scales and fin rays. Absolutely no text, labels, numbers, arrows, titles, watermarks, logos, borders or measurement lines.
-
-Do not include: normal elongated body, gonopodium, gravid belly, black spots, patches, yellow/orange/red pigment, sailfin, lyre, veil, butterfly or long flowing fins, pufferfish/disc-fish anatomy, missing eyes, 3/4 views, duplicate top views, a missing rear view, extra fins, extra fish, shadows, tank, plants, labels, watermark.
+No gonopodium. Keep the balloon / short-body shape exactly (do not elongate the body, do not turn it into a pufferfish). Keep the plain #f2f2f2 background, soft even light, no text, labels, numbers or watermarks. Everything not mentioned here stays identical to the reference.
 ```
 
 ## NB-04 — Balloon/short-body adult male, strict 6-view (v2, edit path)

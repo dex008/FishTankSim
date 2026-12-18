@@ -43,9 +43,12 @@ godot/scripts/molly_visual.gd              # recipe/stage/fin application
 
 - Blender authoring: head **-Y**, up **+Z**, left/right **X**; glTF export with
   **+Y up** (default) → Godot/glTF: head **+Z**, up **+Y**, side **X**.
-- Adult female length = **1.0 unit** (head tip to tail tip, excluding veil
-  extension); game maps fish length to 5–8 cm. Adult male is slightly shorter/
-  slimmer via `body_male` blend shape and sex scaling.
+- Authored adult female = **1.0 unit** (head tip to tail tip, excluding veil
+  extension). Runtime node scale = `standard_length_cm / 6.0` (base female 6.0 cm,
+  male base 5.4 cm), so a 7 cm balloon is ~1.17 scale with the `body_balloon`
+  shape — short/wide, but a large fish. Size comes from `body_size` QTL and care
+  (`genetics_spec_v1.md` §4.4); it is independent of the balloon blend shape.
+  Adult male is otherwise slightly slimmer via `body_male`.
 - Origin at mid-body; all meshes under the `MollyVisual` root with identity
   transforms. Fin nodes carry their own attachment pivot (see §4).
 - Normals/tangents clean; scale applied; no negative scale; no custom glTF
@@ -204,7 +207,7 @@ Each fin mesh must include:
     "gonopodium": true
   },
   "eye": { "iris": "dark" },
-  "body": { "balloon": 0.8, "gravid": 0.0, "male": 0.9 },
+  "body": { "balloon": 0.8, "gravid": 0.0, "male": 0.9, "length_cm": 7.1 },
   "mosaic": []
 }
 ```
@@ -236,6 +239,8 @@ Each fin mesh must include:
    - set per-fin scale/drape/sneaky values via shader params or node scale.
 3. Apply AppearanceRecipe to `Mat_Body`, each visible fin material, and eye
    materials. Cache per-fish materials if per-fish uniforms are used.
+   Apply root scale from `body.length_cm / 6.0` (adult); size is independent of
+   fin/body shape.
 4. Run swim animation (shader time/phase; same tail-wave idea as v0.2.3 but
    with vertex-color fin weights and per-fish phase/throttle). Pectoral flutter
    uses fin G/B weights.
@@ -297,6 +302,9 @@ front/top view for thickness.
       nodes and Body blend shapes found.
 - [ ] Normal body and `body_balloon` render as clearly different silhouettes;
       male/female, fry/juvenile/subadult/adult, gravid all distinguishable.
+- [ ] A 7 cm+ large balloon (high `short_mod` + high `body_size` + good care)
+      renders as wide/short but genuinely large at correct cm scale; a stunted
+      balloon stays the same shape at a smaller scale.
 - [ ] All tail/dorsal/pectoral/anal variants swap correctly; gonopodium appears
       on adult males; sneaky low-dorsal case renders visually low-fin with
       `sneaky` flag.
