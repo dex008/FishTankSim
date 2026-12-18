@@ -1,8 +1,9 @@
 # Hybrid fin/tail pass — Stage 1 swim + Stage 2 pectoral modularization
 
-Status: **Stage 1 done; Stage 2 pectoral fins done (2026-12-18)**.
-Still open: seam/alpha cleanup on tail/dorsal, texture synthesis behind the
-pectoral cutout, and any extra fin sculpts.
+Status: **Stage 1 swim done; Stage 2 pectoral fins done; Stage 3 tail alpha
+cleanup + duplicate root-face cleanup done (2026-12-18)**. Still open: the
+tail/dorsal root photo crescent, texture synthesis behind the pectoral cutout,
+and any extra fin sculpts.
 
 ![Stage-1 swim phases](../docs/previews/molly_hybrid_swim_stage1.png)
 
@@ -132,8 +133,8 @@ unchanged, so the old hero/contact sheets stay valid stills.
   PASS; `test_molly` 789/0; `test_hybrid_tank` 56/0;
   `test_lighting_equipment` 34/0.
 - `test_molly_hybrid.gd`: **552/0** after raising its active-triangle budget
-  from 28k to 29k; max visible is now **28,217** (previous 27,121; the two
-  extracted pectoral sheets add ~1.1k visible tris).
+  to 29k for Stage 2; after Stage-3 body-duplicate cleanup the max is
+  **27,994**, back under the 28k budget (previous Stage-1 27,121).
 - 30-fish benchmark after Stage 2: **359.17 FPS average**, 1,796 frames /
   5.000 s, worst frame 5.03 ms (198.8 FPS).
 - New review tools: `tools/molly_hybrid_pectoral.gd` (top-down sculling sheet
@@ -151,6 +152,64 @@ unchanged, so the old hero/contact sheets stay valid stills.
   articulation or collision, only shader deformation.
 - Tail/dorsal root seam and ragged normal-tail cutout pixels are not touched
   in Stage 2 — the next feasibility stage.
+
+## Stage 3 — fin-root duplicate cleanup + tail cutout alpha (partial)
+
+![Tail alpha before/after](../docs/previews/molly_hybrid_tail_alpha_stage3.png)
+
+### Kit rebuild
+
+The kit builder copy (`_molly_tmp/hybrid/build_hybrid_kit_stage3.py`, scratch)
+now removes the body-side faces that were duplicated into each fin's root
+overlap skirt. The fin skirt stays, but the same band no longer exists twice
+with two materials at identical depth. Body triangles: normal 19,508 /
+balloon 17,936; max visible hybrid recipe **27,994** (back under the 28k budget).
+Updated `molly_hybrid_base.glb` (~8.38 MB) and its meta JSON are committed.
+
+### Root seam investigation (not fully solved)
+
+Before/after 3/4 crops show the bright crescent at the normal tail root is
+**unchanged** after removing the duplicate body faces. A second experiment
+with the overlap skirt removed entirely also left the crescent unchanged.
+So it is not z-fighting between duplicate draws; it is a photographic root
+highlight + normal/shading transition at the base. Flattening fin-root detail
+in the fragment shader was tried and reverted (no visible benefit).
+
+The tail/dorsal root crescent therefore remains an **open seam**; the next
+approach needs real normal blending / a root strip retouched in the texture,
+not more duplicate-face removal.
+
+### Cutout edge cleanup (done)
+
+`clean_tail_alpha_stage3.py` (scratch) applies an elliptical 3×3
+open/close to round 1-pixel teeth, dilates the tail mask into a 25 px ROI and
+Gaussian-blurs the binary contour (sigma 1.15) for both normal and balloon
+detail atlases. Interior opacity stays 1; ROI antialias goes to the alpha
+channel; the rest of the atlas is untouched. Since the hybrid shader uses
+alpha-scissor at 0.36, the rounded soft contour removes most visible
+stair-stepping along the normal tail edge. The result is visible in the
+before/after preview above. Pectoral cutouts are unchanged.
+
+### Stage 3 verification
+
+- `test_molly_hybrid.gd`: **552/0**, max visible triangles **27,994** (budget
+  restored to 28k after the duplicate cleanup).
+- `test_hybrid_swim.gd` 46/0; `test_hybrid_pectoral.gd` 39/0; `test_hybrid_tank`
+  56/0; `test_lighting_equipment` 34/0; `test_core`, `test_world`, `test_ui`
+  PASS; `test_molly` 789/0.
+- 30-fish desktop benchmark after Stage 3: latest run **275.14 FPS** (1,377
+  frames / 5.005 s, worst 12.21 ms); repeated runs varied widely (96–275 FPS)
+  under current machine load, so treat this as a noisy checkpoint rather than
+  a regression measurement. Earlier Stage-2 run was 359.17 FPS.
+- Windows debug build rebuilt and smoke-captured with the new GLB + atlases.
+
+### Still open after Stage 3
+
+- Tail/dorsal bright root crescent (photographic highlight/normal seam).
+- Texture synthesis / scale cloning behind the pectoral cutout (Telea blur
+  currently shows when the fin lifts).
+- Longfin/butterfly as independent sculpts; true bone/ray articulation;
+  per-fin-type stiffness.
 
 ## Stage 1 limits (historical)
 

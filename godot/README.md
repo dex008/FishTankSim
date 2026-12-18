@@ -233,10 +233,11 @@ modular kit; B1 stays as the legacy/rollback path:
   [lamp-type lighting comparison](<../docs/previews/lighting_lamp_compare_windows.png>),
   [Stage-1 articulated swim phases](<../docs/previews/molly_hybrid_swim_stage1.png>),
   [Stage-2 pectoral kinds](<../docs/previews/molly_hybrid_pectoral_variants.png>),
-  [Stage-2 pectoral sculling phases](<../docs/previews/molly_hybrid_pectoral_sculling.png>)
+  [Stage-2 pectoral sculling phases](<../docs/previews/molly_hybrid_pectoral_sculling.png>),
+  [Stage-3 tail cutout alpha before/after](<../docs/previews/molly_hybrid_tail_alpha_stage3.png>)
 
 At this checkpoint: `test_molly_hybrid.gd` **552 checks / 0 fails**, max active
-28,217 triangles after Stage-2 pectorals; the unchanged B1 test is **789 / 0**, core/world/ui PASS.
+27,994 triangles after Stage-3 fin-root/alpha cleanup; the unchanged B1 test is **789 / 0**, core/world/ui PASS.
 30 hybrid fish: **~253 FPS** uncapped at 1280×720 on Intel Arc 140V after the
 blue-electric/calico correction (394 after the first colour pass; 512.6 at
 initial Phase 2), worst frame 15.44 ms, desktop only; phone not re-measured yet.
@@ -304,11 +305,21 @@ inside a traced fan cutout, over an inpainted body detail atlas. Recipe
 role 5 sculls/lifts the free edge with side phase. New cutout assets
 `molly_hybrid_pectoral_normal.png` / `_balloon.png`; detail atlases now
 inpainted. New `tools/test_hybrid_pectoral.gd` **39/0**; `test_molly_hybrid`
-552/0 with triangle budget raised to 29k (actual 28,217); 30-fish benchmark
+552/0 with 28k triangle budget (actual 27,994); 30-fish benchmark
 **359.17 FPS**. Details, previews and open limits:
 [`docs/hybrid_fin_swim_pass.md`](docs/hybrid_fin_swim_pass.md).
-Still open: seamless scale synthesis behind the lifting fin, tail/dorsal root
-seam + ragged normal-tail cutout cleanup, and true fin-type stiffness/bones.
+Still open: seamless scale synthesis behind the lifting fin, the tail/dorsal
+root photo seam, and true fin-type stiffness/bones.
+
+**Fin/tail pass — Stage 3 cleanup (partial, 2026-12-18):** kit rebuild now
+removes body-side faces duplicated into fin root skirts (single surface at
+each root; max visible **27,994** so the 28k budget is restored). Tail detail
+atlases for both kits got elliptical open/close + Gaussian antialias inside the
+tail ROI — [before/after preview](<../docs/previews/molly_hybrid_tail_alpha_stage3.png>).
+The bright crescent at the normal tail root was **not** fixed by duplicate
+removal or shader highlight flattening; it is a photographic/normal highlight
+and remains open for a root-normal blend/retouch pass. Full details:
+[`docs/hybrid_fin_swim_pass.md`](docs/hybrid_fin_swim_pass.md).
 
 ### Local setup notes
 

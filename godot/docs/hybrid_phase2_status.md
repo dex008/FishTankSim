@@ -35,6 +35,7 @@ Previews:
 - [Stage-1 articulated swim phases — top-down, 3 recipes × 6 phases](../docs/previews/molly_hybrid_swim_stage1.png)
 - [Stage-2 modular pectoral kinds — normal / longfin / butterfly](../docs/previews/molly_hybrid_pectoral_variants.png)
 - [Stage-2 pectoral sculling phases — top-down](../docs/previews/molly_hybrid_pectoral_sculling.png)
+- [Stage-3 tail cutout alpha before/after — 3/4 zoom](../docs/previews/molly_hybrid_tail_alpha_stage3.png)
 
 ### Reference-led colour pass (after the first Phase 2 commit)
 
@@ -95,8 +96,8 @@ morph-by-morph observations.
 - Per kit: Body, 4 tail modules, 3 dorsal modules, FinAnalFemale,
   FinAnalMaleGonopodium, FinPelvic, EyeL, EyeR.
 - Active body triangles: Normal 19,731; Balloon 18,159 (including their dorsal
-  ridges). Maximum visible triangles in any test recipe: **28,217** (after
-  Stage 2 added the two extracted pectoral sheets).
+  ridges). Maximum visible triangles in any test recipe: **27,994** (after
+  Stage 3 removed body faces duplicated under fin roots).
 - Node naming: `KitNormal/Normal_Body`, `Normal_FinTailRound`, …; kit lookup in
   `MollyHybridVisual` uses the B1 suffix names (`Body`, `FinTailRound`, …).
 - Textures are 1024²; the detail map is neutral so the same kit serves all
@@ -126,7 +127,7 @@ godot --path godot --rendering-driver opengl3 --resolution 1280x720 res://tools/
 Results at this checkpoint:
 
 - `test_molly_hybrid.gd`: **552 checks, 0 failures**; all 32 recipes pass;
-  maximum visible triangles 28,217 (post-Stage-2 pectorals).
+  maximum visible triangles 27,994 (post-Stage-3 fin-root cleanup).
 - `test_molly.gd`: **789 checks, 0 failures** (legacy B1 kit unaffected).
 - `test_core.gd`, `test_world.gd`, `test_ui.gd`: all **PASS**.
 - OpenGL Compatibility previews rendered without shader errors; images above
@@ -195,10 +196,20 @@ normal / longfin / butterfly (vertex stretch about the root, plus
 pose remains the original photo fan. New assets:
 `molly_hybrid_pectoral_normal.png`, `_balloon.png`; `molly_hybrid_detail_*`
 are now inpainted. New `test_hybrid_pectoral.gd`: 39/0. `test_molly_hybrid`
-triangle budget raised to 29k (actual 28,217); 30-fish benchmark 359.17 FPS.
+triangle budget restored to 28k (actual 27,994 after Stage-3 body-duplicate
+cleanup); 30-fish benchmark 359.17 FPS.
 Details, previews and open limits (soft inpaint behind lifting fin, stretched
 variants instead of new sculpts, seam/alpha cleanup still open) are in
 [`hybrid_fin_swim_pass.md`](hybrid_fin_swim_pass.md).
+
+**Stage 3 fin-root / alpha cleanup (partial):** kit rebuild removes body faces
+that were duplicated into fin root skirts (single surface at roots; max visible
+triangles 27,994, back under 28k). Tail detail-atlas alpha is opened/closed and
+Gaussian-antialiased inside the tail ROI for both kits; before/after preview
+above shows the cleaner normal-tail edge. The bright crescent at the normal
+tail root was **not** fixed by duplicate removal or shader highlight
+flattening; it is a photographic/normal base highlight and remains open.
+Details: [`hybrid_fin_swim_pass.md`](hybrid_fin_swim_pass.md).
 
 ## Known limitations (read before calling Phase 2 finished)
 
@@ -214,9 +225,12 @@ variants instead of new sculpts, seam/alpha cleanup still open) are in
   `body_male`, `body_gravid` and `age_*` morph targets exist only on the legacy
   B1 body.
 - **Fin variants are photo-deformation derivatives**, not fresh sculpts. Root
-  joins show a faint bright seam in some 3/4 views (especially the normal tail
-  root); the normal tail edge still has a few ragged source-cutout pixels.
-  Source fin masks are alpha cutouts, so extreme close-ups are not perfect.
+  joins show a faint bright crescent in some 3/4 views (especially the normal
+  tail root); Stage 3 removed duplicate body faces under the fin skirts and
+  smoothed the tail cutout alpha (normal/balloon), so the ragged edge is much
+  cleaner, but the root highlight seam remains open and needs normal blending
+  or root-strip retouching. Source fin masks are alpha cutouts, so extreme
+  close-ups are not perfect.
 - **Generator provenance is scratch.** The deterministic kit builder and region
   label preparation are `_molly_tmp/hybrid/build_hybrid_kit.py` and
   `make_hybrid_regions.py`, using the approved NB-01/NB-03 .blend prototypes and

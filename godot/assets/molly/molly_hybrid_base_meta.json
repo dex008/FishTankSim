@@ -40,7 +40,7 @@
           -0.15265771149901586
         ]
       },
-      "triangles": 40142
+      "triangles": 39919
     },
     "balloon": {
       "root": "KitBalloon",
@@ -78,7 +78,7 @@
           -0.24709355793624502
         ]
       },
-      "triangles": 39966
+      "triangles": 39743
     }
   }
 }
