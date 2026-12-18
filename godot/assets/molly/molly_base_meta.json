@@ -1,0 +1,717 @@
+{
+  "model": "molly_base",
+  "version": 1,
+  "units": "adult round-tail female is 1.0 unit nose to tail tip (~6 cm)",
+  "axes": "Godot: head +Z, up +Y, side X; Blender authoring head -Y, up +Z",
+  "shape_keys": [
+    "body_balloon",
+    "body_male",
+    "body_gravid",
+    "age_fry",
+    "age_juvenile",
+    "age_subadult"
+  ],
+  "anchors": {
+    "FinTailRound": [
+      0.0,
+      0.0,
+      -0.3
+    ],
+    "FinTailVeil": [
+      0.0,
+      0.0,
+      -0.3
+    ],
+    "FinTailLyre": [
+      0.0,
+      0.0,
+      -0.3
+    ],
+    "FinTailButterfly": [
+      0.0,
+      0.0,
+      -0.3
+    ],
+    "FinDorsalShort": [
+      0.0,
+      0.148709,
+      -0.04
+    ],
+    "FinDorsalSail": [
+      0.0,
+      0.148709,
+      -0.04
+    ],
+    "FinDorsalVeil": [
+      0.0,
+      0.148709,
+      -0.04
+    ],
+    "FinAnalFemale": [
+      0.0,
+      -0.124299,
+      -0.155
+    ],
+    "FinAnalMaleGonopodium": [
+      0.0,
+      -0.126929,
+      -0.14
+    ],
+    "FinPelvicL": [
+      -0.03,
+      -0.134853,
+      -0.02
+    ],
+    "FinPelvicR": [
+      0.03,
+      -0.134853,
+      -0.02
+    ],
+    "FinPectoralNormalL": [
+      -0.082627,
+      -0.006,
+      0.18
+    ],
+    "FinPectoralNormalR": [
+      0.082627,
+      -0.006,
+      0.18
+    ],
+    "FinPectoralLongfinL": [
+      -0.082627,
+      -0.006,
+      0.18
+    ],
+    "FinPectoralLongfinR": [
+      0.082627,
+      -0.006,
+      0.18
+    ],
+    "FinPectoralButterflyL": [
+      -0.082627,
+      -0.006,
+      0.18
+    ],
+    "FinPectoralButterflyR": [
+      0.082627,
+      -0.006,
+      0.18
+    ],
+    "EyeL": [
+      -0.06297,
+      0.05,
+      0.33
+    ],
+    "EyeR": [
+      0.06297,
+      0.05,
+      0.33
+    ]
+  },
+  "shape_deltas": {
+    "body_balloon": {
+      "FinTailRound": [
+        0.0,
+        0.0,
+        0.091
+      ],
+      "FinTailVeil": [
+        0.0,
+        0.0,
+        0.091
+      ],
+      "FinTailLyre": [
+        0.0,
+        0.0,
+        0.091
+      ],
+      "FinTailButterfly": [
+        0.0,
+        0.0,
+        0.091
+      ],
+      "FinDorsalShort": [
+        0.0,
+        0.047587,
+        0.0546
+      ],
+      "FinDorsalSail": [
+        0.0,
+        0.047587,
+        0.0546
+      ],
+      "FinDorsalVeil": [
+        0.0,
+        0.047587,
+        0.0546
+      ],
+      "FinAnalFemale": [
+        0.0,
+        -0.039776,
+        0.0707
+      ],
+      "FinAnalMaleGonopodium": [
+        0.0,
+        -0.040617,
+        0.0686
+      ],
+      "FinPelvicL": [
+        -0.0042,
+        -0.043153,
+        0.0518
+      ],
+      "FinPelvicR": [
+        0.0042,
+        -0.043153,
+        0.0518
+      ],
+      "FinPectoralNormalL": [
+        -0.010794,
+        -0.001792,
+        0.0238
+      ],
+      "FinPectoralNormalR": [
+        0.010794,
+        -0.001792,
+        0.0238
+      ],
+      "FinPectoralLongfinL": [
+        -0.010794,
+        -0.001792,
+        0.0238
+      ],
+      "FinPectoralLongfinR": [
+        0.010794,
+        -0.001792,
+        0.0238
+      ],
+      "FinPectoralButterflyL": [
+        -0.010794,
+        -0.001792,
+        0.0238
+      ],
+      "FinPectoralButterflyR": [
+        0.010794,
+        -0.001792,
+        0.0238
+      ],
+      "EyeL": [
+        -7.1e-05,
+        0.000128,
+        0.0028
+      ],
+      "EyeR": [
+        7.1e-05,
+        0.000128,
+        0.0028
+      ]
+    },
+    "body_male": {
+      "FinTailRound": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinTailVeil": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinTailLyre": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinTailButterfly": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinDorsalShort": [
+        0.0,
+        -0.008923,
+        0.0
+      ],
+      "FinDorsalSail": [
+        0.0,
+        -0.008923,
+        0.0
+      ],
+      "FinDorsalVeil": [
+        0.0,
+        -0.008923,
+        0.0
+      ],
+      "FinAnalFemale": [
+        0.0,
+        0.007458,
+        0.0
+      ],
+      "FinAnalMaleGonopodium": [
+        0.0,
+        0.007616,
+        0.0
+      ],
+      "FinPelvicL": [
+        0.0021,
+        0.008091,
+        0.0
+      ],
+      "FinPelvicR": [
+        -0.0021,
+        0.008091,
+        0.0
+      ],
+      "FinPectoralNormalL": [
+        0.005397,
+        0.000336,
+        0.0
+      ],
+      "FinPectoralNormalR": [
+        -0.005397,
+        0.000336,
+        0.0
+      ],
+      "FinPectoralLongfinL": [
+        0.005397,
+        0.000336,
+        0.0
+      ],
+      "FinPectoralLongfinR": [
+        -0.005397,
+        0.000336,
+        0.0
+      ],
+      "FinPectoralButterflyL": [
+        0.005397,
+        0.000336,
+        0.0
+      ],
+      "FinPectoralButterflyR": [
+        -0.005397,
+        0.000336,
+        0.0
+      ],
+      "EyeL": [
+        3.5e-05,
+        -2.4e-05,
+        0.0
+      ],
+      "EyeR": [
+        -3.5e-05,
+        -2.4e-05,
+        0.0
+      ]
+    },
+    "body_gravid": {
+      "FinTailRound": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinTailVeil": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinTailLyre": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinTailButterfly": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinDorsalShort": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinDorsalSail": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinDorsalVeil": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinAnalFemale": [
+        0.0,
+        -0.03094,
+        0.0
+      ],
+      "FinAnalMaleGonopodium": [
+        0.0,
+        -0.031732,
+        0.0
+      ],
+      "FinPelvicL": [
+        -0.0015,
+        -0.033713,
+        0.0
+      ],
+      "FinPelvicR": [
+        0.0015,
+        -0.033713,
+        0.0
+      ],
+      "FinPectoralNormalL": [
+        -0.002248,
+        -0.000816,
+        0.0
+      ],
+      "FinPectoralNormalR": [
+        0.002248,
+        -0.000816,
+        0.0
+      ],
+      "FinPectoralLongfinL": [
+        -0.002248,
+        -0.000816,
+        0.0
+      ],
+      "FinPectoralLongfinR": [
+        0.002248,
+        -0.000816,
+        0.0
+      ],
+      "FinPectoralButterflyL": [
+        -0.002248,
+        -0.000816,
+        0.0
+      ],
+      "FinPectoralButterflyR": [
+        0.002248,
+        -0.000816,
+        0.0
+      ],
+      "EyeL": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "EyeR": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "age_fry": {
+      "FinTailRound": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinTailVeil": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinTailLyre": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinTailButterfly": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinDorsalShort": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinDorsalSail": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinDorsalVeil": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinAnalFemale": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinAnalMaleGonopodium": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinPelvicL": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinPelvicR": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinPectoralNormalL": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinPectoralNormalR": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinPectoralLongfinL": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinPectoralLongfinR": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinPectoralButterflyL": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinPectoralButterflyR": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "EyeL": [
+        -0.009282,
+        0.00737,
+        0.0
+      ],
+      "EyeR": [
+        0.009282,
+        0.00737,
+        0.0
+      ]
+    },
+    "age_juvenile": {
+      "FinTailRound": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinTailVeil": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinTailLyre": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinTailButterfly": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinDorsalShort": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinDorsalSail": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinDorsalVeil": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinAnalFemale": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinAnalMaleGonopodium": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinPelvicL": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinPelvicR": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinPectoralNormalL": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinPectoralNormalR": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinPectoralLongfinL": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinPectoralLongfinR": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinPectoralButterflyL": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinPectoralButterflyR": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "EyeL": [
+        -0.004219,
+        0.00335,
+        0.0
+      ],
+      "EyeR": [
+        0.004219,
+        0.00335,
+        0.0
+      ]
+    },
+    "age_subadult": {
+      "FinTailRound": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinTailVeil": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinTailLyre": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinTailButterfly": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinDorsalShort": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinDorsalSail": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinDorsalVeil": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinAnalFemale": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinAnalMaleGonopodium": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinPelvicL": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinPelvicR": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinPectoralNormalL": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinPectoralNormalR": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinPectoralLongfinL": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinPectoralLongfinR": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinPectoralButterflyL": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "FinPectoralButterflyR": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "EyeL": [
+        -0.001688,
+        0.00134,
+        0.0
+      ],
+      "EyeR": [
+        0.001688,
+        0.00134,
+        0.0
+      ]
+    }
+  },
+  "fin_shapes": {
+    "round": {
+      "length": 0.2,
+      "root_half_height": 0.045,
+      "tip_half_height": 0.125
+    },
+    "lyre": {
+      "length": 0.36,
+      "root_half_height": 0.045,
+      "tip_half_height": 0.28
+    },
+    "veil": {
+      "length": 0.46,
+      "root_half_height": 0.05,
+      "tip_half_height": 0.32
+    },
+    "butterfly": {
+      "length": 0.28,
+      "root_half_height": 0.05,
+      "tip_half_height": 0.27
+    }
+  }
+}
