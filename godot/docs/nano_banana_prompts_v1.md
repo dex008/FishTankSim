@@ -520,6 +520,8 @@ Each panel shows a side close-up of a molly head from the gill cover forward, fa
 4. BLUE DIAMOND eye — bright iridescent blue iris with a faceted diamond-like gradient and a dark pupil; neutral silver-gray head.
 
 Keep eye size, placement, mouth, gill cover and head scales identical and biologically plausible in all four panels. No labels, no arrows, no colour names in the image.
+
+The final image must be a 3:2 landscape sheet with exactly 4 equal panels in one horizontal row, the same head scale and crop in each. Before answering, check that the four irises are clearly distinct — near-black, deep ruby, warm amber, bright blue diamond — that the ruby-eye fish alone has a pale golden-white head with no black pigment, that the other three heads are neutral silver-gray, and that there is no text, label or arrow.
 ```
 
 ## NB-10 — Colour sheet 1: classic colour lines
