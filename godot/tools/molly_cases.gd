@@ -18,9 +18,10 @@ static func _base_recipe() -> Dictionary:
 		"color": {
 			"silver": 0.65, "melanin": true, "cover": 0.0, "pattern": "spots",
 			"piebald": 0.0, "xantho": 0.0, "xantho_patchy": 0.0, "xantho_hue": 0.0,
-			"blue": 0.0, "head_boost": 1.0, "maturity": 1.0, "saturation": 1.0,
+			"blue": 0.0, "head_boost": 1.0, "head_hue": 0.0, "maturity": 1.0, "saturation": 1.0,
 			"gravid_spot": 0.0, "stress": 0.0,
 		},
+		"mosaic": {"strength": 0.0, "seed": 0.0},
 		"swim_amp": 0.0,
 	}
 
@@ -37,6 +38,12 @@ static func _mk(name: String, stage: String, sex: String, color: Dictionary, opt
 	for k in fins:
 		r["fins"][k] = fins[k]
 	r["eye"]["iris"] = str(opts.get("iris", "dark"))
+	if opts.has("length_cm"):
+		r["length_cm"] = float(opts["length_cm"])
+	if opts.has("mosaic"):
+		var mosaic: Dictionary = opts["mosaic"]
+		r["mosaic"]["strength"] = float(mosaic.get("strength", 0.0))
+		r["mosaic"]["seed"] = float(mosaic.get("seed", 0.0))
 	for k in color:
 		r["color"][k] = color[k]
 	return r
@@ -64,4 +71,21 @@ static func cases() -> Array:
 		_mk("gravid balloon", "adult", "F", {"silver": 0.72}, {"seed": 28, "balloon": 1.0, "gravid": 1.0}),
 		_mk("amber eye", "adult", "F", {"silver": 0.90, "melanin": false}, {"seed": 29, "iris": "amber"}),
 		_mk("zebra", "adult", "F", {"silver": 0.72, "cover": 0.50, "pattern": "bars", "xantho": 0.0}, {"seed": 30}),
+	]
+
+
+static func special_cases() -> Array:
+	return [
+		_mk("lemonhead", "adult", "F", {"silver": 0.45, "xantho": 0.55, "xantho_hue": 0.12, "head_boost": 1.8, "head_hue": 0.65}, {"seed": 31, "balloon": 1.0}),
+		_mk("sunkist", "adult", "F", {"silver": 0.45, "xantho": 0.90, "xantho_hue": 0.48}, {"seed": 32, "balloon": 1.0}),
+		_mk("marble", "adult", "F", {"silver": 0.72, "cover": 0.65, "xantho": 0.15}, {"seed": 33, "balloon": 1.0}),
+		_mk("sakura", "adult", "F", {"silver": 0.80, "melanin": false, "cover": 0.0, "piebald": 0.35, "xantho": 0.70, "xantho_patchy": 0.85, "xantho_hue": 0.85, "head_hue": 0.85, "head_boost": 1.2}, {"seed": 34, "balloon": 1.0}),
+		_mk("golden panda", "adult", "F", {"silver": 0.72, "cover": 0.42, "piebald": 0.40, "xantho": 0.75, "xantho_patchy": 0.8, "xantho_hue": 0.30}, {"seed": 35, "balloon": 1.0}),
+		_mk("sneaky sail", "adult", "M", {"silver": 0.72}, {"seed": 36, "fins": {"gonopodium": true, "dorsal": "sail", "sneaky": true}}),
+		_mk("mosaic", "adult", "F", {"silver": 0.72}, {"seed": 37, "mosaic": {"strength": 0.75, "seed": 7.5}}),
+		_mk("large balloon 7.2 cm", "adult", "F", {"silver": 0.72}, {"seed": 38, "balloon": 1.0, "length_cm": 7.2}),
+		_mk("stunted balloon 4.8 cm", "adult", "F", {"silver": 0.72}, {"seed": 39, "balloon": 1.0, "length_cm": 4.8}),
+		_mk("sakura blue-eye", "adult", "F", {"silver": 0.80, "melanin": false, "cover": 0.0, "piebald": 0.35, "xantho": 0.70, "xantho_patchy": 0.85, "xantho_hue": 0.85, "head_hue": 0.85, "head_boost": 1.2}, {"seed": 40, "balloon": 1.0, "iris": "blue_diamond"}),
+		_mk("dorsal veil", "adult", "F", {"silver": 0.70, "xantho": 0.10}, {"seed": 41, "fins": {"dorsal": "veil"}}),
+		_mk("butterfly pectoral", "adult", "F", {"silver": 0.66, "xantho": 0.18}, {"seed": 42, "fins": {"pectoral": "butterfly"}}),
 	]

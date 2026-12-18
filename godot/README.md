@@ -189,6 +189,22 @@ paths are implemented but not exercised by the test scripts. The companion web
 tools (fish gallery, scenery gallery, photo-to-skin workbench) and URL query
 deep-links are not part of the Godot port.
 
+### v0.3 B1 — molly base kit
+
+The Godot-only breeding-mode base kit is isolated from the legacy tank gameplay:
+
+- generator: [`tools/blender/build_molly_base.py`](tools/blender/build_molly_base.py)
+- base asset: [`assets/molly/molly_base.glb`](assets/molly/molly_base.glb)
+- runtime: [`scripts/molly_visual.gd`](scripts/molly_visual.gd) / [`scenes/molly_visual.tscn`](scenes/molly_visual.tscn)
+- shaders: [`shaders/molly_visual.gdshader`](shaders/molly_visual.gdshader), [`shaders/molly_eye.gdshader`](shaders/molly_eye.gdshader)
+- status, contract, acceptance mapping and known limits: [`docs/b1_status.md`](docs/b1_status.md)
+- previews: [main](<../docs/previews/molly_b1_main.png>), [special](<../docs/previews/molly_b1_specials.png>), [TECNO benchmark](<../docs/previews/molly_b1_phone_bench.png>)
+
+At this checkpoint: `test_molly.gd` **789 checks / 0 fails**; legacy
+`test_core`, `test_world`, `test_ui` still PASS; 30 fish measured at **60 FPS**
+on TECNO LJ8k and ~357 FPS uncapped on desktop at 1280×720. B1 is a blockout
+contract for B2+; the hand-authored B1 recipe is not the final genetics output.
+
 ### Local setup notes
 
 - Engine binaries: `C:\Users\eddys\Godot\Godot_v4.8-stable_win64.exe` and

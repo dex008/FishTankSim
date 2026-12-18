@@ -44,7 +44,7 @@ const FIN_ANCHOR_NAMES := [
 	"EyeL", "EyeR",
 ]
 const STAGE_ROOT_SCALE := {"fry": 0.34, "juvenile": 0.52, "subadult": 0.76, "adult": 1.0}
-const STAGE_EYE_SCALE := {"fry": 1.30, "juvenile": 1.15, "subadult": 1.03, "adult": 1.0}
+const STAGE_EYE_SCALE := {"fry": 1.42, "juvenile": 1.30, "subadult": 1.22, "adult": 1.16}
 const STAGE_AGE_KEY := {"fry": "age_fry", "juvenile": "age_juvenile", "subadult": "age_subadult", "adult": ""}
 const SHAPE_ORDER := ["body_balloon", "body_male", "body_gravid", "age_fry", "age_juvenile", "age_subadult"]
 const EYE_COLORS := {
@@ -104,9 +104,10 @@ func _default_recipe() -> Dictionary:
 		"color": {
 			"silver": 0.65, "melanin": true, "cover": 0.0, "pattern": "spots",
 			"piebald": 0.0, "xantho": 0.0, "xantho_patchy": 0.0, "xantho_hue": 0.0,
-			"blue": 0.0, "head_boost": 1.0, "maturity": 1.0, "saturation": 1.0,
+			"blue": 0.0, "head_boost": 1.0, "head_hue": 0.0, "maturity": 1.0, "saturation": 1.0,
 			"gravid_spot": 0.0, "stress": 0.0,
 		},
+		"mosaic": {"strength": 0.0, "seed": 0.0},
 		"swim_amp": 0.0,
 	}
 
@@ -248,7 +249,15 @@ func _apply_recipe_now() -> void:
 		if idx >= 0:
 			_body.set_blend_shape_value(idx, float(shape_values[shape]))
 
-	scale = Vector3.ONE * float(STAGE_ROOT_SCALE.get(stage, 1.0))
+	var root_scale := float(STAGE_ROOT_SCALE.get(stage, 1.0))
+	var length_cm := float(r.get("length_cm", 0.0))
+	if length_cm > 0.0:
+		# Final-game path: adult female base is 6.0 cm = 1.0 unit. Passing an
+		# actual standard length makes a 7 cm balloon genuinely larger at the
+		# same balloon shape, while a stunted 4.8 cm fish keeps the shape but
+		# renders smaller.
+		root_scale = length_cm / 6.0
+	scale = Vector3.ONE * root_scale
 	var eye_scale := float(STAGE_EYE_SCALE.get(stage, 1.0))
 
 	# ---- anchors follow the body shape deltas --------------------------------
@@ -300,6 +309,9 @@ func _apply_recipe_now() -> void:
 	var tail_scale := maxf(0.05, float(fins.get("tail_scale", 1.0)))
 	var dorsal_scale := maxf(0.05, float(fins.get("dorsal_scale", 1.0)))
 	var pectoral_scale := maxf(0.05, float(fins.get("pectoral_scale", 1.0)))
+	if bool(fins.get("sneaky", false)):
+		# Sneaky low-dorsal males: same base kit, deliberately low dorsal.
+		dorsal_scale = minf(dorsal_scale, 0.35)
 	var tail_node = _nodes.get(TAIL_NODES[tail_kind])
 	if tail_node != null:
 		(tail_node as Node3D).scale = Vector3(1.0, tail_scale, tail_scale)
@@ -319,6 +331,12 @@ func _apply_recipe_now() -> void:
 	# ---- pigment uniforms -----------------------------------------------------
 	_set_pigment(_body_mat, color, seed_val)
 	_set_pigment(_fin_mat, color, seed_val)
+	var mosaic: Dictionary = r.get("mosaic", {})
+	var mosaic_strength := clampf(float(mosaic.get("strength", 0.0)), 0.0, 1.0)
+	var mosaic_seed := float(mosaic.get("seed", seed_val + 101.0))
+	for mat in [_body_mat, _fin_mat]:
+		mat.set_shader_parameter("uMosaic", mosaic_strength)
+		mat.set_shader_parameter("uMosaicSeed", mosaic_seed)
 
 	# ---- eyes -----------------------------------------------------------------
 	var iris_name := str(eye.get("iris", "dark"))
@@ -352,6 +370,7 @@ func _set_pigment(mat: ShaderMaterial, c: Dictionary, seed_val: float) -> void:
 	mat.set_shader_parameter("uXanthoHue", clampf(float(c.get("xantho_hue", 0.0)), 0.0, 1.0))
 	mat.set_shader_parameter("uBlue", clampf(float(c.get("blue", 0.0)), 0.0, 1.0))
 	mat.set_shader_parameter("uHeadBoost", maxf(1.0, float(c.get("head_boost", 1.0))))
+	mat.set_shader_parameter("uHeadHue", clampf(float(c.get("head_hue", 0.0)), 0.0, 1.0))
 	mat.set_shader_parameter("uMaturity", clampf(float(c.get("maturity", 1.0)), 0.0, 1.0))
 	mat.set_shader_parameter("uSaturation", clampf(float(c.get("saturation", 1.0)), 0.0, 1.5))
 	mat.set_shader_parameter("uGravidSpot", clampf(float(c.get("gravid_spot", 0.0)), 0.0, 1.0))

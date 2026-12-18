@@ -32,6 +32,9 @@ uniform float uXanthoPatchy = 0.0;
 uniform float uXanthoHue = 0.0;
 uniform float uBlue = 0.0;
 uniform float uHeadBoost = 1.0;
+uniform float uHeadHue = 0.0;
+uniform float uMosaic = 0.0;
+uniform float uMosaicSeed = 1.0;
 uniform float uMaturity = 1.0;
 uniform float uSaturation = 1.0;
 uniform float uGravidSpot = 0.0;
@@ -203,8 +206,12 @@ void fragment() {
 	// ---- xanthophores (yellow / gold / orange / red) --------------------------
 	vec3 xcol = mix(vec3(0.95, 0.83, 0.28), vec3(1.0, 0.58, 0.12), smoothstep(0.0, 0.55, uXanthoHue));
 	xcol = mix(xcol, vec3(0.93, 0.28, 0.22), smoothstep(0.55, 1.0, uXanthoHue));
+	// Head xanthophores can shift hue independently (lemonhead / orange head).
+	vec3 head_xcol = mix(vec3(1.0, 0.58, 0.12), vec3(0.93, 0.28, 0.22), uHeadHue);
+	float head_hue_mix = clamp(head * max(0.0, uHeadBoost - 1.0), 0.0, 1.0);
+	xcol = mix(xcol, head_xcol, head_hue_mix);
 	float xpatch = xantho_patch(p);
-	float xboost = 1.0 + 0.40 * max(0.0, uHeadBoost - 1.0) * head;
+	float xboost = 1.0 + 0.55 * max(0.0, uHeadBoost - 1.0) * head;
 	float xm = clamp(uXantho * xpatch * xboost * mix(0.25, 1.0, maturity), 0.0, 1.0);
 	base = mix(base, xcol, xm);
 
@@ -216,6 +223,47 @@ void fragment() {
 	// ---- piebald / white leucophore patches (overlay after melanin) -----------
 	float white = piebald_pattern(p, uPiebaldCover) * gate;
 	base = mix(base, vec3(0.93, 0.94, 0.93), white * 0.96);
+
+	// ---- optional somatic mosaic overlay (cosmetic; no germline meaning) -----
+	if (uMosaic > 0.001) {
+		float mn = fbm3(p * 4.5 + vec3(uMosaicSeed * 0.33, 2.7, uMosaicSeed * 0.57));
+		float mth = 0.68 - 0.18 * clamp(uMosaic, 0.0, 1.0);
+		float mm = smoothstep(mth, mth + 0.055, mn) * clamp(uMosaic, 0.0, 1.0);
+		base = mix(base, vec3(0.015, 0.018, 0.022), mm * 0.80);
+	}
+
+	// ---- skin detail: scale grid, gill cover, mouth, eye socket --------------
+	if (uMeshMode < 0.5) {
+		// Fish-local scale grid (overlapping rows); fades over the operculum.
+		float su = p.z * 34.0;
+		float sv = p.y * 28.0;
+		su += 0.5 * floor(sv);
+		vec2 sf = abs(fract(vec2(su, sv)) - 0.5);
+		float scale_edge = smoothstep(0.40, 0.49, max(sf.x, sf.y));
+		float scale_mask = (1.0 - 0.80 * head) * smoothstep(-0.22, 0.18, p.z);
+		base *= 1.0 - 0.075 * scale_edge * scale_mask;
+		base *= mix(0.992, 1.008, (1.0 - scale_edge) * vnoise(p * 7.0 + vec3(1.3, 2.1, 4.0)));
+		// Gill cover arc behind the eye.
+		float gill_z = 0.255 + 0.020 * pow(clamp(p.y / 0.16, -1.0, 1.0), 2.0);
+		float gill = 1.0 - smoothstep(0.003, 0.010, abs(p.z - gill_z));
+		gill *= smoothstep(-0.15, -0.09, p.y) * (1.0 - smoothstep(0.085, 0.15, p.y));
+		base *= 1.0 - 0.17 * gill;
+		// Small terminal mouth line near the snout.
+		float mouth = exp(-pow((p.y + 0.012) / 0.007, 2.0));
+		mouth *= smoothstep(0.445, 0.470, p.z) * (1.0 - smoothstep(0.485, 0.498, p.z));
+		base *= 1.0 - 0.42 * mouth;
+		// Darker orbit around the eye anchor.
+		float orbit = length(vec2(p.z - 0.33, p.y - 0.05));
+		float socket = smoothstep(0.026, 0.038, orbit) * (1.0 - smoothstep(0.048, 0.060, orbit));
+		base *= 1.0 - 0.16 * socket;
+	}
+
+	// ---- fin detail: ray contrast + darker root + lighter tip ---------------
+	if (uMeshMode > 0.5) {
+		base *= mix(1.06, 0.84, v_mask.g);
+		base *= mix(0.90, 1.04, v_mask.r);
+		base = mix(base, base + vec3(0.035, 0.035, 0.032), v_mask.b * 0.35);
+	}
 
 	// ---- gravid spot: small dark patch near the vent --------------------------
 	if (uGravidSpot > 0.001 && uMeshMode < 0.5) {

@@ -1,10 +1,12 @@
 extends SceneTree
 
-## B1 visual preview: 16 fixed recipes (4 x 4) with labels.
+## B1 visual preview: 20 main recipes (4 x 5) or 12 special recipes (6 x 2).
 ## Run non-headless (needs the OpenGL renderer):
 ##   godot.exe --path godot --rendering-driver opengl3 --resolution 1920x1080 \
 ##       --script res://tools/molly_preview.gd
-## Optional: set MOLLY_PREVIEW_PATH to the PNG output path.
+## Optional env:
+##   MOLLY_PREVIEW_SET=main|specials   (default main; 20 main recipes, 12 special)
+##   MOLLY_PREVIEW_PATH=<png path>     (default user://molly_b1_preview.png)
 
 const VisualScript := preload("res://scripts/molly_visual.gd")
 const Cases := preload("res://tools/molly_cases.gd")
@@ -15,6 +17,31 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	var set_name := OS.get_environment("MOLLY_PREVIEW_SET")
+	var cases: Array
+	var cols: int
+	var zs: Array
+	var ys: Array
+	var ortho_size: float
+	var title_text: String
+	var title_y: float
+	if set_name == "specials":
+		cases = Cases.special_cases()
+		cols = 6
+		zs = [-3.6, -2.16, -0.72, 0.72, 2.16, 3.6]
+		ys = [0.95, -0.95]
+		ortho_size = 5.00
+		title_text = "TankSim B1 - special recipes (fins, colour, head hue, sneaky, mosaic, cm scaling)"
+		title_y = 2.15
+	else:
+		cases = Cases.cases()
+		cols = 4
+		zs = [-2.45, -0.82, 0.82, 2.45]
+		ys = [2.05, 1.03, 0.01, -1.01, -2.03]
+		ortho_size = 5.40
+		title_text = "TankSim B1 - molly base kit (normal, balloon, stage, fins, eyes, colour)"
+		title_y = 2.55
+
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.93, 0.94, 0.93)
@@ -41,7 +68,7 @@ func _run() -> void:
 
 	var cam := Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.size = 5.40
+	cam.size = ortho_size
 	cam.position = Vector3(-6.0, 0.0, 0.0)
 	cam.rotation_degrees = Vector3(0.0, -90.0, 0.0)
 	cam.near = 0.05
@@ -49,10 +76,6 @@ func _run() -> void:
 	cam.current = true
 	root.add_child(cam)
 
-	var cases: Array = Cases.cases()
-	var cols := 4
-	var zs := [-2.45, -0.82, 0.82, 2.45]
-	var ys := [2.05, 1.03, 0.01, -1.01, -2.03]
 	for i in range(cases.size()):
 		var c: Dictionary = cases[i]
 		var col: int = i % cols
@@ -74,14 +97,14 @@ func _run() -> void:
 		lbl.position = Vector3(-0.45, ys[row] - 0.39, zs[col])
 
 	var title := Label3D.new()
-	title.text = "TankSim B1 - molly base kit (normal, balloon, stage, fins, eyes, colour)"
+	title.text = title_text
 	title.font_size = 38
 	title.pixel_size = 0.0024
 	title.modulate = Color(0.10, 0.12, 0.13)
 	title.no_depth_test = true
 	title.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	root.add_child(title)
-	title.position = Vector3(-0.45, 2.55, 0.0)
+	title.position = Vector3(-0.45, title_y, 0.0)
 
 	for i in range(8):
 		await process_frame

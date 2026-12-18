@@ -79,6 +79,10 @@ func _run() -> void:
 		_m.apply_recipe(case)
 		await process_frame
 		_verify_case(case)
+	for case in Cases.special_cases():
+		_m.apply_recipe(case)
+		await process_frame
+		_verify_case(case)
 
 	# Extra eye colour shader checks (amber is not in the preview grid).
 	_m.apply_recipe({
@@ -90,6 +94,17 @@ func _run() -> void:
 	var eye_r := _m.get_molly_node("EyeR") as MeshInstance3D
 	var eye_mat := eye_r.material_override as ShaderMaterial
 	_check(eye_mat != null and eye_mat.get_shader_parameter("uIrisColor") != null, "amber eye material set")
+
+	# The advertised MollyVisual scene must load and build the same kit.
+	var scene_packed := load("res://scenes/molly_visual.tscn") as PackedScene
+	_check(scene_packed != null, "molly_visual.tscn loads as PackedScene")
+	if scene_packed != null:
+		var scene_inst = scene_packed.instantiate()
+		root.add_child(scene_inst)
+		await process_frame
+		_check(scene_inst.get_molly_node("Body") != null, "molly_visual.tscn instantiates the Body")
+		scene_inst.queue_free()
+		await process_frame
 
 	print("[test_molly] checks=%d fails=%d" % [_checks, _fails])
 	_m.queue_free()
@@ -143,11 +158,20 @@ func _verify_case(case: Dictionary) -> void:
 		if age_key != "":
 			var ai := body.find_blend_shape_by_name(age_key)
 			_check(ai >= 0 and absf(body.get_blend_shape_value(ai) - 1.0) < 0.001, age_key + " shape value")
-	_check(absf(_m.scale.x - {"fry": 0.34, "juvenile": 0.52, "subadult": 0.76, "adult": 1.0}.get(stage, 1.0)) < 0.001, "stage root scale")
+	var expected_scale := float({"fry": 0.34, "juvenile": 0.52, "subadult": 0.76, "adult": 1.0}.get(stage, 1.0))
+	if case.has("length_cm"):
+		expected_scale = float(case["length_cm"]) / 6.0
+	_check(absf(_m.scale.x - expected_scale) < 0.001, "root scale")
 
 	var tail_node := _m.get_molly_node(tail_nodes[tail_kind]) as Node3D
 	var expected_tail_visible := tail_node.visible
 	_check(expected_tail_visible, "selected tail visible")
+	var dorsal_node := _m.get_molly_node(dorsal_nodes[dorsal_kind]) as Node3D
+	if bool(fins.get("sneaky", false)):
+		_check(dorsal_node.scale.y <= 0.36, "sneaky low-dorsal scale (%.2f)" % dorsal_node.scale.y)
+	var body_mat := body.material_override as ShaderMaterial
+	var want_mosaic := float(case.get("mosaic", {}).get("strength", 0.0))
+	_check(absf(float(body_mat.get_shader_parameter("uMosaic")) - want_mosaic) < 0.001, "mosaic overlay uniform")
 	if balloon > 0.5:
 		# Projected delta: y (forward) shrinks; in Godot the tail root moves +Z.
 		_check(tail_node.position.z > -0.295, "balloon moves tail root forward (z=%.3f)" % tail_node.position.z)
