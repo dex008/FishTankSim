@@ -231,17 +231,20 @@ modular kit; B1 stays as the legacy/rollback path:
   [Windows tank UI](<../docs/previews/molly_hybrid_tank_windows.png>),
   [Windows tank orbit close-up](<../docs/previews/molly_hybrid_tank_windows_closeup.png>),
   [lamp-type lighting comparison](<../docs/previews/lighting_lamp_compare_windows.png>),
-  [Stage-1 articulated swim phases](<../docs/previews/molly_hybrid_swim_stage1.png>)
+  [Stage-1 articulated swim phases](<../docs/previews/molly_hybrid_swim_stage1.png>),
+  [Stage-2 pectoral kinds](<../docs/previews/molly_hybrid_pectoral_variants.png>),
+  [Stage-2 pectoral sculling phases](<../docs/previews/molly_hybrid_pectoral_sculling.png>)
 
 At this checkpoint: `test_molly_hybrid.gd` **552 checks / 0 fails**, max active
-27,121 triangles; the unchanged B1 test is **789 / 0**, core/world/ui PASS.
+28,217 triangles after Stage-2 pectorals; the unchanged B1 test is **789 / 0**, core/world/ui PASS.
 30 hybrid fish: **~253 FPS** uncapped at 1280×720 on Intel Arc 140V after the
 blue-electric/calico correction (394 after the first colour pass; 512.6 at
 initial Phase 2), worst frame 15.44 ms, desktop only; phone not re-measured yet.
 The hybrid already supports photo detail,
-normal/balloon kit switching, modular tail/dorsal/anal/pelvic/eye nodes and the
-full B1 colour/pattern recipe set. **Not yet done in this pass:** modular
-pectoral fins (painted for now), true blend-shape morphs, and phone benchmark.
+normal/balloon kit switching, modular tail/dorsal/anal/pelvic/pectoral/eye
+nodes and the full B1 colour/pattern recipe set. **Not yet done in this pass:**
+true blend-shape morphs, phone benchmark, texture synthesis behind the lifting
+pectoral cutout, and tail/dorsal seam/alpha cleanup.
 
 **Colour pass:** the first hybrid previews were visually reviewed and the
 coloration was reworked against real balloon molly references (Molly Jaya
@@ -292,9 +295,20 @@ each fin root, and bend-aware normals. `set_swim_loop` reaches body + all fin
 roles. New `tools/molly_hybrid_swim.gd` renders 3 recipes × 6 phases top-down;
 [preview sheet](<../docs/previews/molly_hybrid_swim_stage1.png>).
 `tools/test_hybrid_swim.gd` **46/0**; full regression green; 30-fish benchmark
-370 FPS. Details + Stage-2 backlog: [`docs/hybrid_fin_swim_pass.md`](docs/hybrid_fin_swim_pass.md).
-Still open: modular pectoral fins, seam/alpha cleanup, and true fin-type
-stiffness/bone polish.
+370 FPS.
+
+**Fin/tail pass — Stage 2 pectoral modularization (2026-12-18):**
+`MollyHybridVisual` extracts cached L/R pectoral sheets from body flank faces
+inside a traced fan cutout, over an inpainted body detail atlas. Recipe
+`fins.pectoral` supports normal / longfin / butterfly (+ `pectoral_scale`);
+role 5 sculls/lifts the free edge with side phase. New cutout assets
+`molly_hybrid_pectoral_normal.png` / `_balloon.png`; detail atlases now
+inpainted. New `tools/test_hybrid_pectoral.gd` **39/0**; `test_molly_hybrid`
+552/0 with triangle budget raised to 29k (actual 28,217); 30-fish benchmark
+**359.17 FPS**. Details, previews and open limits:
+[`docs/hybrid_fin_swim_pass.md`](docs/hybrid_fin_swim_pass.md).
+Still open: seamless scale synthesis behind the lifting fin, tail/dorsal root
+seam + ragged normal-tail cutout cleanup, and true fin-type stiffness/bones.
 
 ### Local setup notes
 

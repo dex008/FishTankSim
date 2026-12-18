@@ -33,6 +33,8 @@ Previews:
 - [Windows desktop tank run — UI view](../docs/previews/molly_hybrid_tank_windows.png)
 - [Windows desktop tank run — closer orbit view](../docs/previews/molly_hybrid_tank_windows_closeup.png)
 - [Stage-1 articulated swim phases — top-down, 3 recipes × 6 phases](../docs/previews/molly_hybrid_swim_stage1.png)
+- [Stage-2 modular pectoral kinds — normal / longfin / butterfly](../docs/previews/molly_hybrid_pectoral_variants.png)
+- [Stage-2 pectoral sculling phases — top-down](../docs/previews/molly_hybrid_pectoral_sculling.png)
 
 ### Reference-led colour pass (after the first Phase 2 commit)
 
@@ -93,7 +95,8 @@ morph-by-morph observations.
 - Per kit: Body, 4 tail modules, 3 dorsal modules, FinAnalFemale,
   FinAnalMaleGonopodium, FinPelvic, EyeL, EyeR.
 - Active body triangles: Normal 19,731; Balloon 18,159 (including their dorsal
-  ridges). Maximum visible triangles in any test recipe: **27,121**.
+  ridges). Maximum visible triangles in any test recipe: **28,217** (after
+  Stage 2 added the two extracted pectoral sheets).
 - Node naming: `KitNormal/Normal_Body`, `Normal_FinTailRound`, …; kit lookup in
   `MollyHybridVisual` uses the B1 suffix names (`Body`, `FinTailRound`, …).
 - Textures are 1024²; the detail map is neutral so the same kit serves all
@@ -123,7 +126,7 @@ godot --path godot --rendering-driver opengl3 --resolution 1280x720 res://tools/
 Results at this checkpoint:
 
 - `test_molly_hybrid.gd`: **552 checks, 0 failures**; all 32 recipes pass;
-  maximum visible triangles 27,121.
+  maximum visible triangles 28,217 (post-Stage-2 pectorals).
 - `test_molly.gd`: **789 checks, 0 failures** (legacy B1 kit unaffected).
 - `test_core.gd`, `test_world.gd`, `test_ui.gd`: all **PASS**.
 - OpenGL Compatibility previews rendered without shader errors; images above
@@ -174,7 +177,7 @@ the `=partial` / `=0` rollback modes; it is not used by default.
   (13 hybrid)` and the in-game captures above were saved from the exported
   all-hybrid build in the default 40 L tank.
 
-### Fin/tail swim pass — Stage 1 (2026-12-18)
+### Fin/tail swim pass — Stage 1 + Stage 2 pectoral fins (2026-12-18)
 
 `MollyHybridVisual` now assigns one shader material per fin role (tail, dorsal,
 anal, pelvic) and passes each role's root-local anchor (`uFinRole`, `uFinRoot`).
@@ -183,18 +186,28 @@ root-anchored secondary motion for dorsal/anal/pelvic (zero at each root) and
 bend-aware normals. `set_swim_loop` reaches the body and all fin roles. Static
 previews with `swim_amp=0` are unchanged. New swim review tool + test:
 `molly_hybrid_swim.gd`, `test_hybrid_swim.gd` (46/0); 30-fish benchmark 370 FPS.
-Details and Stage-2 backlog (modular pectorals, seam/alpha cleanup, true fin
-stiffness) are in [`hybrid_fin_swim_pass.md`](hybrid_fin_swim_pass.md).
+
+**Stage 2 pectoral modularization:** `MollyHybridVisual` now extracts left/right
+pectoral sheets from body flank faces inside a traced fin cutout, cached once
+per kit, over an inpainted body detail atlas. Recipe `fins.pectoral` supports
+normal / longfin / butterfly (vertex stretch about the root, plus
+`pectoral_scale`); `uFinRole=5` sculls the free edge with side phase. Static
+pose remains the original photo fan. New assets:
+`molly_hybrid_pectoral_normal.png`, `_balloon.png`; `molly_hybrid_detail_*`
+are now inpainted. New `test_hybrid_pectoral.gd`: 39/0. `test_molly_hybrid`
+triangle budget raised to 29k (actual 28,217); 30-fish benchmark 359.17 FPS.
+Details, previews and open limits (soft inpaint behind lifting fin, stretched
+variants instead of new sculpts, seam/alpha cleanup still open) are in
+[`hybrid_fin_swim_pass.md`](hybrid_fin_swim_pass.md).
 
 ## Known limitations (read before calling Phase 2 finished)
 
-- **Pectoral fins are not modular yet.** The photo pectoral remains painted on
-  the body texture. `molly_hybrid_visual.gd` accepts the B1 recipe's `pectoral`
-  key but the hybrid runtime does not swap it; recipes such as “butterfly +
-  longfin” and “longfin/butterfly pectoral” therefore still show the painted
-  normal pectoral in the hybrid contact sheets. Use the legacy B1 path if a
-  pectoral swap is required today. A proper fix needs the painted fin extracted
-  and the body texture inpainted behind it; that is the next modular pass.
+- **Pectoral fins are modular now (Stage 2), but not yet sculpt-perfect.** The
+  moving sheet is extracted from body-flank faces inside the traced fin cutout
+  over a Telea-inpainted body atlas; when it lifts, the flank behind can show a
+  soft blur instead of synthesized scales. Longfin/butterfly are vertex-stretched
+  versions of the same photo fan, not distinct sculpts. The next feasibility
+  stage is texture synthesis behind the fin + tail/dorsal seam & cutout cleanup.
 - **No true hybrid blend shapes.** Normal/balloon are two approved body shapes
   selected at `balloon >= 0.5` (no continuous morph). Male/gravid and age
   variation are approximated by proportion/root scaling. `body_balloon`,

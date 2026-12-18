@@ -102,7 +102,9 @@ func _run() -> void:
 		_verify_case(case)
 		max_tris = maxi(max_tris, _visible_tris())
 	print("  max visible hybrid triangles in a recipe: ", max_tris)
-	_check(max_tris <= 28000, "all recipes stay at <= 28k visible triangles (got %d)" % max_tris)
+	# Stage 2 adds two extracted pectoral sheets (~1.4k visible triangles) on
+	# top of the previous 27,121 max; budget is raised to 29k.
+	_check(max_tris <= 29000, "all recipes stay at <= 29k visible triangles (got %d)" % max_tris)
 
 	# Seed determinism and pattern/colour uniform coverage.
 	var a := {"stage": "adult", "sex": "F", "seed": 77, "color": {"silver": 0.3, "cover": 0.6, "pattern": "bars", "xantho": 0.8, "piebald": 0.2}, "mosaic": {"strength": 0.5, "seed": 4.0}, "swim_amp": 0.3}

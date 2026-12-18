@@ -1,7 +1,8 @@
-# Hybrid fin/tail pass — Stage 1: articulated swim
+# Hybrid fin/tail pass — Stage 1 swim + Stage 2 pectoral modularization
 
-Status: **Stage 1 done (2026-12-18)**. Stage 2 (modular pectoral extraction,
-tail/dorsal seam + alpha cleanup, any extra fin sculpts) is still open.
+Status: **Stage 1 done; Stage 2 pectoral fins done (2026-12-18)**.
+Still open: seam/alpha cleanup on tail/dorsal, texture synthesis behind the
+pectoral cutout, and any extra fin sculpts.
 
 ![Stage-1 swim phases](../docs/previews/molly_hybrid_swim_stage1.png)
 
@@ -82,7 +83,76 @@ unchanged, so the old hero/contact sheets stay valid stills.
 - Windows debug build re-exported; tank capture (`tank_capture_swim_stage1`)
   rendered with no shader errors.
 
-## Stage 1 limits / Stage 2 candidates
+## Stage 2 — modular pectoral fins (done)
+
+![Stage 2 pectoral kinds](../docs/previews/molly_hybrid_pectoral_variants.png)
+![Stage 2 pectoral sculling](../docs/previews/molly_hybrid_pectoral_sculling.png)
+
+### New assets
+
+- `godot/assets/molly/molly_hybrid_pectoral_normal.png` and
+  `_balloon.png`: RGBA neutral-detail cutouts traced from the photo atlas
+  (the original fan, rays and root on transparent background).
+- `molly_hybrid_detail_normal.png` and `_balloon.png` are now **inpainted
+  behind the pectoral** (OpenCV Telea on the traced mask), so the painted
+  fin is gone from the body atlas. Other fins use untouched atlas regions.
+- Scratch generator: `_molly_tmp/hybrid/build_pectoral_assets.py` (not
+  committed; asset-generation provenance remains scratch for now).
+
+### Runtime
+
+- New role `"pectoral"` (id 5) in `MollyHybridVisual`, with its own material
+  per kit using the pectoral cutout as `uDetailTex`.
+- `_build_pectoral_nodes()` extracts body-surface faces whose UVs fall in the
+  cutout, splits them by left/right flank (`FinPectoralL/R`), moves them into
+  two `MeshInstance3D` sheets and caches them **once per kit** across all fish.
+  Body geometry stays complete; the inpainting supplies the flank detail
+  underneath.
+- The texture-UV row convention is now correct (v maps top-down for these
+  imported atlases); the first extraction was accidentally flipped and is
+  fixed in committed code.
+- Recipe keys now work: `fins.pectoral = normal | longfin | butterfly` and
+  `pectoral_scale`. Shape stretch is centred on the fin root: longfin ≈1.36×
+  vertical / 1.46× trailing; butterfly ≈1.20× / 1.62×. Invalid values fall
+  back to normal.
+- Vertex shader (`uFinRole = 5`) leaves the root attached, adds a small rest
+  offset to avoid z-fighting, and sculls the free edge outward with a
+  side-dependent phase (`sin(phase + side×1.7 + t×1.15)`), plus a small
+  lift/trail. Static recipes (`swim_amp = 0`) remain the original photo pose.
+- `uFinRoot` for pectoral sculling: normal `(0, −0.037, 0.2315)`, balloon
+  `(0, −0.0477, 0.2215)` in root-local coordinates (from the mapped UV root).
+
+### Verification
+
+- New `tools/test_hybrid_pectoral.gd`: **39 checks / 0 fails** — L/R nodes,
+  role 5, cutout vs inpainted atlas binding, extracted triangle subsets,
+  kinds/scale, balloon switch/anchors, fallback, cached mesh sharing, asset
+  existence.
+- `test_hybrid_swim.gd`: still **46/0**; `test_core`, `test_world`, `test_ui`
+  PASS; `test_molly` 789/0; `test_hybrid_tank` 56/0;
+  `test_lighting_equipment` 34/0.
+- `test_molly_hybrid.gd`: **552/0** after raising its active-triangle budget
+  from 28k to 29k; max visible is now **28,217** (previous 27,121; the two
+  extracted pectoral sheets add ~1.1k visible tris).
+- 30-fish benchmark after Stage 2: **359.17 FPS average**, 1,796 frames /
+  5.000 s, worst frame 5.03 ms (198.8 FPS).
+- New review tools: `tools/molly_hybrid_pectoral.gd` (top-down sculling sheet
+  or `MOLLY_PECTORAL_VIEW=variants` 3/4 static comparison). Updated main,
+  specials and hero 3/4 previews are in `docs/previews/`.
+
+### Stage 2 limits still open
+
+- The sheet is extracted from the painted fin's **body-surface faces**, not a
+  separately sculpted fin. When sculling lifts it, the inpainted flank behind
+  shows a soft Telea blur (no real scale texture synthesis yet).
+- Longfin and butterfly are vertex-stretched versions of the same photo fan,
+  not new sculpts with different ray counts.
+- Pectoral anchors are traced constants per kit; there is no bone/ray
+  articulation or collision, only shader deformation.
+- Tail/dorsal root seam and ragged normal-tail cutout pixels are not touched
+  in Stage 2 — the next feasibility stage.
+
+## Stage 1 limits (historical)
 
 - **Pectoral fins still painted on the body.** They do not yet flap or swap to
   longfin/butterfly; this is the biggest remaining modularity gap.

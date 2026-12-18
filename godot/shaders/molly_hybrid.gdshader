@@ -13,6 +13,8 @@ uniform float uSwimPhase = 0.0;
 uniform float uSwimAmp = 0.0;
 uniform float uFinRole = 0.0; // 0 body, 1 tail, 2 dorsal, 3 anal, 4 pelvic
 uniform vec3 uFinRoot = vec3(0.0, 0.0, -0.25); // root-local fin attachment
+uniform float uPectoralKind = 0.0; // 0 normal, 1 longfin, 2 butterfly
+uniform float uPectoralScale = 1.0;
 
 // Inverse of the MollyHybridVisual root global transform, supplied as dot rows.
 uniform vec3 uRootInvOrigin = vec3(0.0);
@@ -238,12 +240,43 @@ void vertex() {
 			float lag = uSwimPhase - 1.25 - t * 0.85;
 			lateral += sin(lag) * 0.012 * uSwimAmp * t * t;
 			secondary_z += cos(lag) * 0.003 * uSwimAmp * t * t;
-		} else {
+		} else if (uFinRole < 4.5) {
 			// Pelvic pair: gentlest sculling trail.
 			float down = max(uFinRoot.y - v_fish_pos.y, 0.0);
 			float t = clamp(down / 0.14, 0.0, 1.0);
 			float lag = uSwimPhase - 1.55 - t * 0.70;
 			lateral += sin(lag) * 0.009 * uSwimAmp * t * t;
+		} else {
+			// Pectoral fin: a moving skin sheet over the inpainted flank. The
+			// side sign selects the outward normal; sculling lifts the free
+			// edge away from the body while the root stays put.
+			float side = (v_fish_pos.x >= 0.0) ? 1.0 : -1.0;
+			float kind = uPectoralKind;
+			float sy = 1.0;
+			float sz = 1.0;
+			if (kind > 0.5 && kind < 1.5) {
+				// longfin: a longer, trailing paddle
+				sy = 1.36;
+				sz = 1.46;
+			} else if (kind >= 1.5) {
+				// butterfly: broad, rounded wing
+				sy = 1.20;
+				sz = 1.62;
+			}
+			sy *= uPectoralScale;
+			sz *= uPectoralScale;
+			float rel_y = v_fish_pos.y - uFinRoot.y;
+			float rel_z = v_fish_pos.z - uFinRoot.z;
+			float reach = length(vec2(rel_y * 0.9, rel_z * 0.75));
+			float t = clamp(reach / 0.29, 0.0, 1.0);
+			float scull = sin(uSwimPhase + side * 1.7 + t * 1.15);
+			// 1.2 mm rest offset stops z-fighting with the flank. The flap term
+			// only exists while swimming; static previews remain the photo pose.
+			lateral += side * (0.0012 + (0.030 + 0.010 * kind) * uSwimAmp * t * t * (0.55 + 0.45 * scull));
+			secondary_y += rel_y * (sy - 1.0);
+			secondary_z += rel_z * (sz - 1.0);
+			secondary_z -= 0.014 * uSwimAmp * t * t * (0.55 + 0.45 * cos(uSwimPhase + side * 1.7 + t * 0.8));
+			secondary_y += 0.015 * uSwimAmp * t * t * cos(uSwimPhase + side * 1.7 + 0.6);
 		}
 	}
 

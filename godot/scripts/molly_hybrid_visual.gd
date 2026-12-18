@@ -10,8 +10,9 @@ class_name MollyHybridVisual
 ## single shared kit renders every fish.
 ##
 ## Node names on the active kit are the B1 suffixes: Body, FinTailRound etc.
-## Pectoral fins stay painted on the photographic body in this first hybrid
-## integration pass; tail/dorsal/anal/pelvic/eyes are separate modules.
+## Tail/dorsal/anal/pelvic/eyes are separate GLB modules. Stage 2 also extracts
+## left/right pectoral sheets from the painted flank region at runtime (cached
+## per kit) over an inpainted body detail atlas; see docs/hybrid_fin_swim_pass.md.
 
 const BASE_SCENE := preload("res://assets/molly/molly_hybrid_base.glb")
 const VIS_SHADER := preload("res://shaders/molly_hybrid.gdshader")
@@ -19,6 +20,14 @@ const EYE_SHADER := preload("res://shaders/molly_eye.gdshader")
 const DETAIL_TEX := {
 	"normal": preload("res://assets/molly/molly_hybrid_detail_normal.png"),
 	"balloon": preload("res://assets/molly/molly_hybrid_detail_balloon.png"),
+}
+const PECTORAL_TEX := {
+	"normal": preload("res://assets/molly/molly_hybrid_pectoral_normal.png"),
+	"balloon": preload("res://assets/molly/molly_hybrid_pectoral_balloon.png"),
+}
+const PECTORAL_ROOTS := {
+	"normal": Vector3(0.0, -0.037, 0.2315),
+	"balloon": Vector3(0.0, -0.0477, 0.2215),
 }
 const KIT_INFO := {
 	"normal": {"root": "KitNormal", "prefix": "Normal_"},
@@ -31,8 +40,8 @@ const TAIL_NODES := {
 const DORSAL_NODES := {
 	"short": "FinDorsalShort", "sail": "FinDorsalSail", "veil": "FinDorsalVeil",
 }
-const FIN_ROLES := ["tail", "dorsal", "anal", "pelvic"]
-const FIN_ROLE_IDS := {"tail": 1.0, "dorsal": 2.0, "anal": 3.0, "pelvic": 4.0}
+const FIN_ROLES := ["tail", "dorsal", "anal", "pelvic", "pectoral"]
+const FIN_ROLE_IDS := {"tail": 1.0, "dorsal": 2.0, "anal": 3.0, "pelvic": 4.0, "pectoral": 5.0}
 const NODE_SUFFIXES := [
 	"Body",
 	"FinTailRound", "FinTailLyre", "FinTailVeil", "FinTailButterfly",
@@ -49,6 +58,9 @@ const EYE_COLORS := {
 	"amber": Color(0.83, 0.47, 0.055, 1.0),
 	"blue_diamond": Color(0.08, 0.46, 0.93, 1.0),
 }
+
+# Extracted from the body mesh once per kit, then shared by every visual.
+static var _pectoral_mesh_cache: Dictionary = {}
 
 var _base: Node3D
 var _kit_roots: Dictionary = {}
@@ -172,6 +184,7 @@ func _build_base() -> void:
 					var role := _fin_role_for_suffix(suffix)
 					if role != "" and fin_mats.has(role):
 						mi.material_override = fin_mats[role]
+		_build_pectoral_nodes(kind, root, nodes, fin_mats.get("pectoral") as ShaderMaterial)
 		_kit_nodes[kind] = nodes
 	_activate_kind("normal")
 	_last_root_transform = global_transform
@@ -205,6 +218,107 @@ func _activate_kind(kind: String) -> void:
 	_eye_mats = mats.get("eyes", {})
 
 
+func _build_pectoral_nodes(kind: String, _root: Node3D, nodes: Dictionary, pec_mat: ShaderMaterial) -> void:
+	# The pectoral fan is painted on the body flank in the photo kit. We use
+	# body-surface faces whose UVs fall inside a traced pectoral cutout as the
+	# moving fin sheet, over an inpainted body detail map. The extraction is
+	# cached once per kit and shared by all fish.
+	var body := nodes.get("Body") as MeshInstance3D
+	if body == null or pec_mat == null or body.mesh == null:
+		return
+	var cached: Dictionary = _pectoral_mesh_cache.get(kind, {})
+	if cached.is_empty():
+		var tex: Texture2D = PECTORAL_TEX.get(kind)
+		if tex == null:
+			return
+		var mask_img := tex.get_image()
+		if mask_img == null:
+			return
+		if mask_img.is_compressed():
+			mask_img.decompress()
+		for side in [-1, 1]:
+			var am := _extract_pectoral_mesh(body.mesh, mask_img, side)
+			cached["L" if side < 0 else "R"] = am
+		_pectoral_mesh_cache[kind] = cached
+	var prefix := str(KIT_INFO[kind]["prefix"])
+	for key in ["L", "R"]:
+		var am = cached.get(key)
+		if am == null:
+			continue
+		var mi := MeshInstance3D.new()
+		mi.name = prefix + "FinPectoral" + str(key)
+		mi.mesh = am
+		mi.material_override = pec_mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		body.get_parent().add_child(mi)
+		mi.transform = body.transform
+		nodes["FinPectoral" + str(key)] = mi
+
+
+func _extract_pectoral_mesh(src: Mesh, mask_img: Image, side: int) -> ArrayMesh:
+	if not (src is ArrayMesh):
+		return null
+	var out := ArrayMesh.new()
+	var w := mask_img.get_width()
+	var h := mask_img.get_height()
+	for s in range(src.get_surface_count()):
+		var arrays := src.surface_get_arrays(s)
+		if arrays.is_empty():
+			continue
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+		var normals = arrays[Mesh.ARRAY_NORMAL]
+		if verts.is_empty() or uvs.size() != verts.size() or normals == null:
+			continue
+		var normals_p: PackedVector3Array = normals
+		var idx = arrays[Mesh.ARRAY_INDEX]
+		var has_idx: bool = idx != null and idx.size() > 0
+		var tri_count: int = (idx.size() if has_idx else verts.size()) / 3
+		var uv_alpha := PackedFloat32Array()
+		uv_alpha.resize(verts.size())
+		for i in range(verts.size()):
+			var uv: Vector2 = uvs[i]
+			var px := clampi(int(round(uv.x * float(w - 1))), 0, w - 1)
+			# Godot's imported side-atlas UVs map v directly to image rows
+			# (top-down), matching how the detail map is sampled in the shader.
+			var py := clampi(int(round(uv.y * float(h - 1))), 0, h - 1)
+			uv_alpha[i] = mask_img.get_pixel(px, py).a
+		var remap := {}
+		var out_v := PackedVector3Array()
+		var out_n := PackedVector3Array()
+		var out_uv := PackedVector2Array()
+		var out_i := PackedInt32Array()
+		for t in range(tri_count):
+			var ia: int = idx[t * 3] if has_idx else t * 3
+			var ib: int = idx[t * 3 + 1] if has_idx else t * 3 + 1
+			var ic: int = idx[t * 3 + 2] if has_idx else t * 3 + 2
+			# Keep any triangle with a corner in the fine cutout; the fragment
+			# alpha (soft mask) hides the rest of that triangle.
+			if uv_alpha[ia] < 0.08 and uv_alpha[ib] < 0.08 and uv_alpha[ic] < 0.08:
+				continue
+			var avg_x: float = (verts[ia].x + verts[ib].x + verts[ic].x) / 3.0
+			if (side > 0 and avg_x <= 0.004) or (side < 0 and avg_x >= -0.004):
+				continue
+			for oi in [ia, ib, ic]:
+				if not remap.has(oi):
+					remap[oi] = out_v.size()
+					out_v.append(verts[oi])
+					out_n.append(normals_p[oi])
+					out_uv.append(uvs[oi])
+				out_i.append(int(remap[oi]))
+		if out_i.size() >= 3:
+			var oa := []
+			oa.resize(Mesh.ARRAY_MAX)
+			oa[Mesh.ARRAY_VERTEX] = out_v
+			oa[Mesh.ARRAY_NORMAL] = out_n
+			oa[Mesh.ARRAY_TEX_UV] = out_uv
+			oa[Mesh.ARRAY_INDEX] = out_i
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, oa)
+	if out.get_surface_count() == 0:
+		return null
+	return out
+
+
 func _fin_role_for_suffix(suffix: String) -> String:
 	if suffix.begins_with("FinTail"):
 		return "tail"
@@ -223,8 +337,10 @@ func _new_vis_material(kind: String, mesh_mode: float, role: String = "") -> Sha
 	mat.set_shader_parameter("uMeshMode", mesh_mode)
 	mat.set_shader_parameter("uFinRole", float(FIN_ROLE_IDS.get(role, 0.0)))
 	mat.set_shader_parameter("uFinRoot", Vector3.ZERO)
+	mat.set_shader_parameter("uPectoralKind", 0.0)
+	mat.set_shader_parameter("uPectoralScale", 1.0)
 	mat.set_shader_parameter("uSwimAmp", 0.0)
-	mat.set_shader_parameter("uDetailTex", DETAIL_TEX[kind])
+	mat.set_shader_parameter("uDetailTex", PECTORAL_TEX[kind] if role == "pectoral" else DETAIL_TEX[kind])
 	return mat
 
 
@@ -297,6 +413,10 @@ func _update_fin_anchors() -> void:
 	}
 	for role in FIN_ROLES:
 		var mat = mats.get(role) as ShaderMaterial
+		if role == "pectoral":
+			if mat != null:
+				mat.set_shader_parameter("uFinRoot", PECTORAL_ROOTS.get(_active_kind, Vector3.ZERO))
+			continue
 		var node = reps.get(role) as Node3D
 		if mat == null or node == null:
 			continue
@@ -377,6 +497,16 @@ func _apply_recipe_now() -> void:
 		var n = _nodes.get(eye_name)
 		if n != null:
 			(n as Node3D).scale = Vector3.ONE * eye_scale
+	var pectoral_kind := str(fins.get("pectoral", "normal"))
+	var pectoral_id := 0.0
+	if pectoral_kind == "longfin":
+		pectoral_id = 1.0
+	elif pectoral_kind == "butterfly":
+		pectoral_id = 2.0
+	var pectoral_scale := maxf(0.05, float(fins.get("pectoral_scale", 1.0)))
+	for mat in _all_mats:
+		mat.set_shader_parameter("uPectoralKind", pectoral_id)
+		mat.set_shader_parameter("uPectoralScale", pectoral_scale)
 	_update_fin_anchors()
 
 	# ---- pigment uniforms -----------------------------------------------------
