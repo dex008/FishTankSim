@@ -217,6 +217,7 @@ modular kit; B1 stays as the legacy/rollback path:
 - shader: [`shaders/molly_hybrid.gdshader`](shaders/molly_hybrid.gdshader)
 - test / preview / benchmark:
   [`tools/test_molly_hybrid.gd`](tools/test_molly_hybrid.gd),
+  [`tools/test_hybrid_tank.gd`](tools/test_hybrid_tank.gd),
   [`tools/molly_hybrid_preview.gd`](tools/molly_hybrid_preview.gd),
   [`tools/molly_hybrid_hero.gd`](tools/molly_hybrid_hero.gd),
   [`tools/molly_hybrid_bench.tscn`](tools/molly_hybrid_bench.tscn)
@@ -226,7 +227,9 @@ modular kit; B1 stays as the legacy/rollback path:
   [hero side](<../docs/previews/molly_hybrid_hero_side.png>),
   [reference-led colour morphs](<../docs/previews/molly_hybrid_colors.png>),
   [main 20](<../docs/previews/molly_hybrid_main.png>),
-  [special 12](<../docs/previews/molly_hybrid_specials.png>)
+  [special 12](<../docs/previews/molly_hybrid_specials.png>),
+  [Windows tank UI](<../docs/previews/molly_hybrid_tank_windows.png>),
+  [Windows tank orbit close-up](<../docs/previews/molly_hybrid_tank_windows_screen.png>)
 
 At this checkpoint: `test_molly_hybrid.gd` **552 checks / 0 fails**, max active
 27,121 triangles; the unchanged B1 test is **789 / 0**, core/world/ui PASS.
@@ -250,6 +253,16 @@ tank-builder still rates the overall coloration as too synthetic; calico patch
 layout and marble remain refinement targets. See
 [`docs/molly_coloration_refs.md`](docs/molly_coloration_refs.md) and the
 [colour morph sheet](<../docs/previews/molly_hybrid_colors.png>).
+
+**Tank integration (2026-12-18):** `TSWorld` now spawns a partial hybrid cohort
+in existing tanks while keeping the saved fish total. Default 40 L: 13 fish =
+7 legacy + 6 hybrid (platinum adult F .64, dalmatian juvenile .27, silver fry
+.165, calico subadult .43, blue-electric adult M .60, gold juvenile .30). Hybrids
+share the existing school/feed/care movement and receive its swim phase via
+`MollyHybridVisual.set_swim_loop()`. `TANKSIM_HYBRID=0` restores an all-legacy
+roster. `test_hybrid_tank.gd` 31/0; full tests remain green. A Windows Desktop
+export preset was added; local debug build is in `godot/build/windows/` and was
+launched on the default 40 L tank (captures above).
 
 ### Local setup notes
 

@@ -9,6 +9,7 @@ extends Node3D
 class Fish:
 	var node: Node3D
 	var mat: ShaderMaterial
+	var hybrid: Node3D = null
 	var variant: String
 	var kind: String
 	var length: float = 0.6
@@ -25,6 +26,8 @@ class Fish:
 
 const FISH_SHADER := preload("res://shaders/molly_fish.gdshader")
 const CAUSTICS_SHADER := preload("res://shaders/caustics.gdshader")
+const HYBRID_MOLLY := preload("res://scripts/molly_hybrid_visual.gd")
+const MOLLY_CASES := preload("res://tools/molly_cases.gd")
 
 const ROCK_LAYOUT := [
 	{"type": "seiryu", "seed": 11, "x": -0.25, "z": 0.02, "sy": 0.52, "sx": 0.62, "sz": 0.52, "ry": 0.35},
@@ -1268,21 +1271,102 @@ func _spawn_point() -> Vector3:
 
 func _spawn_fish() -> void:
 	_spawn_taken.clear()
+	var total: int = TSData.fish_count(record)
+	var hybrid_plan: Array = _hybrid_plan(total)
+	var legacy_budget: int = maxi(0, total - hybrid_plan.size())
 	var idx := 0
+	var legacy_made := 0
 	for kind in TSData.FISH_ORDER:
 		var n: int = clampi(int(record["fish"].get(kind, 0)), 0, 40)
 		for i in range(n):
+			if legacy_made >= legacy_budget:
+				break
 			_make_fish(kind, idx)
 			idx += 1
+			legacy_made += 1
+	# Hybrid B1.5 mollies fill a deterministic minority of each tank's fish
+	# slots; the fish total stays the same as the library record. Empty tanks
+	# (and TANKSIM_HYBRID=0) keep the original all-legacy roster.
+	for item in hybrid_plan:
+		_make_hybrid_fish(item, idx)
+		idx += 1
 	if not fish_list.is_empty():
 		var min_cm := 999.0
 		var max_cm := 0.0
 		var variants := {}
+		var hybrid_n := 0
 		for f in fish_list:
 			min_cm = minf(min_cm, f.length * 10.0)
 			max_cm = maxf(max_cm, f.length * 10.0)
 			variants[f.variant] = true
-		print("[tanksim] molly roster: %d fish, %.1f-%.1f cm, %d variants" % [fish_list.size(), min_cm, max_cm, variants.size()])
+			if f.hybrid != null:
+				hybrid_n += 1
+		print("[tanksim] molly roster: %d fish, %.1f-%.1f cm, %d variants (%d hybrid)" % [fish_list.size(), min_cm, max_cm, variants.size(), hybrid_n])
+
+
+func _hybrid_plan(total_count: int) -> Array:
+	if total_count < 2 or OS.get_environment("TANKSIM_HYBRID") == "0":
+		return []
+	var cases: Array = MOLLY_CASES.cases()
+	var plan := [
+		{"label": "platinum adult F", "recipe": cases[13], "stage": "adult", "sex": "F", "balloon": 1.0, "length": 0.64, "maturity": 1.0, "speed": 1.0},
+		{"label": "dalmatian juvenile", "recipe": cases[10], "stage": "juvenile", "sex": "F", "balloon": 1.0, "length": 0.27, "maturity": 0.45, "speed": 0.62},
+		{"label": "silver fry", "recipe": cases[4], "stage": "fry", "sex": "F", "balloon": 0.0, "length": 0.165, "maturity": 0.0, "speed": 0.32},
+		{"label": "calico subadult", "recipe": cases[14], "stage": "subadult", "sex": "F", "balloon": 1.0, "length": 0.43, "maturity": 0.80, "speed": 0.86},
+		{"label": "blue-electric adult M", "recipe": cases[12], "stage": "adult", "sex": "M", "balloon": 1.0, "length": 0.60, "maturity": 1.0, "speed": 1.0, "gonopodium": true},
+		{"label": "gold juvenile", "recipe": cases[9], "stage": "juvenile", "sex": "F", "balloon": 0.0, "length": 0.30, "maturity": 0.55, "speed": 0.65},
+	]
+	var desired := clampi(int(round(float(total_count) * 0.46)), 1, mini(plan.size(), total_count - 1))
+	var out: Array = []
+	for i in range(desired):
+		var item: Dictionary = plan[i].duplicate(true)
+		var r: Dictionary = (item["recipe"] as Dictionary).duplicate(true)
+		r["name"] = "hybrid " + str(item["label"])
+		r["stage"] = str(item["stage"])
+		r["sex"] = str(item["sex"])
+		r["body"]["balloon"] = float(item["balloon"])
+		r["color"]["maturity"] = float(item["maturity"])
+		if item.has("gonopodium"):
+			r["fins"]["gonopodium"] = bool(item["gonopodium"])
+		item["recipe"] = r
+		out.append(item)
+	return out
+
+
+func _make_hybrid_fish(item: Dictionary, index: int) -> void:
+	var recipe: Dictionary = item["recipe"]
+	var visual := HYBRID_MOLLY.new() as MollyHybridVisual
+	if visual == null:
+		return
+	add_child(visual)
+	visual.apply_recipe(recipe)
+	var world_length := float(item["length"])
+	# The B1.5 runtime's recipe stage scale is replaced by the tank world scale
+	# so adult hybrid mollies match the legacy residents; stages still differ by
+	# eye scale and by their per-stage world_length (fry .165 .. adult .64).
+	visual.scale = Vector3.ONE * world_length
+	for mi in visual.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	var f := Fish.new()
+	f.node = visual
+	f.hybrid = visual
+	f.mat = null
+	f.variant = str(item["label"])
+	f.kind = "molly_hybrid"
+	f.length = world_length
+	f.cruise = 0.40 * (0.90 + rng.randf() * 0.20) * float(item.get("speed", 1.0))
+	f.heading = Vector3(rng.randf() - 0.5, (rng.randf() - 0.5) * 0.12, rng.randf() - 0.5).normalized()
+	f.speed = f.cruise * 0.8
+	f.turn_rate = 1.55 + rng.randf() * 0.55
+	f.phase = float(index) * 1.7 + rng.randf()
+	f.swim_phase = rng.randf() * TAU
+	f.bank = 0.0
+	f.throttle = 0.4
+	f.solo = false
+	f.solo_t = rng.randf() * 5.0
+	visual.position = _spawn_point()
+	_face_heading(f)
+	fish_list.append(f)
 
 func _make_fish(kind: String, index: int) -> void:
 	var variant: String = TSData.MOLLY_CATALOG[index % TSData.MOLLY_CATALOG.size()]
@@ -1499,9 +1583,16 @@ func _update_fish(delta: float, t: float) -> void:
 		f.throttle += (throttle_target - f.throttle) * minf(1.0, delta * 3.0)
 		var beat: float = 7.2 + f.throttle * 4.2
 		f.swim_phase += beat * delta
-		f.mat.set_shader_parameter("uSwimPhase", f.swim_phase + f.phase)
-		f.mat.set_shader_parameter("uSwimAmp", (0.16 + f.throttle * 0.55) * 1.45)
-		f.mat.set_shader_parameter("uStress", 1.0 if (stressed or low_o2) else 0.0)
+		var swim_amp: float = (0.16 + f.throttle * 0.55) * 1.45
+		var stress_val: float = 1.0 if (stressed or low_o2) else 0.0
+		if f.hybrid != null:
+			# Hybrid B1.5 visual: same school/throttle phase as the legacy fish,
+			# handed to its own shader materials (there is no single f.mat).
+			f.hybrid.call("set_swim_loop", f.swim_phase + f.phase, swim_amp, stress_val)
+		elif f.mat != null:
+			f.mat.set_shader_parameter("uSwimPhase", f.swim_phase + f.phase)
+			f.mat.set_shader_parameter("uSwimAmp", swim_amp)
+			f.mat.set_shader_parameter("uStress", stress_val)
 
 func _update_food(delta: float) -> void:
 	for i in range(food_items.size() - 1, -1, -1):

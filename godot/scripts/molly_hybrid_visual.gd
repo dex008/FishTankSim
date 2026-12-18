@@ -90,6 +90,19 @@ func get_active_kit_name() -> String:
 	return _active_kind
 
 
+## Called by TSWorld every simulation frame for fish that use this runtime as
+## a tank inhabitant. It keeps the hand-off between the existing school/feed
+## behaviour and the hybrid shader's lateral swim wave in sync.
+func set_swim_loop(phase: float, amp: float, stress: float = 0.0) -> void:
+	_swim_phase = phase
+	_swim_amp = maxf(0.0, amp)
+	for mat in [_body_mat, _fin_mat]:
+		if mat != null:
+			mat.set_shader_parameter("uSwimPhase", _swim_phase)
+			mat.set_shader_parameter("uSwimAmp", _swim_amp)
+			mat.set_shader_parameter("uStress", clampf(stress, 0.0, 1.0))
+
+
 func _default_recipe() -> Dictionary:
 	return {
 		"stage": "adult",
