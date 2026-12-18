@@ -531,7 +531,7 @@ The final image must be a 3:2 landscape sheet with exactly 4 equal panels in one
 ignore its plain silver colour where it conflicts with this prompt.
 
 ```text
-Create a clean colour reference sheet of six adult balloon / short-body mollies, all with the same short-body silhouette, the same neutral short round tail fin, the same short dorsal fin, the same side-view pose, facing RIGHT, the same scale and the same lighting. 2 rows x 3 columns, 3:2 landscape, exact orthographic side views, plain uniform light neutral gray background exactly #f2f2f2, even shadowless studio light, no text/labels/numbers/watermarks, no extra fish, no tank, no plants, no shadows.
+Create a clean colour reference sheet of six adult FEMALE balloon / short-body mollies (no gonopodium), all with the same short-body silhouette, the same neutral short round tail fin, the same short dorsal fin, the same short pectoral, pelvic and anal fins, the same side-view pose, facing RIGHT, the same scale and the same lighting. 2 rows x 3 columns, 3:2 landscape, exact orthographic side views, plain uniform light neutral gray background exactly #f2f2f2, even shadowless studio light, no text/labels/numbers/watermarks, no extra fish, no tank, no plants, no shadows.
 
 Order, left to right, top row then bottom row:
 1. SILVER BALLOON — clean metallic silver-gray body, dark eye, no spots, no patches.
@@ -542,6 +542,8 @@ Order, left to right, top row then bottom row:
 6. LEMON HEAD BALLOON — lemon-yellow body with a deeper yellow-orange head/face, dark eye, no black spots.
 
 All fish have crisp scales and fin rays, clear dark eyes, semi-realistic tropical fish anatomy; no long or veil tails. No text, labels, numbers, watermarks, extra fish, tank, plants or shadows.
+
+The final image must be a 3:2 landscape sheet with exactly 2 rows x 3 columns (6 panels), all adult females with short round tails and short dorsal fins. Before answering, check, in order: silver, platinum (bright white-silver, not plain gray), black (solid jet-black), golden, sunkist (orange-gold), lemon head (lemon body with deeper yellow-orange head). No fish may have spots, patches, a gonopodium or long fins. There must be no text, label or watermark.
 ```
 
 ## NB-11 — Colour sheet 2: dalmatian, marble, calico, tiger, leopard, zebra
