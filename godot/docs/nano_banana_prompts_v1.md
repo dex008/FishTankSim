@@ -367,6 +367,8 @@ TOP ROW — side views: fish horizontal, head pointing RIGHT, tail fully spread 
 BOTTOM ROW — top views of the SAME four fish: fish vertical, head at TOP, tail at BOTTOM, tail fully spread and visible.
 
 Plain uniform light neutral gray background exactly #f2f2f2, even shadowless studio light, 3:2 landscape, sharp fin rays, whole fish inside each panel, no text/labels/numbers/watermarks, no extra fish, no tank, no plants. Exact orthographic views, no 3/4 angles, no tilted fish. Each column uses exactly one tail type; no extra fish, no labels.
+
+The final image must be a 3:2 landscape sheet with exactly 2 rows x 4 columns (8 panels): top row side views, bottom row top views of the same four fish, same column = same tail type. Do not merge panels, do not put all fish in one row, and do not swap columns. Before answering, check that the four tails are clearly distinct — round / forked lyre / large flowing veil / wide butterfly — that each tail is fully inside its panel, and that there is no text.
 ```
 
 ## NB-08 — Longfin / butterfly pectoral fins (sirip dada)
