@@ -346,35 +346,36 @@ All panels orthographic, no 3/4 angles; whole fish inside each panel with margin
 The final image must be a 3:2 landscape sheet with exactly 2 rows x 4 columns (8 panels): top row normal elongated body, bottom row balloon / short body. Do not merge panels, do not swap rows, and do not add extra fish. Before answering, check that all 8 panels are present in the correct order, that the raised dorsal is clearly a tall sail in panels 1, 4, 5 and 8, folded in panels 2 and 6, and smaller in the female panels 3 and 7, and that there are no text labels or numbers.
 ```
 
-## NB-07 — Tail shapes: round, lyre, veil, butterfly (v2, edit column 3)
+## NB-07 — Tail shapes: round, lyre, veil, butterfly (v3, top-view edge-on fix)
 
 **Output file:** `ref_NB07_tail_shapes.png`
 
-**Why v2:** v1 got the 2×4 layout and the round/lyre/butterfly columns right, but
-the **veil fish (column 3)** grew extra long fins near the tail base: an
-elongated anal fin in the side view and two lateral wing-like fins in the top
-view. The veil tail was also too close to the lyre's deep fork. Only the caudal
-fin should differ between the four columns.
+**Why v3:** v2 fixed the side views and the extra veil fins, but the **top
+views** of all four fish still show the caudal fin as a spread fan — that is the
+side silhouette, not what you see from above. A molly caudal fin is a vertical
+blade; from directly above it is seen **edge-on as a thin line/sliver**, not as a
+goldfish/koi-style fan. v3 keeps the corrected side-view row and redraws only
+the four top-view tails.
 
-**Attachment:** the current NB-07 v1 sheet (`candidate_NB07_iter1.jpeg`) — edit
-it in place; keep the other three columns and the layout.
+**Attachment:** the current NB-07 v2 sheet (`candidate_NB07_v2_edit.jpeg`) —
+edit it in place; keep the top row and the four fish bodies.
 
 ### Hard acceptance checklist
 
 - [ ] exact **2 rows × 4 columns**, **3:2**, same panel positions, scale and
-      margins as the current NB-07 sheet;
-- [ ] columns 1, 2 and 4 unchanged (round / lyre / butterfly);
-- [ ] column 3 (veil) side view: **no extra elongated fin** under the belly or at
-      the tail base; dorsal, anal, pelvic and pectoral fins stay neutral and
-      short like the other columns; the caudal fin is one huge broad flowing
-      veil fan with a **shallow central notch**, clearly fuller and rounder
-      than the lyre's deep crescent fork, much larger than round;
-- [ ] column 3 top view: the **same** fish from above, with only the caudal fin
-      enlarged — one broad fan at the tail base, no pair of lateral wing fins,
-      no second tail;
-- [ ] top views in every column match their side-view tail shape;
-- [ ] normal-body male, silver plain, dark eye, no spots; #f2f2f2 background;
-      no text/labels.
+      margins; top row side views unchanged (round / lyre / veil / butterfly);
+- [ ] bottom row top views: each caudal fin appears as a **thin narrow
+      edge-on line/blade** extending straight back from the tail base, only a
+      small fraction of the body width — NOT a fan, wing, leaf or the side
+      silhouette;
+- [ ] it is correct and expected that the four top-view tails look similar
+      (round / lyre / veil / butterfly all read as thin edge-on lines from
+      above); differences may only be length;
+- [ ] remove the two small extra lateral fins near the tail base in column 3
+      and any similar extra fins in other top views; only the small pectoral
+      fins (at the sides) and the dorsal ridge (center line) remain;
+- [ ] top views match the same fish from the side row; neutral silver body,
+      no spots; background #f2f2f2; no text/labels.
 
 ```text
 Edit this reference sheet in place. This is a targeted retouch, NOT a redesign.
@@ -384,17 +385,17 @@ LAYOUT IS FIXED — do not rearrange anything:
 - Top row = side views; bottom row = top views of the same four fish. Columns left to right are ROUND, LYRE, VEIL, BUTTERFLY.
 - Do not put the fish in one row. Do not crop, widen or resize the canvas. Do not swap columns. Do not add, remove or duplicate panels.
 
-Keep columns 1 (round), 2 (lyre) and 4 (butterfly) exactly as they are, including their top views, bodies, heads, scales and coloring. Keep the neutral silver-gray body, dark eye, short dorsal fin and all small neutral pectoral, pelvic and anal fins identical across all four fish.
+Keep the top-row side views EXACTLY as they are (round, lyre, veil, butterfly). Keep the four bottom-row bodies, heads, eyes, scales, colours, pectoral fins and the dorsal ridge exactly as they are. Fix ONLY the caudal tail in the bottom row (the top views).
 
-Fix ONLY column 3, the VEIL fish:
+A molly caudal fin is a vertical blade. Seen from directly above, it must appear EDGE-ON as a thin narrow line / sliver extending straight back from the tail base — its visible width only a few percent of the body width, slightly thicker at the tail base and tapering toward the tip, with a faint ray line. Do NOT draw the tail as a spread fan, wing, leaf, veil or the side-view silhouette in any top-view panel. Do NOT draw it like a goldfish/koi fan seen from above. This applies to all four bottom-row top views.
 
-1. SIDE VIEW — remove the extra elongated fin under the belly and any extra fin at the tail base. The dorsal, anal, pelvic and pectoral fins must be neutral and short, exactly like the other three fish. Make the caudal (tail) fin one huge, broad, flowing veil fan: a single continuous fin attached at the tail base, much larger than the round tail, with broad rounded trailing lobes and only a shallow central notch. It must look clearly fuller and rounder than the deep crescent fork of the lyre in column 2, not a second lyre and not two separate fins.
+From above, the round, lyre, veil and butterfly tails all look almost like a thin line; that is correct and expected. Only the tail length may differ slightly. Do not try to show the four fan shapes in the top row — the top views must be anatomically correct, not a copy of the side shapes.
 
-2. TOP VIEW — show the same column-3 fish from directly above. Only the caudal fin may be enlarged: one very broad veil fan at the tail base with a shallow central notch. Remove the two long lateral fins/wings near the tail base completely. Keep the dorsal fin as a thin ridge along the center line, and keep the pectoral, pelvic and anal fins small and neutral. The top-view tail must match the side-view tail shape and scale of the same fish.
+Remove the two small extra lateral fins near the tail base of column 3, and any similar extra fins near the tail base in the other top views. In a top view only the small pectoral fins at the sides, the dorsal ridge along the center line and the thin edge-on tail should be visible; anal and pelvic fins are underneath and must not appear as side fins.
 
 Keep the plain #f2f2f2 background, soft even studio light, sharp fin rays, no text, labels, numbers or watermarks. Everything not mentioned here stays identical to the reference.
 
-Final check before answering: 2 rows x 4 columns at 3:2; column 3 has no extra fins in either view; its top-view tail is the same single broad veil fan as the side view; columns 1, 2 and 4 are unchanged.
+Final check before answering: 2 rows x 4 columns at 3:2; top row unchanged; in every bottom-row panel the tail is a thin edge-on line from the tail base, not a fan or wing; column 3 has no extra lateral fins; no text.
 ```
 
 ### Fallback — regenerate from scratch if the edit is ignored
@@ -414,11 +415,11 @@ COLUMNS left to right = tail types:
 
 ROWS:
 TOP ROW — side views: fish horizontal, head pointing RIGHT, whole tail fully spread and inside the panel.
-BOTTOM ROW — top views of the SAME four fish: fish vertical, head at TOP, tail at BOTTOM, whole tail fully spread. In the top views show the enlarged caudal fin only; do not add lateral wing fins or extra fins at the tail base.
+BOTTOM ROW — top views of the SAME four fish: fish vertical, head at TOP, tail at BOTTOM. CRITICAL: a molly caudal fin is a vertical blade, so from directly above it appears edge-on as a thin narrow line/sliver extending straight back from the tail base, not as a fan. Draw the tail in every top view as a thin edge-on line only; do not copy the side-view fan shape. All four top-view tails will look nearly the same (thin lines); that is correct. Do not add lateral wing fins near the tail base.
 
 Plain uniform light neutral gray background exactly #f2f2f2, even shadowless studio light, 3:2 landscape, sharp fin rays, whole fish inside each panel, no text/labels/numbers/watermarks, no extra fish, no tank, no plants. Exact orthographic views, no 3/4 angles, no tilted fish. Each column uses exactly one tail type.
 
-The final image must be a 3:2 landscape sheet with exactly 2 rows x 4 columns (8 panels): top row side views, bottom row top views of the same four fish, same column = same tail type. Before answering, check that the four tails are clearly distinct — small round / deep forked lyre / huge broad veil / wide butterfly — that each top-view tail matches its side-view tail, that no extra fins appear near the tail base, and that there is no text.
+The final image must be a 3:2 landscape sheet with exactly 2 rows x 4 columns (8 panels): top row side views, bottom row top views of the same four fish, same column = same tail type. Before answering, check that the four side-view tails are clearly distinct (small round / deep forked lyre / huge broad veil / wide butterfly), that every bottom-row tail is a thin edge-on line rather than a fan, and that there is no text.
 ```
 
 ## NB-08 — Longfin / butterfly pectoral fins (sirip dada)
