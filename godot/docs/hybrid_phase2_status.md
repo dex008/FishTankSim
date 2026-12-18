@@ -40,16 +40,22 @@ morph-by-morph observations.
 
 - Silver/platinum now uses a nonlinear wild-slate → pearl-platinum ramp with a
   cool lavender pearl tint and brighter belly; gold/sunkist use a saturated
-  yellow → gold/orange → red xanthophore ramp; blue uses cobalt → electric cyan.
+  yellow → gold/orange → red xanthophore ramp.
+- **Blue-electric correction:** it is now platinum-based with a prominent cyan
+  electric sheen + sparse fine brown-black flecks (per tank-builder domain
+  correction), not a full cobalt/blue body.
 - Scale glints are pigment-tinted (cool pearl on silver, warm gold on xanthic,
   cyan on blue, muted on melanic), with a faint blue/teal sheen for black fish.
 - Dalmatian/tiger marks are now irregular warped spots of varied radii plus a
-  fine speckle layer, and zebra bars are wider, more ragged.
+  fine speckle layer, and zebra bars are wider, more ragged. Calico-type
+  patchy xantho+piebald fish get a denser black-dot layer (calico has many
+  black dots).
 - Preview lighting was neutral-warm instead of blue-washed, so colour recipes
   read closer to their intended hues.
 - New colour sheet tool: `tools/molly_hybrid_colors.gd`; refreshed previews
-  above. Calico/marble still have simpler patterns than the photos (see
-  reference notes §Remaining colour issues).
+  above. Calico's patch layout and marble's second hue remain simpler than the
+  photos, and the tank-builder still finds the overall look too synthetic;
+  those remain future refinement targets (see reference notes).
 
 ## What changed from B1
 
@@ -120,10 +126,10 @@ Results at this checkpoint:
 - OpenGL Compatibility previews rendered without shader errors; images above
   were regenerated from the integrated hybrid kit.
 - Desktop hybrid benchmark (Intel Arc 140V, 30 fish, 1280×720, uncapped):
-  **avg_fps 394.14** after the reference-led colour pass, frames 1,971 / 5.001 s,
-  worst frame **4.41 ms** (226.9 FPS); the pre-colour-pass run was 512.60 FPS,
-  frames 2,564 / 5.002 s, worst 3.10 ms. No phone benchmark was run for this
-  hybrid pass.
+  **avg_fps 252.93** after the blue-electric/calico correction, frames 1,266 /
+  5.005 s, worst frame **15.44 ms** (64.8 FPS). Earlier runs: 394.14 FPS
+  (reference-led colour pass) and 512.60 FPS (initial Phase 2). No phone
+  benchmark was run for this hybrid pass.
 
 ## Known limitations (read before calling Phase 2 finished)
 

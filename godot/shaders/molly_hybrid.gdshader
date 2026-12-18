@@ -109,6 +109,26 @@ float spot_pattern(vec3 p, float cover) {
 	return max(coarse, fine * 0.69);
 }
 
+// Blue-electric base fish are platinum first; the cyan electric trait adds
+// cyan sheen over that base, plus fine brown-black melanin flecks (not a blue
+// body). This is a small, sparse speckle field at a much finer scale.
+float electric_speckle(vec3 p, float density) {
+	vec3 off = vec3(uSeed * 0.17, uSeed * 0.31, uSeed * 0.23);
+	vec3 warp = vec3(
+		vnoise(p * 13.1 + vec3(1.0, 3.0, 0.0)),
+		vnoise(p * 11.7 + vec3(4.0, 0.0, 2.0)),
+		vnoise(p * 12.3 + vec3(0.0, 5.0, uSeed * 0.4))
+	) - 0.5;
+	vec3 q = p * 31.0 + off + warp * 0.45;
+	vec3 c = floor(q); vec3 f = fract(q);
+	vec3 h = hash33(c + 4.7);
+	vec3 center = 0.5 + (h - 0.5) * 0.60;
+	float rad = 0.16 + 0.14 * h.z;
+	float speck = 1.0 - smoothstep(rad - 0.045, rad + 0.045, length(f - center));
+	float keep = step(1.0 - clamp(density, 0.0, 0.65), h.x);
+	return speck * keep;
+}
+
 float bar_pattern(vec3 p, float cover) {
 	float warp = vnoise(p * vec3(2.6, 2.6, 2.6) + vec3(uSeed * 0.3, 1.9, uSeed * 0.7)) * 5.2;
 	warp += vnoise(p * 7.5 + vec3(1.0, 4.0, uSeed)) * 0.8;
@@ -129,7 +149,13 @@ float melanin_pattern(vec3 p, float cover) {
 	float full = smoothstep(0.86, 0.93, cover);
 	float pat = 0.0;
 	if (uPatternMode < 0.5) {
-		float spots = spot_pattern(p, cover);
+		// Calico has many black dots. When the recipe is a patchy
+		// xantho+piebald fish with only moderate melanin, densify the spots
+		// without enabling the large high-cover "blot" layer.
+		float calico_like = smoothstep(0.15, 0.24, cover) * (1.0 - smoothstep(0.36, 0.44, cover))
+			* smoothstep(0.20, 0.36, uPiebaldCover) * smoothstep(0.45, 0.62, uXanthoPatchy);
+		float spot_cover = clamp(cover + 0.25 * calico_like, 0.0, 1.0);
+		float spots = spot_pattern(p, spot_cover);
 		float blot = 0.0;
 		if (cover > 0.40) {
 			float bn = fbm3(p * 3.0 + vec3(uSeed * 0.2, 3.0, uSeed * 0.4));
@@ -205,10 +231,9 @@ void fragment() {
 	// Platinum pearls have a faint lavender/cool sheen, not flat white.
 	vec3 pearl_tone = mix(vec3(0.97, 0.96, 0.92), vec3(0.83, 0.86, 0.98), 0.35 + 0.25 * irid);
 	base = mix(base, pearl_tone, smoothstep(0.35, 0.90, silver_k) * 0.35);
-	vec3 cobalt = vec3(0.035, 0.16, 0.58);
-	vec3 electric = vec3(0.045, 0.46, 0.86);
-	base = mix(base, mix(cobalt, electric, smoothstep(0.28, 0.82, irid)), clamp(uBlue * 1.15, 0.0, 1.0));
-	base = mix(base, vec3(0.10, 0.26, 0.56), uBlue * 0.18);
+	// Blue electric is platinum-based: uBlue no longer replaces the body.
+	// Cyan is layered as a metallic sheen + flecks later in this shader.
+	base = mix(base, vec3(0.76, 0.92, 0.98), uBlue * 0.10);
 	if (is_body) {
 		base *= 1.0 - 0.22 * back;
 		base = mix(base, base * 1.13 + 0.03, belly * 0.62);
@@ -269,13 +294,25 @@ void fragment() {
 	float glint = smoothstep(0.52, 0.96, clamp(detail, 0.0, 1.0));
 	float warm = clamp(uXantho + max(0.0, uHeadBoost - 1.0) * 0.35, 0.0, 1.0);
 	vec3 glint_tint = mix(vec3(0.68, 0.67, 1.0), vec3(1.0, 0.72, 0.10), warm);
-	glint_tint = mix(glint_tint, vec3(0.12, 0.60, 1.0), clamp(uBlue * 0.90, 0.0, 1.0));
-	base += glint_tint * glint * (0.085 + 0.06 * uSilver) * (1.0 - 0.82 * clamp(uMelaninCover, 0.0, 1.0));
+	glint_tint = mix(glint_tint, vec3(0.035, 0.86, 1.0), clamp(uBlue * 1.10, 0.0, 1.0));
+	float glint_gain = (0.085 + 0.06 * uSilver) * (1.0 + 0.55 * uBlue);
+	base += glint_tint * glint * glint_gain * (1.0 - 0.82 * clamp(uMelaninCover, 0.0, 1.0));
 	// Black mollies are not dead-flat black: velvet-dark scales with a faint
 	// blue/teal sheen, as in the reference photos.
 	float dark = smoothstep(0.72, 0.93, uMelaninCover) * uMelaninOn * gate;
 	vec3 dark_sheen = mix(vec3(0.022, 0.034, 0.048), vec3(0.042, 0.078, 0.105), vnoise(p * 5.2 + vec3(1.0, uSeed * 0.2, 4.0)));
 	base += dark_sheen * dark * (0.48 + 0.62 * clamp(detail, 0.0, 1.0));
+	// Cyan-electric trait: a noticeable metallic cyan sheen over a still-
+	// platinum body, with sparse fine brown-black melanin flecks. This follows
+	// the tank-builder's domain correction; the blue is not a full-body blue.
+	if (uBlue > 0.001) {
+		float cyan_field = smoothstep(0.28, 0.70, irid);
+		cyan_field *= 0.68 + 0.32 * smoothstep(0.18, 0.78, clamp(detail, 0.0, 1.0));
+		base = mix(base, vec3(0.045, 0.58, 0.82), clamp(uBlue * cyan_field * 0.95, 0.0, 0.80));
+		base += vec3(0.030, 0.23, 0.32) * uBlue * glint * 1.25;
+		float electric_flecks = electric_speckle(p, uBlue * 0.30) * gate;
+		base = mix(base, vec3(0.052, 0.031, 0.018), electric_flecks * 0.82);
+	}
 
 	ALBEDO = base;
 	ALPHA = texel.a;

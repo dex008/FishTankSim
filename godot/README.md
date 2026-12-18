@@ -230,9 +230,10 @@ modular kit; B1 stays as the legacy/rollback path:
 
 At this checkpoint: `test_molly_hybrid.gd` **552 checks / 0 fails**, max active
 27,121 triangles; the unchanged B1 test is **789 / 0**, core/world/ui PASS.
-30 hybrid fish: **~394 FPS** uncapped at 1280×720 on Intel Arc 140V after the
-reference-led colour pass (512.6 before it), desktop only; phone not
-re-measured yet. The hybrid already supports photo detail,
+30 hybrid fish: **~253 FPS** uncapped at 1280×720 on Intel Arc 140V after the
+blue-electric/calico correction (394 after the first colour pass; 512.6 at
+initial Phase 2), worst frame 15.44 ms, desktop only; phone not re-measured yet.
+The hybrid already supports photo detail,
 normal/balloon kit switching, modular tail/dorsal/anal/pelvic/eye nodes and the
 full B1 colour/pattern recipe set. **Not yet done in this pass:** modular
 pectoral fins (painted for now), true blend-shape morphs, phone benchmark, and
@@ -242,8 +243,11 @@ rewiring existing scenes from B1 to the hybrid runtime.
 coloration was reworked against real balloon molly references (Molly Jaya
 breeder photos + an independent Tropical Fish & Aquariums overview). The shader
 now has a brighter pearl/lavender silver ramp, saturated gold/orange/red
-xanthophores, cobalt→cyan blue, pigment-tinted scale glints and irregular
-dalmatian/tiger spots; preview lighting is no longer blue-washed. See
+xanthophores, platinum-based blue-electric with cyan sheen + fine brown-black
+flecks, pigment-tinted scale glints and irregular dalmatian/tiger spots; calico
+now gets many black dots. Preview lighting is no longer blue-washed. The
+tank-builder still rates the overall coloration as too synthetic; calico patch
+layout and marble remain refinement targets. See
 [`docs/molly_coloration_refs.md`](docs/molly_coloration_refs.md) and the
 [colour morph sheet](<../docs/previews/molly_hybrid_colors.png>).
 
