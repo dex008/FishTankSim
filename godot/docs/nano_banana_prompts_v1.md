@@ -429,32 +429,79 @@ Plain uniform light neutral gray background exactly #f2f2f2, even shadowless stu
 The final image must be a 3:2 landscape sheet with exactly 2 rows x 4 columns (8 panels): top row side views, bottom row top views of the same four fish. Check: four side tails distinct; every long-tailed top view is an open two-streamer fork with background showing between the streamers; round short/no fork; no extra fins; no text.
 ```
 
-## NB-08 — Longfin / butterfly pectoral fins (sirip dada)
+## NB-08 — Longfin / butterfly pectoral fins (v2, only pectorals long)
 
 **Output file:** `ref_NB08_pectoral_longfin.png`
-**Attachment:** `ref_NB02_normal_male.jpeg` for body/style reference only. The
-large fan/butterfly pectoral fin shape comes from this prompt.
+
+**Why v2:** v1 made the pectoral fins long correctly, but the **pelvic fins also
+became long** — very visible in the front views (panels 4 and 7) as two long fins
+hanging down from the belly. In this study only the paired pectoral fins may be
+long; dorsal, tail, anal, pelvic and gonopodium stay short/neutral.
+
+**Attachment:** `candidate_NB08_iter1.jpeg` — the current NB-08 sheet, edit it in
+place.
+
+### Hard acceptance checklist
+
+- [ ] exact 2×4 layout, 3:2, rows/panels/bodies/heads/colours unchanged;
+- [ ] **only the paired pectoral fins are long** — attached on the left and right
+      sides just behind the gill covers;
+- [ ] front views (4 and 7): the two long fins hanging down from the belly are
+      gone/shortened to small short pelvic fins; the only large fins are the two
+      pectoral wings spread at the sides;
+- [ ] side views: no elongated pelvic/anal fin; dorsal short, tail short round,
+      anal small;
+- [ ] folded-back pectoral fins in panels 2 and 6 stay;
+- [ ] top view: large pectoral fans stay, tail stays edge-on narrow;
+- [ ] silver plain, #f2f2f2, no labels.
 
 ```text
-Use the attached normal-body molly male sheet ONLY as a reference for body line, face and rendering style. Create a fin study sheet showing adult mollies with long, wide, flowing pectoral fins (sirip dada) that spread like fans or butterfly wings from just behind the gill covers. Neutral silver-gray plain bodies, NO spots or patches, dark round eyes, neutral short round tail fins, neutral short dorsal fins.
+Edit this reference sheet in place. This is a targeted retouch, NOT a redesign.
+
+LAYOUT IS FIXED:
+- Keep the exact 2-rows x 4-columns grid, the 3:2 canvas aspect ratio, the same panel positions, scale, margins and camera angles as the attached sheet.
+- Top row = side views and front view of normal-body fish; bottom row = balloon / short-body fish. Columns left to right follow the attached sequence.
+- Do not put the fish in one row. Do not crop, widen or resize the canvas. Do not swap panels. Do not add, remove or duplicate panels.
+
+Keep the four fish bodies, heads, eyes, gill covers, scales, neutral silver-gray colour, neutral short round tails, neutral short dorsal fins and the plain #f2f2f2 background exactly as they are. Fix ONLY the fin anatomy:
+
+1. The ONLY large, long, flowing fins in this sheet are the paired PECTORAL fins (sirip dada), one on each side, attached just behind the gill covers on the flanks. Keep them long and fan-like, spread wide in panels 1, 3, 4, 5, 7 and 8 and folded back in panels 2 and 6, as in the attached sheet.
+
+2. REMOVE the two long fins that hang down from the belly in the front views (panels 4 and 7). Those are pelvic fins (sirip perut) and must be SMALL and SHORT, not long. Replace them with short, small pelvic fins under the belly — or remove them if they are hidden. In the side views (panels 1, 2, 3, 5, 6), shorten any elongated pelvic or anal fin so that only the pectoral fins are long; all other fins must be neutral and short. There must be no extra long fin under the belly behind the pectoral fin.
+
+3. The pectoral fins must attach at the side of the body just behind the gill cover, not under the belly. Their base should start high on the flank behind the gill cover and then sweep backward and downward as a long flowing fan.
+
+4. In the top view (panel 8), keep the two large pectoral fans spreading outward and backward; the caudal fin must remain a thin edge-on line and the dorsal fin a centerline ridge.
+
+Keep the plain #f2f2f2 background, soft even studio light, sharp fin rays, no text, labels, numbers or watermarks. Everything not mentioned here stays identical to the attached sheet.
+
+Final check before answering: 2 rows x 4 columns at 3:2; only the paired pectoral fins are long; panels 4 and 7 have no long downward fins; pelvic fins are short; pectoral base is just behind the gill cover; folded pectorals remain in panels 2 and 6; top-view tail is edge-on; no text.
+```
+
+### Fallback — regenerate from scratch
+
+Attach `ref_NB02_normal_male.jpeg` for body/style only.
+
+```text
+Use the attached normal-body molly male sheet ONLY as a reference for body line, face and rendering style. Create a fin study sheet showing adult mollies with long, wide, flowing PECTORAL fins (sirip dada) that spread like fans or butterfly wings from just behind the gill covers. Neutral silver-gray plain bodies, NO spots or patches, dark round eyes, neutral short round tail fins, neutral short dorsal fins, neutral short anal and pelvic fins.
+
+Only the paired pectoral fins are long. The dorsal, tail, anal and pelvic fins stay short and neutral in every panel; do not elongate the pelvic fins.
 
 2 rows x 4 columns, 3:2 landscape, plain uniform light neutral gray background exactly #f2f2f2, even shadowless studio light, no text/labels/numbers/watermarks, no extra fish, no tank, no plants:
 TOP ROW — normal elongated body:
 1. adult male side view, head pointing RIGHT, both pectoral fins spread wide and flowing like fans, much longer than normal mollies' pectoral fins.
 2. the same adult male side view, head pointing RIGHT, pectoral fins folded back along the flank, showing their long length.
 3. adult female side view, head pointing RIGHT, the same long fan-like pectoral fins spread wide.
-4. adult male FRONT view, camera in front of the mouth, both pectoral fins spread wide symmetrically like wings.
+4. adult male FRONT view, camera in front of the mouth, both pectoral fins spread wide symmetrically like wings; pelvic fins are small and short; no long downward fins under the belly.
 BOTTOM ROW — balloon/short-body morph:
 5. adult male balloon side view, head pointing RIGHT, long fan-like pectoral fins spread wide.
 6. the same balloon male side view, head pointing RIGHT, pectoral fins folded back.
-7. adult male balloon FRONT view, pectoral fins spread wide symmetrically like wings.
-8. adult male balloon TOP view, fish vertical with head at TOP, both pectoral fins extending outward and backward like fans.
+7. adult male balloon FRONT view, pectoral fins spread wide symmetrically like wings; pelvic fins small and short; no long downward fins under the belly.
+8. adult male balloon TOP view, fish vertical with head at TOP, both pectoral fins extending outward and backward like fans; caudal fin edge-on thin.
 
-Show clearly that each pectoral fin attaches just behind the gill cover and remains a fish fin with visible rays; the body remains a molly (not a bird, not a butterfly, not a disc fish). Exact orthographic views, no 3/4 angles, no tilted fish; whole fish inside each panel with margins.
+Each pectoral fin attaches at the side just behind the gill cover and is a fish fin with visible rays; the body remains a molly (not a bird, not a butterfly, not a disc fish). Exact orthographic views, no 3/4 angles, no tilted fish; whole fish inside each panel with margins.
 
-In the top view (panel 8), the caudal fin must be drawn edge-on as a thin line (a molly tail is a vertical blade), and the dorsal fin as a centerline ridge; the long pectoral fins remain the only large fins visible, spreading outward and backward like fans.
-
-The final image must be a 3:2 landscape sheet with exactly 2 rows x 4 columns (8 panels): top row normal elongated body, bottom row balloon / short body. Do not merge panels, do not swap rows, and do not add extra fish. Before answering, check that total 8 panels are present; pectoral fins are spread wide in panels 1, 3, 4, 5, 7 and 8; folded back in panels 2 and 6; all fins attach just behind the gill cover; the top view has an edge-on thin tail; and there are no text labels or numbers.
+The final image must be a 3:2 landscape sheet with exactly 2 rows x 4 columns (8 panels). Do not merge panels, do not swap rows, and do not add extra fish. Before answering check: exactly two long pectoral fins per fish; all other fins short; no long pelvic fins in the front views; pectoral base behind the gill cover; top-view tail edge-on; no text labels or numbers.
 ```
 
 ## NB-09 — Eye colour close-ups
