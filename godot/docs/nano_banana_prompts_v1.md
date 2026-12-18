@@ -165,40 +165,49 @@ STYLE: exact orthographic, no 3/4 angles, no tilt; flat even shadowless studio l
 Do not include: balloon/short body, female body, gravid belly, female triangular anal fin, needle/wire/detached gonopodium, missing gonopodium, sailfin, lyre, veil, butterfly, long fins, spots, patches, yellow/orange/red pigment, extra fins, extra fish, shadows, tank, plants, labels, watermark.
 ```
 
-## NB-03 — Balloon/short-body adult female, strict 6-view (v2, edit path)
+## NB-03 — Balloon/short-body adult female, strict 6-view (v3, edit path)
 
 **Output file:** `ref_NB03_balloon_female.png`
 
-**Why v2:** the accepted v1 passed the layout and morph test but scored lower
-than NB-01/NB-02 because the dorsal fin sat at the top of the "short" range and
-the head/back carried a warm yellow-olive cast. v2 edits the same sheet to
-neutralise the colour and clearly shorten the dorsal fin, keeping everything
-else identical.
+**Why v3:** v2 improved the dorsal and colour but **broke the sheet**: it came
+back as one row of six fish in a 16:9 image, with no rear view (two left-side
+views instead). v3 keeps the v2 corrections and adds hard layout-preservation
+rules, starting again from the accepted 2×3 v1 sheet.
 
-**Attachment:** `ref_NB03_balloon_female.jpeg` (the v1 sheet itself).
+**Attachment:** `ref_NB03_balloon_female.jpeg` — the original **v1** 2×3 sheet
+(not the 1×6 v2 attempt). The output must keep its grid and aspect ratio.
 
 ### Hard acceptance checklist
 
-- [ ] exact same 6 views, layout, pose, scale and fish identity as the attached v1;
+- [ ] exact **2 rows × 3 columns** grid, same canvas aspect ratio **3:2**,
+      same panel positions, scale and margins as the attached v1;
+- [ ] all six original views preserved: top row left side / front / right side;
+      bottom row rear / top / underside — no duplicate side view, rear present;
 - [ ] dorsal fin clearly a **neutral short dorsal**: height/area reduced by
-      about 30%, low compact fan along the back, not tall/sail-like (same
-      attachment point, same in all side views);
-- [ ] clean **cool neutral silver-gray**: no yellow, olive, beige, gold or tan
-      cast on head, cheeks, back, belly or fins; dark eye; no spots/patches;
-- [ ] still a balloon/short-body female: short compressed torso, deep rounded
-      belly, normal female anal fin, no gonopodium, round tail;
+      about 30%, low compact fan, not tall/sail-like;
+- [ ] clean cool neutral silver-gray, no yellow/olive/beige/gold cast;
+- [ ] balloon female, no gonopodium, round tail, dark eye, no spots/patches;
 - [ ] background #f2f2f2, no text/labels/watermark.
 
 ```text
-Edit this reference sheet in place. Keep the exact 6-panel layout, camera angles, background, lighting, rendering style, resolution and the same 6 views (left side / front / right side on the top row; rear / top / underside on the bottom row). Do not add, remove, duplicate or rearrange any panel.
+Edit this reference sheet in place. This is a targeted retouch, NOT a redesign.
 
-Keep the same adult female balloon / short-body molly, same head, mouth, dark eye, gill cover, balloon torso, female anal fin, round tail, pelvic and pectoral fins, and the same pose and scale. Make only these two corrections:
+LAYOUT IS FIXED — do not rearrange anything:
+- The output MUST keep the exact same 2-rows x 3-columns grid, the same 3:2 canvas aspect ratio, the same panel positions, scale, margins and camera angles as the attached image.
+- Do not put the six fish in one horizontal row. Do not crop, widen or resize the canvas. Keep the image 3:2 landscape.
+- Top row, left to right: LEFT SIDE view of the fish (head pointing right), FRONT view, RIGHT SIDE view (head pointing left).
+- Bottom row, left to right: REAR view (camera behind the tail looking forward; tail foreshortened toward the viewer; head hidden), TOP view (fish vertical, head at top), UNDERSIDE view (fish vertical, head at top, pale belly).
+- Do NOT add, remove, duplicate or swap panels. Do NOT replace the rear view with another side view or top view.
+
+Keep the same adult female balloon / short-body molly, same head, mouth, dark eye, gill cover, balloon torso, female anal fin, round tail, pelvic and pectoral fins, and the same pose, scale and views. Make only these two changes:
 
 1. DORSAL FIN — shorten the dorsal fin into a neutral short dorsal fin: reduce its height and area by about 30%, making it a low compact rounded/fan-shaped fin sitting along the back, with short fin rays. It must NOT be tall, sail-like or high. Keep its attachment position; keep tail, anal, pelvic and pectoral fins unchanged.
 
 2. COLOUR — neutralise the colour: remove all warm yellow, olive, beige, tan and golden cast from the head, cheeks, back, belly and fins. Make the fish clean cool neutral wild-type silver-gray: slightly darker neutral gray along the back, bright silver flanks, pale silver-white belly, subtle cool silvery sheen, pale translucent neutral-gray fins. NO yellow, NO beige, NO gold, NO orange, NO spots, NO patches. Keep the dark eye.
 
 No gonopodium. Keep the balloon / short-body shape exactly (do not elongate the body, do not turn it into a pufferfish). Keep the plain #f2f2f2 background, soft even light, no text, labels, numbers or watermarks. Everything not mentioned here stays identical to the reference.
+
+Final check before answering: the image must still be a 2 x 3 grid of six distinct views (left side / front / right side / rear / top / underside) at 3:2 aspect ratio.
 ```
 
 ## NB-04 — Balloon/short-body adult male, strict 6-view (v2, edit path)
