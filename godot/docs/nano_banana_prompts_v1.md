@@ -36,7 +36,7 @@ modelling/shader targets**, not final textures.
 | NB-09 eye colours | `ref_NB09_eye_colours.png` | `ref_NB01_normal_female.jpeg` or `ref_NB02_normal_male.jpeg` for head style |
 | NB-10 classic colour lines | `ref_NB10_colours_classic.png` | optional `ref_NB03_balloon_female.jpeg` for balloon style only; ignore its plain colour if conflicting |
 | NB-11 pattern colour lines | `ref_NB11_colours_patterns.png` | current NB-11 sheet for the edit + `leopard_zebra_reference_collage.png` (pattern reference only); first pass used NB-10 + pattern sheets |
-| NB-12 special colour lines | `ref_NB12_colours_special.png` | optional `pattern_calico.jpeg` for patch style only |
+| NB-12 special colour lines | `ref_NB12_colours_special.png` | `ref_NB10_colours_classic.jpeg` for body/pose/layout only (do not copy plain colours) |
 | NB-13 colour + fin/eye combos | `ref_NB13_colours_fins_eyes.png` | `style_lemonhead_lyre.jpeg` for lyretail style + `pattern_dalmatian.jpeg` for spotted style |
 
 `ref_NB*` files are the new outputs; `_molly_tmp/reference_pack/` holds copies of
@@ -610,11 +610,13 @@ Final check before answering: 2 rows x 3 columns at 3:2; the other four cells un
 ## NB-12 — Colour sheet 3: sakura, golden panda, ninja, blue electric, albino, creamsicle
 
 **Output file:** `ref_NB12_colours_special.png`
-**Attachment:** optional `_molly_tmp/reference_pack/pattern_calico.jpeg` for
-patch style only; do not copy its colours or layout.
+**Attachment:** `ref_NB10_colours_classic.jpeg` — body shape, pose, scale,
+lighting and 2×3 layout only; do not copy its plain colours.
 
 ```text
-Create a clean colour reference sheet of six adult balloon / short-body mollies, all with the same short-body silhouette, same neutral short round tail fin, same short dorsal fin, same side-view pose facing RIGHT, same scale and lighting.
+Use the attached classic colour sheet ONLY as a reference for the balloon body shape, proportions, pose, scale, lighting and 2×3 layout; do not copy its plain colours.
+
+Create a clean colour reference sheet of six adult FEMALE balloon / short-body mollies (no gonopodium), all with the same short-body silhouette, same neutral short round tail fin, same neutral short dorsal fin, same short pectoral, pelvic and anal fins, same side-view pose facing RIGHT, same scale and lighting.
 
 2 rows x 3 columns, 3:2 landscape, exact orthographic side views, plain uniform light neutral gray background exactly #f2f2f2, even shadowless studio light, sharp scales and fin rays, no text/labels/numbers/watermarks, no extra fish, no tank, no plants, no shadows.
 
@@ -627,6 +629,8 @@ Order, left to right, top row then bottom row:
 6. CREAMSICLE BALLOON — cream-white body with bright orange patches, dark eye, no black spots.
 
 All six have short round tails and short dorsal fins; no long or veil tails. No text, labels, numbers, watermarks, extra fish, tank, plants or shadows.
+
+The final image must be a 3:2 landscape sheet with exactly 2 rows x 3 columns (6 panels), all adult females. Before answering, check in order: sakura (white/silver with soft orange-red blush, no heavy black), golden panda (bold white + solid black + golden-yellow patches), ninja (deep blue-black/charcoal with subtle blue sheen), blue electric (bright electric blue/silver metallic, no spots/patches), albino (pale golden-white with no black pigment and a ruby-red eye), creamsicle (cream-white with bright orange patches, no black spots). No gonopodium, no long fins, no text.
 ```
 
 ## NB-13 — Colour + fin/eye combinations
