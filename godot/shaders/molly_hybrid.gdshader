@@ -11,6 +11,8 @@ uniform sampler2D uDetailTex : source_color, filter_linear_mipmap, repeat_disabl
 uniform float uMeshMode = 0.0; // 0 body, 1 fins
 uniform float uSwimPhase = 0.0;
 uniform float uSwimAmp = 0.0;
+uniform float uFinRole = 0.0; // 0 body, 1 tail, 2 dorsal, 3 anal, 4 pelvic
+uniform vec3 uFinRoot = vec3(0.0, 0.0, -0.25); // root-local fin attachment
 
 // Inverse of the MollyHybridVisual root global transform, supplied as dot rows.
 uniform vec3 uRootInvOrigin = vec3(0.0);
@@ -198,10 +200,64 @@ void vertex() {
 		dot(wp, uRootInvRowY) + uRootInvOrigin.y,
 		dot(wp, uRootInvRowZ) + uRootInvOrigin.z
 	);
-	// One continuous lateral swim wave across body + fins (tail = -Z in Godot).
-	float tailness = smoothstep(0.24, -0.34, v_fish_pos.z);
-	VERTEX.x += sin(uSwimPhase + v_fish_pos.z * 6.5) * 0.020 * uSwimAmp * tailness;
-	VERTEX.y += cos(uSwimPhase * 0.8 + v_fish_pos.z * 4.0) * 0.004 * uSwimAmp * tailness;
+	// Stage-1 articulated swim: quiet head, progressive spine wave, growing
+	// toward the tail. Body + every fin module share this same field, so the
+	// attached roots stay continuous. (tail = -Z in Godot)
+	float z = v_fish_pos.z;
+	float spine = 1.0 - smoothstep(-0.42, 0.16, z);
+	float fan = 1.0 - smoothstep(-0.62, -0.24, z);
+	float envelope = spine + 0.44 * fan * spine;
+	float phase = uSwimPhase - z * 6.0;
+	float lateral = sin(phase) * 0.043 * uSwimAmp * envelope;
+	float slope = -cos(phase) * 6.0 * 0.043 * uSwimAmp * envelope;
+	float secondary_y = 0.0;
+	float secondary_z = 0.0;
+
+	// Root-anchored secondary motion for each modular fin role. Every offset
+	// is zero at the fin's root and grows toward the free edge (t²), so no
+	// visible crack opens at the attachment while long fins trail and flutter.
+	if (uFinRole > 0.5) {
+		if (uFinRole < 1.5) {
+			// Tail fan: extra tip lag/flex beyond the peduncle wave.
+			float back = max(uFinRoot.z - z, 0.0);
+			float t = clamp(back / 0.36, 0.0, 1.0);
+			float lag = uSwimPhase - 1.05 - t * 1.45;
+			lateral += sin(lag) * 0.034 * uSwimAmp * t * t;
+			secondary_y += cos(uSwimPhase * 0.85 - t * 1.10) * 0.006 * uSwimAmp * t * t;
+		} else if (uFinRole < 2.5) {
+			// Dorsal: small lateral flag + fore/aft trail, lagging the body.
+			float up = max(v_fish_pos.y - uFinRoot.y, 0.0);
+			float t = clamp(up / 0.24, 0.0, 1.0);
+			float lag = uSwimPhase - 0.85 - t * 0.90;
+			lateral += sin(lag) * 0.015 * uSwimAmp * t * t;
+			secondary_z += cos(lag) * 0.005 * uSwimAmp * t * t;
+		} else if (uFinRole < 3.5) {
+			// Anal fin / male gonopodium: short trailing flutter.
+			float down = max(uFinRoot.y - v_fish_pos.y, 0.0);
+			float t = clamp(down / 0.17, 0.0, 1.0);
+			float lag = uSwimPhase - 1.25 - t * 0.85;
+			lateral += sin(lag) * 0.012 * uSwimAmp * t * t;
+			secondary_z += cos(lag) * 0.003 * uSwimAmp * t * t;
+		} else {
+			// Pelvic pair: gentlest sculling trail.
+			float down = max(uFinRoot.y - v_fish_pos.y, 0.0);
+			float t = clamp(down / 0.14, 0.0, 1.0);
+			float lag = uSwimPhase - 1.55 - t * 0.70;
+			lateral += sin(lag) * 0.009 * uSwimAmp * t * t;
+		}
+	}
+
+	VERTEX.x += lateral;
+	VERTEX.y += secondary_y;
+	VERTEX.z += secondary_z;
+	// Approximate bend-aware normals for the main lateral S-wave. Without this
+	// the scales kept lighting as if the body were still straight.
+	float nc = inversesqrt(1.0 + slope * slope);
+	NORMAL = normalize(vec3(
+		NORMAL.x * nc + NORMAL.z * slope * nc,
+		NORMAL.y,
+		NORMAL.z * nc - NORMAL.x * slope * nc
+	));
 }
 
 void fragment() {

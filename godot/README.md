@@ -230,7 +230,8 @@ modular kit; B1 stays as the legacy/rollback path:
   [special 12](<../docs/previews/molly_hybrid_specials.png>),
   [Windows tank UI](<../docs/previews/molly_hybrid_tank_windows.png>),
   [Windows tank orbit close-up](<../docs/previews/molly_hybrid_tank_windows_closeup.png>),
-  [lamp-type lighting comparison](<../docs/previews/lighting_lamp_compare_windows.png>)
+  [lamp-type lighting comparison](<../docs/previews/lighting_lamp_compare_windows.png>),
+  [Stage-1 articulated swim phases](<../docs/previews/molly_hybrid_swim_stage1.png>)
 
 At this checkpoint: `test_molly_hybrid.gd` **552 checks / 0 fails**, max active
 27,121 triangles; the unchanged B1 test is **789 / 0**, core/world/ui PASS.
@@ -282,6 +283,18 @@ default 40 L all-hybrid tank (captures above).
   [`docs/lighting_equipment_pass.md`](docs/lighting_equipment_pass.md).
 - New `tools/test_lighting_equipment.gd` **34/0**; `test_core` updated for the
   intentional O2 formula change and PASS; all other tests remain green.
+
+**Fin/tail swim pass — Stage 1 (2026-12-18):** `MollyHybridVisual` now gives
+tail/dorsal/anal/pelvic each their own shader material and root-local anchor
+(`uFinRole`, `uFinRoot`). The swim shader has a progressive body spine wave,
+tail-tip lag/flex, small dorsal/anal/pelvic secondary motion that is zero at
+each fin root, and bend-aware normals. `set_swim_loop` reaches body + all fin
+roles. New `tools/molly_hybrid_swim.gd` renders 3 recipes × 6 phases top-down;
+[preview sheet](<../docs/previews/molly_hybrid_swim_stage1.png>).
+`tools/test_hybrid_swim.gd` **46/0**; full regression green; 30-fish benchmark
+370 FPS. Details + Stage-2 backlog: [`docs/hybrid_fin_swim_pass.md`](docs/hybrid_fin_swim_pass.md).
+Still open: modular pectoral fins, seam/alpha cleanup, and true fin-type
+stiffness/bone polish.
 
 ### Local setup notes
 

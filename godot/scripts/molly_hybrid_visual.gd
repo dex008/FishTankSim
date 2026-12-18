@@ -31,6 +31,8 @@ const TAIL_NODES := {
 const DORSAL_NODES := {
 	"short": "FinDorsalShort", "sail": "FinDorsalSail", "veil": "FinDorsalVeil",
 }
+const FIN_ROLES := ["tail", "dorsal", "anal", "pelvic"]
+const FIN_ROLE_IDS := {"tail": 1.0, "dorsal": 2.0, "anal": 3.0, "pelvic": 4.0}
 const NODE_SUFFIXES := [
 	"Body",
 	"FinTailRound", "FinTailLyre", "FinTailVeil", "FinTailButterfly",
@@ -57,7 +59,8 @@ var _kit_root: Node3D
 var _nodes: Dictionary = {}
 var _body: MeshInstance3D
 var _body_mat: ShaderMaterial
-var _fin_mat: ShaderMaterial
+var _fin_mats: Array = []
+var _all_mats: Array = []
 var _eye_mats: Dictionary = {}
 var _recipe: Dictionary = {}
 var _swim_phase := 0.0
@@ -96,7 +99,7 @@ func get_active_kit_name() -> String:
 func set_swim_loop(phase: float, amp: float, stress: float = 0.0) -> void:
 	_swim_phase = phase
 	_swim_amp = maxf(0.0, amp)
-	for mat in [_body_mat, _fin_mat]:
+	for mat in _all_mats:
 		if mat != null:
 			mat.set_shader_parameter("uSwimPhase", _swim_phase)
 			mat.set_shader_parameter("uSwimAmp", _swim_amp)
@@ -141,12 +144,17 @@ func _build_base() -> void:
 		_kit_roots[kind] = root
 		root.visible = false
 		var body_mat := _new_vis_material(kind, 0.0)
-		var fin_mat := _new_vis_material(kind, 1.0)
+		# Each fin role gets its own material so the vertex shader can add
+		# root-anchored secondary motion (tail fan, dorsal flutter, anal/pelvic
+		# trail) without moving the body or breaking the fin root attachment.
+		var fin_mats := {}
+		for role in FIN_ROLES:
+			fin_mats[role] = _new_vis_material(kind, 1.0, str(role))
 		var eye_mats := {
 			"EyeL": _new_eye_material(Vector3(-1.0, 0.0, 0.0)),
 			"EyeR": _new_eye_material(Vector3(1.0, 0.0, 0.0)),
 		}
-		_kit_mats[kind] = {"body": body_mat, "fin": fin_mat, "eyes": eye_mats}
+		_kit_mats[kind] = {"body": body_mat, "fins": fin_mats, "eyes": eye_mats}
 		var nodes := {}
 		for suffix in NODE_SUFFIXES:
 			var n := root.find_child(str(info["prefix"]) + suffix, true, false)
@@ -161,7 +169,9 @@ func _build_base() -> void:
 				elif suffix == "EyeL" or suffix == "EyeR":
 					mi.material_override = eye_mats[suffix]
 				else:
-					mi.material_override = fin_mat
+					var role := _fin_role_for_suffix(suffix)
+					if role != "" and fin_mats.has(role):
+						mi.material_override = fin_mats[role]
 		_kit_nodes[kind] = nodes
 	_activate_kind("normal")
 	_last_root_transform = global_transform
@@ -182,14 +192,37 @@ func _activate_kind(kind: String) -> void:
 	var mats: Dictionary = _kit_mats.get(kind, {})
 	_body = _nodes.get("Body") as MeshInstance3D
 	_body_mat = mats.get("body") as ShaderMaterial
-	_fin_mat = mats.get("fin") as ShaderMaterial
+	_fin_mats = []
+	var role_mats: Dictionary = mats.get("fins", {})
+	for role in FIN_ROLES:
+		_fin_mats.append(role_mats.get(role))
+	_all_mats = []
+	if _body_mat != null:
+		_all_mats.append(_body_mat)
+	for mat in _fin_mats:
+		if mat != null:
+			_all_mats.append(mat)
 	_eye_mats = mats.get("eyes", {})
 
 
-func _new_vis_material(kind: String, mesh_mode: float) -> ShaderMaterial:
+func _fin_role_for_suffix(suffix: String) -> String:
+	if suffix.begins_with("FinTail"):
+		return "tail"
+	if suffix.begins_with("FinDorsal"):
+		return "dorsal"
+	if suffix.begins_with("FinAnal"):
+		return "anal"
+	if suffix == "FinPelvic":
+		return "pelvic"
+	return ""
+
+
+func _new_vis_material(kind: String, mesh_mode: float, role: String = "") -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = VIS_SHADER
 	mat.set_shader_parameter("uMeshMode", mesh_mode)
+	mat.set_shader_parameter("uFinRole", float(FIN_ROLE_IDS.get(role, 0.0)))
+	mat.set_shader_parameter("uFinRoot", Vector3.ZERO)
 	mat.set_shader_parameter("uSwimAmp", 0.0)
 	mat.set_shader_parameter("uDetailTex", DETAIL_TEX[kind])
 	return mat
@@ -225,13 +258,49 @@ func _update_root_uniforms() -> void:
 	var row_x := Vector3(b.x.x, b.y.x, b.z.x)
 	var row_y := Vector3(b.x.y, b.y.y, b.z.y)
 	var row_z := Vector3(b.x.z, b.y.z, b.z.z)
-	for mat in [_body_mat, _fin_mat]:
+	for mat in _all_mats:
 		if mat == null:
 			continue
 		mat.set_shader_parameter("uRootInvOrigin", inv.origin)
 		mat.set_shader_parameter("uRootInvRowX", row_x)
 		mat.set_shader_parameter("uRootInvRowY", row_y)
 		mat.set_shader_parameter("uRootInvRowZ", row_z)
+
+
+func _update_fin_anchors() -> void:
+	# Fin nodes have their origins at the fin roots. Pass each root position in
+	# the same root-local space the shader uses for v_fish_pos, so secondary
+	# motion is zero at the attachment and grows toward the fin edge.
+	if _active_kind == "" or not _kit_mats.has(_active_kind):
+		return
+	var mats: Dictionary = _kit_mats[_active_kind].get("fins", {})
+	var tail_kind := "round"
+	for kind in TAIL_NODES:
+		var n = _nodes.get(TAIL_NODES[kind]) as Node3D
+		if n != null and n.visible:
+			tail_kind = kind
+			break
+	var dorsal_kind := "short"
+	for kind in DORSAL_NODES:
+		var dn = _nodes.get(DORSAL_NODES[kind]) as Node3D
+		if dn != null and dn.visible:
+			dorsal_kind = kind
+			break
+	var anal_node = _nodes.get("FinAnalMaleGonopodium") as Node3D
+	if anal_node == null or not anal_node.visible:
+		anal_node = _nodes.get("FinAnalFemale") as Node3D
+	var reps := {
+		"tail": _nodes.get(TAIL_NODES[tail_kind]),
+		"dorsal": _nodes.get(DORSAL_NODES[dorsal_kind]),
+		"anal": anal_node,
+		"pelvic": _nodes.get("FinPelvic"),
+	}
+	for role in FIN_ROLES:
+		var mat = mats.get(role) as ShaderMaterial
+		var node = reps.get(role) as Node3D
+		if mat == null or node == null:
+			continue
+		mat.set_shader_parameter("uFinRoot", to_local(node.global_position))
 
 
 func _apply_recipe_now() -> void:
@@ -308,14 +377,15 @@ func _apply_recipe_now() -> void:
 		var n = _nodes.get(eye_name)
 		if n != null:
 			(n as Node3D).scale = Vector3.ONE * eye_scale
+	_update_fin_anchors()
 
 	# ---- pigment uniforms -----------------------------------------------------
-	_set_pigment(_body_mat, color, seed_val)
-	_set_pigment(_fin_mat, color, seed_val)
+	for mat in _all_mats:
+		_set_pigment(mat, color, seed_val)
 	var mosaic: Dictionary = r.get("mosaic", {})
 	var mosaic_strength := clampf(float(mosaic.get("strength", 0.0)), 0.0, 1.0)
 	var mosaic_seed := float(mosaic.get("seed", seed_val + 101.0))
-	for mat in [_body_mat, _fin_mat]:
+	for mat in _all_mats:
 		mat.set_shader_parameter("uMosaic", mosaic_strength)
 		mat.set_shader_parameter("uMosaicSeed", mosaic_seed)
 
@@ -360,7 +430,7 @@ func _set_pigment(mat: ShaderMaterial, c: Dictionary, seed_val: float) -> void:
 
 
 func _set_swim_parameters() -> void:
-	for mat in [_body_mat, _fin_mat]:
+	for mat in _all_mats:
 		if mat != null:
 			mat.set_shader_parameter("uSwimAmp", _swim_amp)
 			mat.set_shader_parameter("uSwimPhase", _swim_phase)

@@ -32,6 +32,7 @@ Previews:
 - [Special 12 recipes](../docs/previews/molly_hybrid_specials.png)
 - [Windows desktop tank run — UI view](../docs/previews/molly_hybrid_tank_windows.png)
 - [Windows desktop tank run — closer orbit view](../docs/previews/molly_hybrid_tank_windows_closeup.png)
+- [Stage-1 articulated swim phases — top-down, 3 recipes × 6 phases](../docs/previews/molly_hybrid_swim_stage1.png)
 
 ### Reference-led colour pass (after the first Phase 2 commit)
 
@@ -172,6 +173,18 @@ the `=partial` / `=0` rollback modes; it is not used by default.
   Arc 140V: log reported `molly roster: 13 fish, 1.7-6.4 cm, 13 variants
   (13 hybrid)` and the in-game captures above were saved from the exported
   all-hybrid build in the default 40 L tank.
+
+### Fin/tail swim pass — Stage 1 (2026-12-18)
+
+`MollyHybridVisual` now assigns one shader material per fin role (tail, dorsal,
+anal, pelvic) and passes each role's root-local anchor (`uFinRole`, `uFinRoot`).
+The hybrid vertex shader uses a progressive spine wave, tail-tip lag/flex,
+root-anchored secondary motion for dorsal/anal/pelvic (zero at each root) and
+bend-aware normals. `set_swim_loop` reaches the body and all fin roles. Static
+previews with `swim_amp=0` are unchanged. New swim review tool + test:
+`molly_hybrid_swim.gd`, `test_hybrid_swim.gd` (46/0); 30-fish benchmark 370 FPS.
+Details and Stage-2 backlog (modular pectorals, seam/alpha cleanup, true fin
+stiffness) are in [`hybrid_fin_swim_pass.md`](hybrid_fin_swim_pass.md).
 
 ## Known limitations (read before calling Phase 2 finished)
 
