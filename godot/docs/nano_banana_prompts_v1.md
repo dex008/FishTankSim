@@ -342,6 +342,8 @@ BOTTOM ROW — balloon/short-body morph:
 8. adult male balloon TOP view, fish vertical with head at TOP, dorsal fin raised, showing the sail width and its long attachment along the back ridge.
 
 All panels orthographic, no 3/4 angles; whole fish inside each panel with margins; same fish identity across panels, normal-body males in all top-row male panels, balloon males in the bottom-row male panels. The dorsal fin must clearly originate along the back ridge and be much taller than the neutral short dorsal fin; no long tail, no lyre, no veil, no spots.
+
+The final image must be a 3:2 landscape sheet with exactly 2 rows x 4 columns (8 panels): top row normal elongated body, bottom row balloon / short body. Do not merge panels, do not swap rows, and do not add extra fish. Before answering, check that all 8 panels are present in the correct order, that the raised dorsal is clearly a tall sail in panels 1, 4, 5 and 8, folded in panels 2 and 6, and smaller in the female panels 3 and 7, and that there are no text labels or numbers.
 ```
 
 ## NB-07 — Tail shapes: round, lyre, veil, butterfly
