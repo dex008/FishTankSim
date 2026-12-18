@@ -38,6 +38,7 @@ Previews:
 - [Stage-3 tail cutout alpha before/after — 3/4 zoom](../docs/previews/molly_hybrid_tail_alpha_stage3.png)
 - [Stage-4 pectoral hidden-flank detail — Telea blur vs scale transfer](../docs/previews/molly_hybrid_pectoral_inpaint_stage4.png)
 - [Stage-4 lifted butterfly pectoral over scale-transferred flank](../docs/previews/molly_hybrid_pectoral_lift_stage4.png)
+- [Stage-5 root-seam material-color diagnostic — body red, fins green](../docs/previews/molly_hybrid_root_seam_material_debug_stage5.png)
 
 ### Reference-led colour pass (after the first Phase 2 commit)
 
@@ -222,6 +223,17 @@ butterfly pectoral exposing the scale-transferred flank. More root-seam
 experiments (matte root-cap, detail flattening, albedo darkening) were tried
 and reverted; the bright tail-root crescent remains open. Full suite remains
 green; details in [`hybrid_fin_swim_pass.md`](hybrid_fin_swim_pass.md).
+
+**Stage 5 root-seam diagnosis (seam still open):** a temporary material-color
+debug tint showed the bright crescent sits on the **body material** at the
+tail/dorsal roots, not the fin. Re-tested an anchored matte root cap on the
+body+fin with the real `uFinRoot`/dorsal anchors: ROI p95 brightness moved only
+0.907→0.885 and the line stayed visible; a full matte cap (roughness 1,
+specular/metallic/clearcoat 0) did not clear it. All such code was reverted;
+only the `uFinRole` comment (now including role 5) remains. It is not ordinary
+material gloss — likely a baked body-root highlight or normal discontinuity,
+needing a texture-space root-strip retouch or explicit normal blending.
+Details and the debug preview are in [`hybrid_fin_swim_pass.md`](hybrid_fin_swim_pass.md).
 
 ## Known limitations (read before calling Phase 2 finished)
 

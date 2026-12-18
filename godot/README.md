@@ -236,7 +236,8 @@ modular kit; B1 stays as the legacy/rollback path:
   [Stage-2 pectoral sculling phases](<../docs/previews/molly_hybrid_pectoral_sculling.png>),
   [Stage-3 tail cutout alpha before/after](<../docs/previews/molly_hybrid_tail_alpha_stage3.png>),
   [Stage-4 pectoral hidden-flank detail](<../docs/previews/molly_hybrid_pectoral_inpaint_stage4.png>),
-  [Stage-4 lifted butterfly pectoral](<../docs/previews/molly_hybrid_pectoral_lift_stage4.png>)
+  [Stage-4 lifted butterfly pectoral](<../docs/previews/molly_hybrid_pectoral_lift_stage4.png>),
+  [Stage-5 root-seam material-color diagnostic](<../docs/previews/molly_hybrid_root_seam_material_debug_stage5.png>)
 
 At this checkpoint: `test_molly_hybrid.gd` **552 checks / 0 fails**, max active
 27,994 triangles after Stage-3 fin-root/alpha cleanup; the unchanged B1 test is **789 / 0**, core/world/ui PASS.
@@ -332,6 +333,16 @@ Previews: [atlas before/after](<../docs/previews/molly_hybrid_pectoral_inpaint_s
 Three more tail-root seam experiments (matte root cap, detail flattening,
 albedo darkening) showed no reduction of the bright crescent and were reverted.
 Full suite remains green after the atlas change; details in
+[`docs/hybrid_fin_swim_pass.md`](docs/hybrid_fin_swim_pass.md).
+
+**Fin/tail pass — Stage 5 root-seam material diagnosis (seam still open):**
+a temporary material-color debug tint proved the bright crescent sits on the
+**body material** at the tail/dorsal roots, not the fins. Re-tested an anchored
+matte cap on body+fin with the real anchors: p95 brightness in the normal tail
+ROI only moved 0.907→0.885 and the line stayed visible; a full matte cap also
+failed. All code was reverted except the corrected `uFinRole` comment (role 5
+pectoral). Likely a baked root highlight or normal discontinuity; needs a
+texture-space root-strip retouch or explicit normal blending. Details in
 [`docs/hybrid_fin_swim_pass.md`](docs/hybrid_fin_swim_pass.md).
 
 ### Local setup notes

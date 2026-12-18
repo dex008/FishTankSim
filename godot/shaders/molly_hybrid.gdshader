@@ -11,7 +11,7 @@ uniform sampler2D uDetailTex : source_color, filter_linear_mipmap, repeat_disabl
 uniform float uMeshMode = 0.0; // 0 body, 1 fins
 uniform float uSwimPhase = 0.0;
 uniform float uSwimAmp = 0.0;
-uniform float uFinRole = 0.0; // 0 body, 1 tail, 2 dorsal, 3 anal, 4 pelvic
+uniform float uFinRole = 0.0; // 0 body, 1 tail, 2 dorsal, 3 anal, 4 pelvic, 5 pectoral
 uniform vec3 uFinRoot = vec3(0.0, 0.0, -0.25); // root-local fin attachment
 uniform float uPectoralKind = 0.0; // 0 normal, 1 longfin, 2 butterfly
 uniform float uPectoralScale = 1.0;

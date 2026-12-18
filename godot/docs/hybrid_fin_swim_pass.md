@@ -2,8 +2,9 @@
 
 Status: **Stage 1 swim done; Stage 2 pectoral fins done; Stage 3 tail alpha
 cleanup + duplicate root-face cleanup done; Stage 4 hidden-flank scale transfer
-done (2026-12-18)**. Still open: the tail/dorsal root photo crescent and any
-extra fin sculpts / true fin stiffness.
+done; Stage 5 root-seam material diagnosis done (2026-12-18)**. Still open: the
+tail/dorsal root highlight crescent and any extra fin sculpts / true fin
+stiffness.
 
 ![Stage-1 swim phases](../docs/previews/molly_hybrid_swim_stage1.png)
 
@@ -259,6 +260,36 @@ Stage-4 verification: full regression rerun after the atlas RGB change:
 `test_lighting_equipment` 34/0. Max visible triangles remain 27,994; shader
 and runtime code are unchanged in Stage 4 (asset-only detail change), so the
 Stage-3 benchmark is still the latest relevant performance number.
+
+## Stage 5 — root-seam material diagnosis (seam still open)
+
+![Root-seam material-color diagnostic — red body, green fins](../docs/previews/molly_hybrid_root_seam_material_debug_stage5.png)
+
+A temporary debug tint (`ALBEDO` red for `uMeshMode=0`, green for fins) showed
+the white crescent sits on the **body material** at the tail root (and the
+same on the dorsal root on the body's back), immediately before the green fin
+starts. Earlier matte/recolour tests had only changed fin materials, which
+explains why they never touched it. This diagnostic was reverted.
+
+With the body side identified, the anchored root cap was retested properly:
+tail `uFinRoot.z` and a new dorsal anchor passed to the body material, with
+`ROUGHNESS 0.48→0.82` and `SPECULAR 0.34→0.08` on both body and fin within the
+root band.
+
+- ROI (normal silver tail root) brightness: mean 0.605→0.603, p95 0.907→0.885,
+  fraction above 0.85 0.111→0.094. The crescent remains visible in the zoom.
+- A stronger cap (roughness 1.0, specular 0.0, metallic 0, clearcoat 0) did
+  **not** clear it either (fraction above 0.85 = 0.113).
+- All anchored-cap shader/GDScript code was reverted. The only retained change
+  from this diagnostic round is the corrected `uFinRole` comment (now lists
+  role 5 pectoral).
+
+So the crescent is not ordinary roughness/specular, and previous detail/albedo
+remaps also left it visible. It is most likely a baked body-root highlight
+and/or a normal discontinuity at the split boundary rather than material
+gloss. Fixing it needs a texture-space retouch of the body-root strip or
+explicit normal blending across the body/root boundary; both remain open.
+No mesh, texture, runtime behaviour or test expectation changed in Stage 5.
 
 ## Stage 1 limits (historical)
 
