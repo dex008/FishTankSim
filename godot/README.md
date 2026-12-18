@@ -205,6 +205,36 @@ At this checkpoint: `test_molly.gd` **789 checks / 0 fails**; legacy
 on TECNO LJ8k and ~357 FPS uncapped on desktop at 1280×720. B1 is a blockout
 contract for B2+; the hand-authored B1 recipe is not the final genetics output.
 
+### v0.3 B1.5 — hybrid modular molly kit (Phase 2)
+
+The approved hybrid photo-quality body has been integrated as a separate,
+modular kit; B1 stays as the legacy/rollback path:
+
+- asset: [`assets/molly/molly_hybrid_base.glb`](assets/molly/molly_hybrid_base.glb)
+  plus the neutral detail maps `molly_hybrid_detail_normal.png` /
+  `molly_hybrid_detail_balloon.png` and `molly_hybrid_base_meta.json`
+- runtime: [`scripts/molly_hybrid_visual.gd`](scripts/molly_hybrid_visual.gd) (`MollyHybridVisual`)
+- shader: [`shaders/molly_hybrid.gdshader`](shaders/molly_hybrid.gdshader)
+- test / preview / benchmark:
+  [`tools/test_molly_hybrid.gd`](tools/test_molly_hybrid.gd),
+  [`tools/molly_hybrid_preview.gd`](tools/molly_hybrid_preview.gd),
+  [`tools/molly_hybrid_hero.gd`](tools/molly_hybrid_hero.gd),
+  [`tools/molly_hybrid_bench.tscn`](tools/molly_hybrid_bench.tscn)
+- status, results and known limits: [`docs/hybrid_phase2_status.md`](docs/hybrid_phase2_status.md)
+- previews: [hero 3/4](<../docs/previews/molly_hybrid_hero_3q.png>),
+  [hero side](<../docs/previews/molly_hybrid_hero_side.png>),
+  [main 20](<../docs/previews/molly_hybrid_main.png>),
+  [special 12](<../docs/previews/molly_hybrid_specials.png>)
+
+At this checkpoint: `test_molly_hybrid.gd` **552 checks / 0 fails**, max active
+27,121 triangles; the unchanged B1 test is **789 / 0**, core/world/ui PASS.
+30 hybrid fish: **~512.6 FPS** uncapped at 1280×720 on Intel Arc 140V (desktop
+only; phone not re-measured yet). The hybrid already supports photo detail,
+normal/balloon kit switching, modular tail/dorsal/anal/pelvic/eye nodes and the
+full B1 colour/pattern recipe set. **Not yet done in this pass:** modular
+pectoral fins (painted for now), true blend-shape morphs, phone benchmark, and
+rewiring existing scenes from B1 to the hybrid runtime.
+
 ### Local setup notes
 
 - Engine binaries: `C:\Users\eddys\Godot\Godot_v4.8-stable_win64.exe` and

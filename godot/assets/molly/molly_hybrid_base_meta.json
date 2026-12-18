@@ -1,0 +1,84 @@
+{
+  "model": "molly_hybrid_base",
+  "version": 1,
+  "units": "adult female ~1.0 unit nose-to-tail; same scale as molly_base",
+  "axes": "Godot: head +Z, up +Y, side X; Blender authoring head -Y, up +Z",
+  "kits": {
+    "normal": {
+      "root": "KitNormal",
+      "prefix": "Normal_",
+      "body": "Normal_Body",
+      "eye_radius": 0.026,
+      "eye_anchor": [
+        0.09584164583683014,
+        -0.392448753118515,
+        0.015965480357408524
+      ],
+      "eye_nodes": [
+        "Normal_EyeL",
+        "Normal_EyeR"
+      ],
+      "fin_anchors": {
+        "tail": [
+          0.0,
+          0.2511842782857325,
+          0.001078748651026392
+        ],
+        "dorsal": [
+          0.0,
+          0.05555555552785925,
+          0.12939175165734262
+        ],
+        "anal": [
+          0.0,
+          0.08468176910557183,
+          -0.12281781296580067
+        ],
+        "pelvic": [
+          0.0,
+          -0.07281553394428159,
+          -0.15265771149901586
+        ]
+      },
+      "triangles": 40142
+    },
+    "balloon": {
+      "root": "KitBalloon",
+      "prefix": "Balloon_",
+      "body": "Balloon_Body",
+      "eye_radius": 0.03,
+      "eye_anchor": [
+        0.08979511225223541,
+        -0.36772429943084717,
+        0.043216630816459656
+      ],
+      "eye_nodes": [
+        "Balloon_EyeL",
+        "Balloon_EyeR"
+      ],
+      "fin_anchors": {
+        "tail": [
+          0.0,
+          0.24733733811209524,
+          0.014223194780058637
+        ],
+        "dorsal": [
+          0.0,
+          0.03227571123167152,
+          0.1983471532416952
+        ],
+        "anal": [
+          0.0,
+          0.09846827155425217,
+          -0.18415025569853377
+        ],
+        "pelvic": [
+          0.0,
+          -0.05525164126099701,
+          -0.24709355793624502
+        ]
+      },
+      "triangles": 39966
+    }
+  }
+}

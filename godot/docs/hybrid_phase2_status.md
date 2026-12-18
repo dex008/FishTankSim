@@ -1,0 +1,134 @@
+# B1.5 Hybrid Phase 2 — modular molly kit
+
+Status: **Phase 2 first integration pass implemented and self-verified; awaiting visual review before B2**.
+Last updated: 2026-12-18.
+
+The approved Phase 1 hybrid prototypes (NB-01 normal + NB-03 balloon, photo body
+detail + rounded dorsal ridge) have been turned into a modular Godot asset kit.
+The old B1 kit stays in the repo as the legacy/rollback path; no gameplay or B2
+genetics changes were made.
+
+## Deliverables
+
+| File | Purpose |
+|---|---|
+| `godot/assets/molly/molly_hybrid_base.glb` | Hybrid kit: two photo-body kits (Normal, Balloon), 13 mesh nodes per kit, modular fins/eyes. |
+| `godot/assets/molly/molly_hybrid_detail_normal.png`, `molly_hybrid_detail_balloon.png` | Neutral grayscale photo-detail maps (1024², alpha cutout) sampled by the hybrid shader. |
+| `godot/assets/molly/molly_hybrid_base_meta.json` | Kit roots, prefixes, eye anchor/radius and fin anchors for the hybrid kit. |
+| `godot/scripts/molly_hybrid_visual.gd` | New `MollyHybridVisual` runtime: kit switching, fin swaps, scaling, recipe pigment, eyes, swim. |
+| `godot/shaders/molly_hybrid.gdshader` | B1 recipe pigment/pattern system layered over the photo detail; alpha cutout; continuous swim wave. |
+| `godot/shaders/molly_eye.gdshader` | Reused modular eye shader (dark / ruby / amber / blue-diamond, etc.). |
+| `godot/tools/test_molly_hybrid.gd` | Headless verification for the hybrid kit + runtime. |
+| `godot/tools/molly_hybrid_preview.gd` | Main/special 20 + 12 recipe contact sheets. |
+| `godot/tools/molly_hybrid_hero.gd` | 2×2 larger quality sheet, side or 3/4 view. |
+| `godot/tools/molly_hybrid_bench.gd` + `.tscn` | 30-fish hybrid benchmark scene. |
+
+Previews:
+
+- [Hero 3/4 — photo detail, modular fins, recipe pigment](../docs/previews/molly_hybrid_hero_3q.png)
+- [Hero side](../docs/previews/molly_hybrid_hero_side.png)
+- [Main 20 recipes](../docs/previews/molly_hybrid_main.png)
+- [Special 12 recipes](../docs/previews/molly_hybrid_specials.png)
+
+## What changed from B1
+
+- **Body**: the approved Phase 1 photo-skinned balloon and normal bodies are
+  used instead of the B1 loft. The approved raised dorsal ridge is part of each
+  body mesh. The two bodies are separate kit variants, not B1 blend shapes.
+- **Modular fins**: tail (round / veil / lyre / butterfly), dorsal (short / sail
+  / veil), anal female / male gonopodium and pelvic are separate nodes with
+  root pivots. Base round/short fins are the approved photo fins; other tail and
+  dorsal variants are deformed variants of those photo fins. Fin roots have a
+  5 px overlap into the body, and custom split normals are copied where
+  available.
+- **Body/fin split**: mesh faces from the approved full-fish prototypes were
+  classified by UV against traced body polygons and connected fin regions
+  (tail/dorsal/anal/pelvic). Body polygons retain the dorsal ridge.
+- **Eyes**: two modular sphere nodes (new `molly_eye.gdshader` materials) overlay
+  the painted photo eyes; iris palette remains recipe-driven.
+- **Colour/pattern**: photo detail is a *neutral grayscale detail map*; albedo,
+  silver/slate, blue iridescence, xanthophores, melanin spots/bars/streaks,
+  piebald, head hue/boost, mosaic and stress are applied by the hybrid shader.
+  Patterns are computed in fish-local coordinates, so they continue over modular
+  fins. No per-fish external textures are created.
+- **Scale**: the same B1 recipe contract and 20 + 12 recipes are accepted.
+  `length_cm` uses `length_cm / 6.0`; stage fallback scales are unchanged.
+  `body.balloon >= 0.5` selects the balloon kit, otherwise normal. Male/gravid
+  are subtle kit proportion changes; ages use stage scaling. There are no B1
+  blend-shape targets on the hybrid body.
+
+## Asset facts
+
+- GLB: ~8.43 MB, 26 mesh nodes total (13 per kit), 2 embedded detail textures.
+- Per kit: Body, 4 tail modules, 3 dorsal modules, FinAnalFemale,
+  FinAnalMaleGonopodium, FinPelvic, EyeL, EyeR.
+- Active body triangles: Normal 19,731; Balloon 18,159 (including their dorsal
+  ridges). Maximum visible triangles in any test recipe: **27,121**.
+- Node naming: `KitNormal/Normal_Body`, `Normal_FinTailRound`, …; kit lookup in
+  `MollyHybridVisual` uses the B1 suffix names (`Body`, `FinTailRound`, …).
+- Textures are 1024²; the detail map is neutral so the same kit serves all
+  colours. The original photographic colour is not stored in the neutral map.
+
+## Verification
+
+```powershell
+godot --headless --path godot --script res://tools/test_molly_hybrid.gd
+godot --headless --path godot --script res://tools/test_molly.gd
+godot --headless --path godot --script res://tools/test_core.gd
+godot --headless --path godot --script res://tools/test_world.gd
+godot --headless --path godot --script res://tools/test_ui.gd
+
+# previews / hero (OpenGL renderer, non-headless)
+$env:MOLLY_PREVIEW_SET='main'; $env:MOLLY_PREVIEW_PATH=(Join-Path $PWD 'docs/previews/molly_hybrid_main.png')
+godot --path godot --rendering-driver opengl3 --resolution 1920x1080 --script res://tools/molly_hybrid_preview.gd
+# specials: MOLLY_PREVIEW_SET='specials', path molly_hybrid_specials.png
+$env:MOLLY_HERO_VIEW='threequarter'; $env:MOLLY_HERO_PATH=(Join-Path $PWD 'docs/previews/molly_hybrid_hero_3q.png')
+godot --path godot --rendering-driver opengl3 --resolution 1920x1200 --script res://tools/molly_hybrid_hero.gd
+# hero side: MOLLY_HERO_VIEW='side', path molly_hybrid_hero_side.png
+
+# desktop benchmark, 30 fish, 1280x720 uncapped
+godot --path godot --rendering-driver opengl3 --resolution 1280x720 res://tools/molly_hybrid_bench.tscn
+```
+
+Results at this checkpoint:
+
+- `test_molly_hybrid.gd`: **552 checks, 0 failures**; all 32 recipes pass;
+  maximum visible triangles 27,121.
+- `test_molly.gd`: **789 checks, 0 failures** (legacy B1 kit unaffected).
+- `test_core.gd`, `test_world.gd`, `test_ui.gd`: all **PASS**.
+- OpenGL Compatibility previews rendered without shader errors; images above
+  were regenerated from the integrated hybrid kit.
+- Desktop hybrid benchmark (Intel Arc 140V, 30 fish, 1280×720, uncapped):
+  **avg_fps 512.60**, frames 2,564 / 5.002 s, worst frame **3.10 ms**
+  (322.3 FPS). No phone benchmark was run for this hybrid pass.
+
+## Known limitations (read before calling Phase 2 finished)
+
+- **Pectoral fins are not modular yet.** The photo pectoral remains painted on
+  the body texture. `molly_hybrid_visual.gd` accepts the B1 recipe's `pectoral`
+  key but the hybrid runtime does not swap it; recipes such as “butterfly +
+  longfin” and “longfin/butterfly pectoral” therefore still show the painted
+  normal pectoral in the hybrid contact sheets. Use the legacy B1 path if a
+  pectoral swap is required today. A proper fix needs the painted fin extracted
+  and the body texture inpainted behind it; that is the next modular pass.
+- **No true hybrid blend shapes.** Normal/balloon are two approved body shapes
+  selected at `balloon >= 0.5` (no continuous morph). Male/gravid and age
+  variation are approximated by proportion/root scaling. `body_balloon`,
+  `body_male`, `body_gravid` and `age_*` morph targets exist only on the legacy
+  B1 body.
+- **Fin variants are photo-deformation derivatives**, not fresh sculpts. Root
+  joins show a faint bright seam in some 3/4 views (especially the normal tail
+  root); the normal tail edge still has a few ragged source-cutout pixels.
+  Source fin masks are alpha cutouts, so extreme close-ups are not perfect.
+- **Generator provenance is scratch.** The deterministic kit builder and region
+  label preparation are `_molly_tmp/hybrid/build_hybrid_kit.py` and
+  `make_hybrid_regions.py`, using the approved NB-01/NB-03 .blend prototypes and
+  the enhanced reference textures. Those source files are not committed yet;
+  the GLB/detail maps in `godot/assets/molly` are the committed source of truth
+  for the game/runtime. Package the generator inputs before claiming clean-clone
+  reproduction.
+- The hybrid runtime is a new class/file. `molly_visual.gd` and
+  `scenes/molly_visual.tscn` still point at the B1 blockout; no existing game
+  scene was rewired to `MollyHybridVisual` in this pass.
+- B2 genetics, care, gameplay and UI are untouched. The B1 recipe is still the
+  temporary phenotype contract; genetics must compile into it later.

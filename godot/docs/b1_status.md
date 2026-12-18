@@ -3,6 +3,11 @@
 Status: **implemented and self-verified; awaiting visual review before B2**.
 Last updated: 2026-12-18.
 
+> Legacy note: B1 was the blockout base kit. The approved photo-quality hybrid
+> kit and its restricted Phase 2 integration are documented in
+> [`hybrid_phase2_status.md`](hybrid_phase2_status.md). B1 remains the fallback
+> path (and the only path with full pectoral swaps and blend-shape morphs so far).
+
 This is the Godot-only B1 base kit for the molly breeding mode. It does not
 change the legacy tank/gameplay code, and the B1 runtime recipe is not the
 final genetics phenotype compiler.
