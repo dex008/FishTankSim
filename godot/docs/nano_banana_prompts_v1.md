@@ -346,80 +346,87 @@ All panels orthographic, no 3/4 angles; whole fish inside each panel with margin
 The final image must be a 3:2 landscape sheet with exactly 2 rows x 4 columns (8 panels): top row normal elongated body, bottom row balloon / short body. Do not merge panels, do not swap rows, and do not add extra fish. Before answering, check that all 8 panels are present in the correct order, that the raised dorsal is clearly a tall sail in panels 1, 4, 5 and 8, folded in panels 2 and 6, and smaller in the female panels 3 and 7, and that there are no text labels or numbers.
 ```
 
-## NB-07 — Tail shapes: round, lyre, veil, butterfly (v3, top-view edge-on fix)
+## NB-07 — Tail shapes: round, lyre, veil, butterfly (v4, top view like reference photo)
 
 **Output file:** `ref_NB07_tail_shapes.png`
 
-**Why v3:** v2 fixed the side views and the extra veil fins, but the **top
-views** of all four fish still show the caudal fin as a spread fan — that is the
-side silhouette, not what you see from above. A molly caudal fin is a vertical
-blade; from directly above it is seen **edge-on as a thin line/sliver**, not as a
-goldfish/koi-style fan. v3 keeps the corrected side-view row and redraws only
-the four top-view tails.
+**Why v4:** v3 made the top-view tail a single thin line, but the user's reference
+photo shows the correct top-view appearance of a long-finned molly: the caudal
+fin is **split into two long, thin streamers** (a narrow fork) seen from above,
+not one stiff needle and not a wide fan. This is the look the top views must
+match.
 
-**Attachment:** the current NB-07 v2 sheet (`candidate_NB07_v2_edit.jpeg`) —
-edit it in place; keep the top row and the four fish bodies.
+**Attachments:**
+1. the current NB-07 v3 sheet (`candidate_NB07_v3_edit.jpeg`) — for layout and
+   the already-correct top-row side views;
+2. the reference photo (`user_ref_topview_molly.jpeg`) — for the **top-view
+   forked streamer shape only**. Do not copy its black background, white fish
+   colour, watermark or camera angle.
 
 ### Hard acceptance checklist
 
-- [ ] exact **2 rows × 4 columns**, **3:2**, same panel positions, scale and
-      margins; top row side views unchanged (round / lyre / veil / butterfly);
-- [ ] bottom row top views: each caudal fin appears as a **thin narrow
-      edge-on line/blade** extending straight back from the tail base, only a
-      small fraction of the body width — NOT a fan, wing, leaf or the side
-      silhouette;
-- [ ] it is correct and expected that the four top-view tails look similar
-      (round / lyre / veil / butterfly all read as thin edge-on lines from
-      above); differences may only be length;
-- [ ] remove the two small extra lateral fins near the tail base in column 3
-      and any similar extra fins in other top views; only the small pectoral
-      fins (at the sides) and the dorsal ridge (center line) remain;
-- [ ] top views match the same fish from the side row; neutral silver body,
-      no spots; background #f2f2f2; no text/labels.
+- [ ] exact **2 rows × 4 columns**, **3:2**, same panel layout; top-row side
+      views unchanged;
+- [ ] bottom-row top views show the caudal fin as **two long, thin, curved
+      streamers** forming a narrow fork/V, as in the reference photo — both
+      lobes visible, tapering to fine tips, attached at the tail base;
+- [ ] NOT a single stiff needle/line, NOT a broad fan/wing;
+- [ ] column 1 round: short narrow edge-on tail, no fork (or a very shallow
+      notch); columns 2–4: two long streamers (veil longest; butterfly slightly
+      wider angle, still narrow);
+- [ ] remove the two small extra lateral fins near the tail base of column 3
+      and any similar extra fins; only pectoral fins, dorsal ridge and tail
+      streamers visible;
+- [ ] neutral silver body, no spots, #f2f2f2 background, no text/labels.
 
 ```text
 Edit this reference sheet in place. This is a targeted retouch, NOT a redesign.
 
 LAYOUT IS FIXED — do not rearrange anything:
-- Keep the exact 2-rows x 4-columns grid, the 3:2 canvas aspect ratio, the same panel positions, scale, margins and camera angles as the attached image.
+- Keep the exact 2-rows x 4-columns grid, the 3:2 canvas aspect ratio, the same panel positions, scale, margins and camera angles as the attached sheet.
 - Top row = side views; bottom row = top views of the same four fish. Columns left to right are ROUND, LYRE, VEIL, BUTTERFLY.
 - Do not put the fish in one row. Do not crop, widen or resize the canvas. Do not swap columns. Do not add, remove or duplicate panels.
 
 Keep the top-row side views EXACTLY as they are (round, lyre, veil, butterfly). Keep the four bottom-row bodies, heads, eyes, scales, colours, pectoral fins and the dorsal ridge exactly as they are. Fix ONLY the caudal tail in the bottom row (the top views).
 
-A molly caudal fin is a vertical blade. Seen from directly above, it must appear EDGE-ON as a thin narrow line / sliver extending straight back from the tail base — its visible width only a few percent of the body width, slightly thicker at the tail base and tapering toward the tip, with a faint ray line. Do NOT draw the tail as a spread fan, wing, leaf, veil or the side-view silhouette in any top-view panel. Do NOT draw it like a goldfish/koi fan seen from above. This applies to all four bottom-row top views.
+Use the attached reference photo of a white long-finned molly seen from above ONLY to understand the top-view tail structure. In the reference, the caudal fin is split into two long, thin, separate streamers that form a narrow fork/V, both visible from above, slightly curved and tapering to very fine tips. Do NOT copy the photo's black background, white body colour, lighting, framing, or its watermark text.
 
-From above, the round, lyre, veil and butterfly tails all look almost like a thin line; that is correct and expected. Only the tail length may differ slightly. Do not try to show the four fan shapes in the top row — the top views must be anatomically correct, not a copy of the side shapes.
+Rewrite the bottom-row tails to match that structure:
+- Column 1, ROUND: a short narrow edge-on tail, no fork (at most a very shallow notch); it must not be a fan.
+- Columns 2, 3 and 4 (LYRE, VEIL, BUTTERFLY): each tail is TWO long, thin, separate streamers attached at the tail base, forming a narrow V/fork, both lobes visible from above and gently curved/trailing backward. Each streamer tapers to a fine tip. They must be long and clearly split into two, like the reference photo — NOT one stiff needle or line, and NOT a wide fan, wing or goldfish/koi tail. The VEIL streamers should be the longest; the BUTTERFLY pair may sit at a slightly wider angle but must still be narrow and never a fan.
 
-Remove the two small extra lateral fins near the tail base of column 3, and any similar extra fins near the tail base in the other top views. In a top view only the small pectoral fins at the sides, the dorsal ridge along the center line and the thin edge-on tail should be visible; anal and pelvic fins are underneath and must not appear as side fins.
+Every top-view tail must start at the tail base and stay inside its panel. Remove the two small extra lateral fins near the tail base of column 3, and any similar extra fins in the other top views. In a top view only the small pectoral fins at the sides, the dorsal ridge along the center line, and the forked tail streamers should be visible; anal and pelvic fins are underneath and must not appear as side fins.
 
-Keep the plain #f2f2f2 background, soft even studio light, sharp fin rays, no text, labels, numbers or watermarks. Everything not mentioned here stays identical to the reference.
+Keep the plain #f2f2f2 background, soft even studio light, sharp fin rays, no text, labels, numbers or watermarks. Everything not mentioned here stays identical to the attached sheet.
 
-Final check before answering: 2 rows x 4 columns at 3:2; top row unchanged; in every bottom-row panel the tail is a thin edge-on line from the tail base, not a fan or wing; column 3 has no extra lateral fins; no text.
+Final check before answering: 2 rows x 4 columns at 3:2; top row unchanged; the bottom-row tails are narrow forked two-streamer shapes (round short, no fork), not single needles and not fans; column 3 has no extra lateral fins; no text.
 ```
 
 ### Fallback — regenerate from scratch if the edit is ignored
 
-In a new chat, attach `ref_NB02_normal_male.jpeg` for body/style only.
+Attach `ref_NB02_normal_male.jpeg` for body/style only and
+`user_ref_topview_molly.jpeg` for the top-view forked streamer shape only.
 
 ```text
-Use the attached neutral molly male sheet ONLY as a reference for body line and rendering style. Create a tail-shape study sheet with four adult male normal-body neutral silver-gray mollies, plain bodies with NO spots or patches, dark round eyes, same neutral short dorsal fin, same short pectoral, pelvic and anal fins, same face, same body, same orthographic scale, arranged in 2 rows x 4 columns.
+Use the attached neutral molly male sheet ONLY as a reference for body line and rendering style. Use the attached top-view photo of a white long-finned molly ONLY as a reference for the top-view shape of a forked tail: two long, thin, separate streamers forming a narrow V, both visible from above. Do not copy the photo's black background, white body colour, lighting, framing or its watermark text.
+
+Create a tail-shape study sheet with four adult male normal-body neutral silver-gray mollies, plain bodies with NO spots or patches, dark round eyes, same neutral short dorsal fin, same short pectoral, pelvic and anal fins, same face, same body, same orthographic scale, arranged in 2 rows x 4 columns.
 
 Only the caudal (tail) fin differs between the four columns. All other fins stay neutral and short in every column.
 
 COLUMNS left to right = tail types:
-1. ROUND tail — short rounded fan.
-2. LYRE tail — upper and lower caudal fin rays elongated symmetrically into a deep forked crescent with a clear central notch.
-3. VEIL tail — one huge broad flowing veil fan, much larger and fuller than round, with broad rounded trailing lobes and only a shallow central notch; clearly NOT a deep lyre fork.
-4. BUTTERFLY tail — very wide symmetrical fan spreading like butterfly wings with slightly pointed/trailing lobes.
+1. ROUND tail — short rounded fan in side view.
+2. LYRE tail — upper and lower caudal fin rays elongated symmetrically into a deep forked crescent in side view.
+3. VEIL tail — one huge broad flowing veil fan in side view, much larger and fuller than round.
+4. BUTTERFLY tail — very wide symmetrical fan in side view with slightly pointed/trailing lobes.
 
 ROWS:
 TOP ROW — side views: fish horizontal, head pointing RIGHT, whole tail fully spread and inside the panel.
-BOTTOM ROW — top views of the SAME four fish: fish vertical, head at TOP, tail at BOTTOM. CRITICAL: a molly caudal fin is a vertical blade, so from directly above it appears edge-on as a thin narrow line/sliver extending straight back from the tail base, not as a fan. Draw the tail in every top view as a thin edge-on line only; do not copy the side-view fan shape. All four top-view tails will look nearly the same (thin lines); that is correct. Do not add lateral wing fins near the tail base.
+BOTTOM ROW — top views of the SAME four fish: fish vertical, head at TOP, tail at BOTTOM. In these top views, draw the tail as seen from above, like the reference photo: the caudal fin is split into two long, thin, separate streamers forming a narrow V/fork, both visible, gently curved and tapering to fine tips. Do not draw a single stiff line and do not draw a wide fan/wing. For the round tail use a short narrow tail with no fork; for lyre, veil and butterfly use the two long streamers (veil longest, butterfly at a slightly wider but still narrow angle). No extra lateral fins near the tail base; only pectoral fins at the sides, the dorsal ridge and the forked tail streamers.
 
 Plain uniform light neutral gray background exactly #f2f2f2, even shadowless studio light, 3:2 landscape, sharp fin rays, whole fish inside each panel, no text/labels/numbers/watermarks, no extra fish, no tank, no plants. Exact orthographic views, no 3/4 angles, no tilted fish. Each column uses exactly one tail type.
 
-The final image must be a 3:2 landscape sheet with exactly 2 rows x 4 columns (8 panels): top row side views, bottom row top views of the same four fish, same column = same tail type. Before answering, check that the four side-view tails are clearly distinct (small round / deep forked lyre / huge broad veil / wide butterfly), that every bottom-row tail is a thin edge-on line rather than a fan, and that there is no text.
+The final image must be a 3:2 landscape sheet with exactly 2 rows x 4 columns (8 panels): top row side views, bottom row top views of the same four fish, same column = same tail type. Before answering, check that the four side-view tails are clearly distinct (small round / deep forked lyre / huge broad veil / wide butterfly), that every bottom-row tail matches the reference-style forked two-streamer shape (round short, no fork), that there are no extra fins near the tail base, and that there is no text.
 ```
 
 ## NB-08 — Longfin / butterfly pectoral fins (sirip dada)
