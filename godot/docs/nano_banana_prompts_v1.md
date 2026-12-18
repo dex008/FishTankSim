@@ -451,6 +451,10 @@ BOTTOM ROW — balloon/short-body morph:
 8. adult male balloon TOP view, fish vertical with head at TOP, both pectoral fins extending outward and backward like fans.
 
 Show clearly that each pectoral fin attaches just behind the gill cover and remains a fish fin with visible rays; the body remains a molly (not a bird, not a butterfly, not a disc fish). Exact orthographic views, no 3/4 angles, no tilted fish; whole fish inside each panel with margins.
+
+In the top view (panel 8), the caudal fin must be drawn edge-on as a thin line (a molly tail is a vertical blade), and the dorsal fin as a centerline ridge; the long pectoral fins remain the only large fins visible, spreading outward and backward like fans.
+
+The final image must be a 3:2 landscape sheet with exactly 2 rows x 4 columns (8 panels): top row normal elongated body, bottom row balloon / short body. Do not merge panels, do not swap rows, and do not add extra fish. Before answering, check that total 8 panels are present; pectoral fins are spread wide in panels 1, 3, 4, 5, 7 and 8; folded back in panels 2 and 6; all fins attach just behind the gill cover; the top view has an edge-on thin tail; and there are no text labels or numbers.
 ```
 
 ## NB-09 — Eye colour close-ups
