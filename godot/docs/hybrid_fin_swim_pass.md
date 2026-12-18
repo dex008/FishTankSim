@@ -1,9 +1,9 @@
 # Hybrid fin/tail pass — Stage 1 swim + Stage 2 pectoral modularization
 
 Status: **Stage 1 swim done; Stage 2 pectoral fins done; Stage 3 tail alpha
-cleanup + duplicate root-face cleanup done (2026-12-18)**. Still open: the
-tail/dorsal root photo crescent, texture synthesis behind the pectoral cutout,
-and any extra fin sculpts.
+cleanup + duplicate root-face cleanup done; Stage 4 hidden-flank scale transfer
+done (2026-12-18)**. Still open: the tail/dorsal root photo crescent and any
+extra fin sculpts / true fin stiffness.
 
 ![Stage-1 swim phases](../docs/previews/molly_hybrid_swim_stage1.png)
 
@@ -210,6 +210,55 @@ before/after preview above. Pectoral cutouts are unchanged.
   currently shows when the fin lifts).
 - Longfin/butterfly as independent sculpts; true bone/ray articulation;
   per-fin-type stiffness.
+
+## Stage 4 — scale transfer behind the pectoral cutout (done)
+
+![Pectoral hidden-flank texture: old blur vs new scale transfer](../docs/previews/molly_hybrid_pectoral_inpaint_stage4.png)
+![Lifted butterfly pectoral over scale-transferred flank](../docs/previews/molly_hybrid_pectoral_lift_stage4.png)
+
+The Stage-2 Telea fill was smooth blur, visible whenever the pectoral lifted.
+`improve_pectoral_inpaint_stage4.py` (scratch) now adds a band-limited scale
+transfer:
+
+- Low frequency stays the Telea inpaint (preserves the local brightness
+  gradient).
+- High frequency comes from the same atlas's clean upper flank, shifted down
+  112 px (normal) / 113 px (balloon); a Gaussian high-pass (sigma 6) isolates
+  scale edges and grain from that donor band.
+- The high-pass is added back over the pectoral mask with a feathered mask
+  (sigma 2.2, strength 0.95). RGB only; the tail alpha cleaned in Stage 3 is
+  preserved; pectoral cutouts are untouched.
+
+The before/after table above shows the normal and balloon atlases: the smooth
+patch becomes a scale pattern matching the donor flank's grain. The second
+image shows a butterfly pectoral at rest (top) and lifted (bottom): the exposed
+flank now shows scales instead of a gray blur. Limits: donor band brightness
+is inherited from the upper flank, the pattern is a shifted copy rather than
+generated, and the soft lower mask edge can still show on extreme lifts.
+
+### Root-seam experiments (still not fixed)
+
+On top of Stage 3's duplicate-removal result, three more approaches were
+tested and reverted because the normal-tail bright crescent stayed visible:
+
+1. Matte root-cap on fins: roughness 0.48→0.82, specular 0.34→0.08, metallic
+   and clearcoat down in a narrow root band. No reduction.
+2. Flattening `detail` over the body+fin tail-root band (z≈−0.25) toward the
+   mid-grey. No reduction.
+3. Multiplying albedo by 0.68 over the same body+fin band. The band dimmed but
+   the bright line remained (plus visible band boundary), so reverted.
+
+Conclusion: the crescent is not simple specular, detail contrast, or duplicate
+z-fighting. It behaves like a baked root highlight/normal transition at the
+peduncle. Next feasible approach would be a texture-level retouched root strip
+or real split-normal blending across the root, not more shader masking.
+
+Stage-4 verification: full regression rerun after the atlas RGB change:
+`test_molly_hybrid` 552/0, `test_hybrid_swim` 46/0, `test_hybrid_pectoral`
+39/0, `test_hybrid_tank` 56/0, `test_core/world/ui` PASS, `test_molly` 789/0,
+`test_lighting_equipment` 34/0. Max visible triangles remain 27,994; shader
+and runtime code are unchanged in Stage 4 (asset-only detail change), so the
+Stage-3 benchmark is still the latest relevant performance number.
 
 ## Stage 1 limits (historical)
 

@@ -36,6 +36,8 @@ Previews:
 - [Stage-2 modular pectoral kinds — normal / longfin / butterfly](../docs/previews/molly_hybrid_pectoral_variants.png)
 - [Stage-2 pectoral sculling phases — top-down](../docs/previews/molly_hybrid_pectoral_sculling.png)
 - [Stage-3 tail cutout alpha before/after — 3/4 zoom](../docs/previews/molly_hybrid_tail_alpha_stage3.png)
+- [Stage-4 pectoral hidden-flank detail — Telea blur vs scale transfer](../docs/previews/molly_hybrid_pectoral_inpaint_stage4.png)
+- [Stage-4 lifted butterfly pectoral over scale-transferred flank](../docs/previews/molly_hybrid_pectoral_lift_stage4.png)
 
 ### Reference-led colour pass (after the first Phase 2 commit)
 
@@ -211,14 +213,25 @@ tail root was **not** fixed by duplicate removal or shader highlight
 flattening; it is a photographic/normal base highlight and remains open.
 Details: [`hybrid_fin_swim_pass.md`](hybrid_fin_swim_pass.md).
 
+**Stage 4 pectoral hidden-flank detail:** the Telea smear behind each pectoral
+cutout was replaced by a band-limited scale transfer — Telea low frequency plus
+the high-pass of a clean donor band from the same atlas (upper flank, shifted
+down 112/113 px) over the feathered mask. RGB-only; the Stage-3 tail alpha is
+preserved. The new previews above show the atlas before/after and a lifted
+butterfly pectoral exposing the scale-transferred flank. More root-seam
+experiments (matte root-cap, detail flattening, albedo darkening) were tried
+and reverted; the bright tail-root crescent remains open. Full suite remains
+green; details in [`hybrid_fin_swim_pass.md`](hybrid_fin_swim_pass.md).
+
 ## Known limitations (read before calling Phase 2 finished)
 
 - **Pectoral fins are modular now (Stage 2), but not yet sculpt-perfect.** The
   moving sheet is extracted from body-flank faces inside the traced fin cutout
-  over a Telea-inpainted body atlas; when it lifts, the flank behind can show a
-  soft blur instead of synthesized scales. Longfin/butterfly are vertex-stretched
-  versions of the same photo fan, not distinct sculpts. The next feasibility
-  stage is texture synthesis behind the fin + tail/dorsal seam & cutout cleanup.
+  over an inpainted + scale-transfer body atlas (Stage 4); when it lifts, the
+  flank behind now shows donor-flank scales instead of a soft Telea blur, though
+  the donor is a shifted copy and its lower mask edge can still show on extreme
+  lifts. Longfin/butterfly are vertex-stretched versions of the same photo fan,
+  not distinct sculpts.
 - **No true hybrid blend shapes.** Normal/balloon are two approved body shapes
   selected at `balloon >= 0.5` (no continuous morph). Male/gravid and age
   variation are approximated by proportion/root scaling. `body_balloon`,

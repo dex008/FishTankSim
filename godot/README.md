@@ -234,7 +234,9 @@ modular kit; B1 stays as the legacy/rollback path:
   [Stage-1 articulated swim phases](<../docs/previews/molly_hybrid_swim_stage1.png>),
   [Stage-2 pectoral kinds](<../docs/previews/molly_hybrid_pectoral_variants.png>),
   [Stage-2 pectoral sculling phases](<../docs/previews/molly_hybrid_pectoral_sculling.png>),
-  [Stage-3 tail cutout alpha before/after](<../docs/previews/molly_hybrid_tail_alpha_stage3.png>)
+  [Stage-3 tail cutout alpha before/after](<../docs/previews/molly_hybrid_tail_alpha_stage3.png>),
+  [Stage-4 pectoral hidden-flank detail](<../docs/previews/molly_hybrid_pectoral_inpaint_stage4.png>),
+  [Stage-4 lifted butterfly pectoral](<../docs/previews/molly_hybrid_pectoral_lift_stage4.png>)
 
 At this checkpoint: `test_molly_hybrid.gd` **552 checks / 0 fails**, max active
 27,994 triangles after Stage-3 fin-root/alpha cleanup; the unchanged B1 test is **789 / 0**, core/world/ui PASS.
@@ -308,8 +310,7 @@ inpainted. New `tools/test_hybrid_pectoral.gd` **39/0**; `test_molly_hybrid`
 552/0 with 28k triangle budget (actual 27,994); 30-fish benchmark
 **359.17 FPS**. Details, previews and open limits:
 [`docs/hybrid_fin_swim_pass.md`](docs/hybrid_fin_swim_pass.md).
-Still open: seamless scale synthesis behind the lifting fin, the tail/dorsal
-root photo seam, and true fin-type stiffness/bones.
+Still open: the tail/dorsal root photo seam and true fin-type stiffness/bones.
 
 **Fin/tail pass — Stage 3 cleanup (partial, 2026-12-18):** kit rebuild now
 removes body-side faces duplicated into fin root skirts (single surface at
@@ -319,6 +320,18 @@ tail ROI — [before/after preview](<../docs/previews/molly_hybrid_tail_alpha_st
 The bright crescent at the normal tail root was **not** fixed by duplicate
 removal or shader highlight flattening; it is a photographic/normal highlight
 and remains open for a root-normal blend/retouch pass. Full details:
+[`docs/hybrid_fin_swim_pass.md`](docs/hybrid_fin_swim_pass.md).
+
+**Fin/tail pass — Stage 4 pectoral hidden-flank detail (2026-12-18):**
+replaced the Telea smear behind each pectoral cutout with a band-limited scale
+transfer: Telea low frequency + Gaussian high-pass (sigma 6) from a clean upper
+flank donor band shifted down 112 px (normal) / 113 px (balloon), blended with
+a feathered mask. RGB-only; Stage-3 tail alpha preserved; cutouts unchanged.
+Previews: [atlas before/after](<../docs/previews/molly_hybrid_pectoral_inpaint_stage4.png>),
+[lifted butterfly pectoral over scales](<../docs/previews/molly_hybrid_pectoral_lift_stage4.png>).
+Three more tail-root seam experiments (matte root cap, detail flattening,
+albedo darkening) showed no reduction of the bright crescent and were reverted.
+Full suite remains green after the atlas change; details in
 [`docs/hybrid_fin_swim_pass.md`](docs/hybrid_fin_swim_pass.md).
 
 ### Local setup notes
