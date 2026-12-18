@@ -164,7 +164,11 @@
     "https://www.aquariumglaser.de/en/18-toothcarps-killis-and-livebearers/poecilia-velifera-dalmatiner-2/",
     "https://www.tfhmagazine.com/articles/saltwater/magnificent-mollies-full-article",
     "https://www.tfhdigital.com/tfh/july_2013?linkImageSrc=undefined/pm=2&u1=texterity&pg=31#pg31#1",
-    "https://mollyjaya.id/ikan-molly-balon-langka/"
+    "https://mollyjaya.id/ikan-molly-balon-langka/",
+    "https://www.garnelio.de/en/molly-leopard-poecilia-sphenops",
+    "https://aquafindr.com/store/kae-s-fish/product/captive-bred-zebra-molly-about-1-2-inch-single-fish/",
+    "https://mollyjaya.id/product/molly-balon-zebra-lyretail-ekor-cawang/",
+    "https://blog.superkoinusantara.com/jual-ikan-molly-zebra-balon/"
   ],
   "strains": [
     {
@@ -2091,8 +2095,8 @@
       "body": "balloon",
       "body_forms_note": "Balloon stock is catalog default; normal-body form is S+/S+ with short_mod 0-2 and is supported by the model.",
       "traits": {
-        "base_color": "silver_gold_with_dark_leopard_spots",
-        "pattern": "leopard_spots",
+        "base_color": "golden_orange_with_irregular_black_blotches",
+        "pattern": "irregular_black_blotches",
         "eye": "dark",
         "fins_default": "round tail / short dorsal / normal pectoral"
       },
@@ -2136,8 +2140,8 @@
             "S+"
           ],
           "Pat": [
-            "Pt",
-            "Pt"
+            "Ps",
+            "Ps"
           ]
         },
         "qtl_targets": {
@@ -2146,16 +2150,16 @@
             7
           ],
           "spot_load": [
-            5,
-            7
+            4,
+            6
           ],
           "patch_load": [
             0,
             1
           ],
           "xantho_load": [
-            2,
-            4
+            4,
+            6
           ],
           "silver_load": [
             2,
@@ -2184,8 +2188,8 @@
         },
         "fins": "use top-level fin_genotype_defaults unless a fin variant is selected"
       },
-      "notes": "Pt streak/spots layout + moderate xanthophore = leopard-like dark markings on silver/gold.",
-      "market_notes": "Aqua Ally lists Leopard among molly colors; Leopard Aquatic sells Leopard Molly Roundtail."
+      "notes": "Leopard molly is the trade form with irregular solid black blotches/spots on a golden-orange body, closer to the dalmatian/marble melanin continuum than to a separate streak locus. It is not the fine ringed/rosette guppy leopard pattern. Uses D + spot_load + xanthophore; Pat fixed to Ps/Ps.",
+      "market_notes": "Leopard Aquatic lists Leopard Molly Roundtail; Garnelio lists Leopard Molly as a yellow-black colour form. Reference photos show irregular black blotches on orange-gold."
     },
     {
       "id": "zebra",
@@ -2196,8 +2200,8 @@
       "body": "balloon",
       "body_forms_note": "Balloon stock is catalog default; normal-body form is S+/S+ with short_mod 0-2 and is supported by the model.",
       "traits": {
-        "base_color": "silver_with_dark_bars",
-        "pattern": "zebra_bars",
+        "base_color": "white_silver_with_bold_black_bars",
+        "pattern": "bold_irregular_zebra_bars",
         "eye": "dark",
         "fins_default": "round tail / short dorsal / normal pectoral"
       },
@@ -2229,7 +2233,7 @@
             "w"
           ],
           "X": [
-            "X",
+            "x",
             "x"
           ],
           "Eye": [
@@ -2259,12 +2263,12 @@
             1
           ],
           "xantho_load": [
-            1,
-            3
+            0,
+            1
           ],
           "silver_load": [
-            3,
-            5
+            4,
+            6
           ],
           "dorsal_height": [
             1,
@@ -2289,8 +2293,8 @@
         },
         "fins": "use top-level fin_genotype_defaults unless a fin variant is selected"
       },
-      "notes": "Pb/Pb bars + D melanin = dark vertical bars on silver.",
-      "market_notes": "Molly Jaya lists Molly Balon Zebra Lyretail; local Zebra is a bar/stripe trade type."
+      "notes": "Zebra molly is the trade form with bold, irregular black vertical bars/bands on a white-silver base (bars vary in width, can break/merge). Uses Pb bars + D melanin + high yellow-free silver; not thin evenly spaced guppy stripes.",
+      "market_notes": "Molly Jaya lists Molly Balon Zebra Lyretail; AquaFindr and Superkoin also list zebra mollies with black-white vertical banding."
     },
     {
       "id": "choco_zebra_albino",

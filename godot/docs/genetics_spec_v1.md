@@ -75,7 +75,7 @@ UI.
 | **Tail** — caudal shape | `Tb` (butterfly), `Tl` (lyre), `Tv` (veil), `T+` (round, wild type) | Dominance hierarchy `Tb > Tl > Tv > T+`; expressivity scaled by `tail_drape` | `T+/T+` always round; heterozygotes express dominant shape; two carriers can produce 25% normal round |
 | **Dorsal** — sailfin potential | `F` (sailfin), `f` (shortfin) | `F` dominant/incomplete, sex-limited and condition-dependent | `ff` shortfin always; `F_` males may show tall sail if condition permits; low-condition males can be "sneaky low-fin" |
 | **Pectoral** — pectoral fin enlargement | `PcL` (longfin/fan/butterfly), `Pc+` (normal) | `PcL` incomplete dominant (dosage); sex/age/condition modified | `Pc+/Pc+` normal; longfin/butterfly is a breeder-selected morph |
-| **Pat** — pattern layout | `Ps` (spots/blotches, wild-type), `Pb` (bars), `Pt` (tiger/streak) | `Pb`/`Pt` incomplete dominant over `Ps`; heterozygotes blend | Only visible when melanin pattern is expressed (`A_`, `D_`) |
+| **Pat** — pattern layout | `Ps` (spots/blotches, wild-type), `Pb` (bars), `Pt` (tiger streaks; calico-tiger type) | `Pb`/`Pt` incomplete dominant over `Ps`; heterozygotes blend | Only visible when melanin pattern is expressed (`A_`, `D_`) |
 
 ### Fin defaults for the catalog
 
@@ -191,9 +191,22 @@ Approximate visual classes (final palette is in the shader spec):
 
 - `Pat` controls **layout**, not pigment amount:
   - `Ps` = rounded spots/blotches;
-  - `Pb` = vertical bars (zebra-type);
-  - `Pt` = tiger/streak pattern (tiger/leopard-type);
+  - `Pb` = bold vertical bars (zebra-type);
+  - `Pt` = tiger streaks (calico-tiger type);
   - `Pb`/`Pt` above `Ps`; heterozygotes blend layouts.
+- **Leopard correction (2026-12-18):** real leopard mollies are golden-orange
+  fish with **irregular solid black blotches/spots**, not fine ringed rosettes
+  and not a separate leopard-streak locus. Model "Leopard" as a
+  `D`-melanin/`spot_load` pattern on a xanthophore (gold/orange) base with
+  `Pat: Ps/Ps`; do not use `Pt` for it. Sources:
+  [Garnelio — Leopard molly](https://www.garnelio.de/en/molly-leopard-poecilia-sphenops),
+  [Leopard Aquatic — mollies](https://www.leopardaquatic.com/molly/1/).
+- **Zebra correction (2026-12-18):** real zebra mollies show **bold, irregular
+  black vertical bars/bands** on a white-silver base, not thin evenly spaced
+  guppy stripes. Model it with `Pb/Pb` + `D` melanin + high `silver_load` and no
+  xanthophore; bars are allowed to break or merge. Sources:
+  [Molly Jaya — Molly Balon Zebra](https://mollyjaya.id/product/molly-balon-zebra-lyretail-ekor-cawang/),
+  [Superkoin — Molly Zebra Balon](https://blog.superkoinusantara.com/jual-ikan-molly-zebra-balon/).
 - `appearance_seed` generates the exact blob positions/sizes/shapes from these
   statistics; changing the seed changes placement, not presence.
 - Saturation and visibility are multiplied by `maturity`, `stress_colour` and

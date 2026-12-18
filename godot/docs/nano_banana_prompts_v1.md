@@ -35,7 +35,7 @@ modelling/shader targets**, not final textures.
 | NB-08 pectoral longfin study | `ref_NB08_pectoral_longfin.png` | `ref_NB02_normal_male.jpeg` for body style |
 | NB-09 eye colours | `ref_NB09_eye_colours.png` | `ref_NB01_normal_female.jpeg` or `ref_NB02_normal_male.jpeg` for head style |
 | NB-10 classic colour lines | `ref_NB10_colours_classic.png` | optional `ref_NB03_balloon_female.jpeg` for balloon style only; ignore its plain colour if conflicting |
-| NB-11 pattern colour lines | `ref_NB11_colours_patterns.png` | `ref_NB10_colours_classic.jpeg` for body/pose/layout + `pattern_dalmatian.jpeg` and `pattern_calico.jpeg` for pattern style only |
+| NB-11 pattern colour lines | `ref_NB11_colours_patterns.png` | current NB-11 sheet for the edit + `leopard_zebra_reference_collage.png` (pattern reference only); first pass used NB-10 + pattern sheets |
 | NB-12 special colour lines | `ref_NB12_colours_special.png` | optional `pattern_calico.jpeg` for patch style only |
 | NB-13 colour + fin/eye combos | `ref_NB13_colours_fins_eyes.png` | `style_lemonhead_lyre.jpeg` for lyretail style + `pattern_dalmatian.jpeg` for spotted style |
 
@@ -548,35 +548,64 @@ All fish have crisp scales and fin rays, clear dark eyes, semi-realistic tropica
 The final image must be a 3:2 landscape sheet with exactly 2 rows x 3 columns (6 panels), all adult females with short round tails and short dorsal fins. Before answering, check, in order: silver, platinum (bright white-silver, not plain gray), black (solid jet-black), golden, sunkist (orange-gold), lemon head (lemon body with deeper yellow-orange head). No fish may have spots, patches, a gonopodium or long fins. There must be no text, label or watermark.
 ```
 
-## NB-11 — Colour sheet 2: dalmatian, marble, calico, tiger, leopard, zebra
+## NB-11 — Colour sheet 2: dalmatian, marble, calico, tiger, leopard, zebra (v2, fix leopard & zebra)
 
 **Output file:** `ref_NB11_colours_patterns.png`
+
+**Why v2:** the first sheet is good for dalmatian / marble / calico / calico
+tiger, but the leopard and zebra cells look like **guppy** patterns. Real
+leopard mollies are golden/orange with irregular black blotches/spots (no
+rosette rings), and real zebra mollies are white/silver with bold, irregular
+black vertical bars (not thin, evenly spaced guppy stripes). See the attached
+real-photo collage and the sources below.
+
 **Attachments:**
-1. `ref_NB10_colours_classic.jpeg` — body shape, pose, scale, lighting and 2×3
-   layout only; do not copy its plain colours;
-2. `pattern_dalmatian.jpeg` and `pattern_calico.jpeg` — pattern style only
-   (how black spots, white patches and orange patches sit on the body/fins);
-   ignore their backgrounds, fish layouts and long fins.
+1. current NB-11 sheet (`candidate_NB11_iter1.jpeg`) — edit base;
+2. `leopard_zebra_reference_collage.png` — real leopard/zebra molly photos for
+   pattern structure only; ignore backgrounds, containers, lighting, fins,
+   captions and watermarks.
+
+### Hard acceptance checklist
+
+- [ ] exact 2×3 layout, 3:2; all bodies, poses, lighting, balloon shape and the
+      other four cells (dalmatian, marble, calico, calico tiger) unchanged;
+- [ ] **Leopard** (row 2 middle): golden/orange-gold body with irregular solid
+      black blotches and spots of mixed sizes; no hollow rosettes, no ringed
+      spots, no fine regular guppy leopard pattern, no stripes;
+- [ ] **Zebra** (row 2 right): white-silver to light silver body with **bold,
+      irregular black vertical bars** — bars vary in width, ragged/broken edges,
+      some merge/split; no thin straight evenly spaced guppy stripes; no orange
+      patches;
+- [ ] both remain adult female balloon mollies with short round tails, short
+      dorsal, no gonopodium; dark eye; #f2f2f2 background; no text/labels.
 
 ```text
-Use the attached classic colour sheet ONLY as a reference for the balloon body shape, proportions, pose, scale, lighting and 2×3 layout; do not copy its plain colours. Use the attached spotted and calico molly sheets ONLY as a reference for how black spots, white patches and orange patches sit on the body and fins; ignore their backgrounds, long fins and layouts.
+Edit this reference sheet in place. This is a targeted retouch, NOT a redesign.
 
-Create a new clean colour/pattern reference sheet of six adult FEMALE balloon / short-body mollies (no gonopodium), all with the same short-body silhouette, same neutral short round tail fin, same neutral short dorsal fin, same short pectoral, pelvic and anal fins, same side-view pose facing RIGHT, same scale and lighting.
+LAYOUT IS FIXED:
+- Keep the exact 2-rows x 3-columns grid, the 3:2 canvas aspect ratio, the same panel positions, scale, margins and camera angles as the attached sheet.
+- Keep the six adult female balloon fish bodies, heads, eyes, scales, balloon silhouette, neutral short round tails, short dorsal fins and pectoral/pelvic/anal fins exactly as they are.
+- Do not put the fish in one row. Do not crop, widen or resize the canvas. Do not swap panels. Do not add, remove or duplicate panels.
 
-2 rows x 3 columns, 3:2 landscape, exact orthographic side views, plain uniform light neutral gray background exactly #f2f2f2, even shadowless studio light, sharp scales and fin rays, no text/labels/numbers/watermarks, no extra fish, no tank, no plants, no shadows.
+Keep rows and cells 1, 2, 3 (dalmatian, marble, calico) and cell 4 (calico tiger) exactly as they are. Change ONLY the pattern on cell 5 (LEOPARD, row 2 middle) and cell 6 (ZEBRA, row 2 right).
 
-Order, left to right, top row then bottom row:
-1. DALMATIAN BALLOON — silver-gray body with scattered irregular solid black spots and small speckles across the body and fins; dark eye.
-2. MARBLE BALLOON — silver-gray body heavily covered in large black blotches and patches, clearly darker and more black than the dalmatian; dark eye.
-3. CALICO BALLOON — bold white patches + solid black spots + bright yellow-orange patches covering the body; dark eye.
-4. CALICO TIGER BALLOON — calico colours (white, black, orange-yellow) arranged with black tiger-like streaks and bars; dark eye.
-5. LEOPARD BALLOON — golden-silver body with dark leopard-like spots and rosettes; dark eye.
-6. ZEBRA BALLOON — silver-gray body with clear dark vertical bars; dark eye.
+Use the attached photos ONLY as pattern reference for these two cells; ignore their backgrounds, tank/boxes, lighting, captions, watermarks, fin shapes and long fins.
 
-All six have short round tails and short dorsal fins; no long or veil tails. No text, labels, numbers, watermarks, extra fish, tank, plants or shadows.
+LEOPARD (row 2, middle): golden to orange-gold body with irregular SOLID black blotches and spots of mixed sizes, scattered asymmetrically. Some large blotches, some small dots; edges irregular. This is a molly leopard pattern (black blotching on a golden base) — NOT a fine regular guppy leopard pattern. Remove the hollow rosettes/rings and the evenly repeated small spots currently in this cell. No stripes, no white patches. Keep the dark eye and the same short fins.
 
-The final image must be a 3:2 landscape sheet with exactly 2 rows x 3 columns (6 panels), all adult females. Before answering, check in order: dalmatian (scattered black spots on silver), marble (heavy black blotches, clearly darker), calico (white + black + orange patches), calico tiger (same colours with black tiger streaks/bars), leopard (golden-silver with dark leopard spots/rosettes), zebra (silver with dark vertical bars). No gonopodium, no long fins, no text.
+ZEBRA (row 2, right): white-silver to light silver-gray body with BOLD black vertical bars. The bars are thick, vary in width, have wavy/ragged or broken edges, and some merge or split into blotches; clear white/silver gaps remain between them. Bars may continue onto the fins but the fins stay short. Remove the thin, perfectly straight, evenly spaced guppy-like stripes currently in this cell. No orange or yellow patches, no separate spots. Keep the dark eye and the same short fins.
+
+Keep the plain #f2f2f2 background, soft even studio light, sharp scales and fin rays, no text, labels, numbers or watermarks. Everything not mentioned here stays identical to the attached sheet.
+
+Final check before answering: 2 rows x 3 columns at 3:2; the other four cells unchanged; leopard shows irregular black blotches on gold/orange with no rings or thin stripes; zebra shows bold irregular black vertical bars on white/silver with no thin guppy stripes; both female balloon fish; no text.
 ```
+
+### Sources for the pattern correction
+
+- [Garnelio — Molly leopard (Poecilia sphenops), yellow-black colour form](https://www.garnelio.de/en/molly-leopard-poecilia-sphenops)
+- [Molly Jaya — Molly Balon Zebra Lyretail (black-white zebra banding)](https://mollyjaya.id/product/molly-balon-zebra-lyretail-ekor-cawang/)
+- [AquaFindr — Captive-Bred Zebra Molly (zebra striping)](https://aquafindr.com/store/kae-s-fish/product/captive-bred-zebra-molly-about-1-2-inch-single-fish/)
+- [Superkoin — Molly Zebra Balon (vertical black-white barring)](https://blog.superkoinusantara.com/jual-ikan-molly-zebra-balon/)
 
 ## NB-12 — Colour sheet 3: sakura, golden panda, ninja, blue electric, albino, creamsicle
 
