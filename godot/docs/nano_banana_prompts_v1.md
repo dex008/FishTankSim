@@ -35,7 +35,7 @@ modelling/shader targets**, not final textures.
 | NB-08 pectoral longfin study | `ref_NB08_pectoral_longfin.png` | `ref_NB02_normal_male.jpeg` for body style |
 | NB-09 eye colours | `ref_NB09_eye_colours.png` | `ref_NB01_normal_female.jpeg` or `ref_NB02_normal_male.jpeg` for head style |
 | NB-10 classic colour lines | `ref_NB10_colours_classic.png` | optional `ref_NB03_balloon_female.jpeg` for balloon style only; ignore its plain colour if conflicting |
-| NB-11 pattern colour lines | `ref_NB11_colours_patterns.png` | `pattern_dalmatian.jpeg` and `pattern_calico.jpeg` for pattern style only (ignore their yellow/orange bias if conflicting) |
+| NB-11 pattern colour lines | `ref_NB11_colours_patterns.png` | `ref_NB10_colours_classic.jpeg` for body/pose/layout + `pattern_dalmatian.jpeg` and `pattern_calico.jpeg` for pattern style only |
 | NB-12 special colour lines | `ref_NB12_colours_special.png` | optional `pattern_calico.jpeg` for patch style only |
 | NB-13 colour + fin/eye combos | `ref_NB13_colours_fins_eyes.png` | `style_lemonhead_lyre.jpeg` for lyretail style + `pattern_dalmatian.jpeg` for spotted style |
 
@@ -551,12 +551,17 @@ The final image must be a 3:2 landscape sheet with exactly 2 rows x 3 columns (6
 ## NB-11 — Colour sheet 2: dalmatian, marble, calico, tiger, leopard, zebra
 
 **Output file:** `ref_NB11_colours_patterns.png`
-**Attachment:** `_molly_tmp/reference_pack/pattern_dalmatian.jpeg` and
-`_molly_tmp/reference_pack/pattern_calico.jpeg` for pattern style only; do not
-copy their fish layout, lighting or any conflicting colour.
+**Attachments:**
+1. `ref_NB10_colours_classic.jpeg` — body shape, pose, scale, lighting and 2×3
+   layout only; do not copy its plain colours;
+2. `pattern_dalmatian.jpeg` and `pattern_calico.jpeg` — pattern style only
+   (how black spots, white patches and orange patches sit on the body/fins);
+   ignore their backgrounds, fish layouts and long fins.
 
 ```text
-Use the attached spotted and calico molly sheets ONLY as a reference for how black spots, white patches and orange patches sit on the body and fins. Create a new clean colour/pattern reference sheet of six adult balloon / short-body mollies, all with the same short-body silhouette, same neutral short round tail fin, same short dorsal fin, same side-view pose facing RIGHT, same scale and lighting.
+Use the attached classic colour sheet ONLY as a reference for the balloon body shape, proportions, pose, scale, lighting and 2×3 layout; do not copy its plain colours. Use the attached spotted and calico molly sheets ONLY as a reference for how black spots, white patches and orange patches sit on the body and fins; ignore their backgrounds, long fins and layouts.
+
+Create a new clean colour/pattern reference sheet of six adult FEMALE balloon / short-body mollies (no gonopodium), all with the same short-body silhouette, same neutral short round tail fin, same neutral short dorsal fin, same short pectoral, pelvic and anal fins, same side-view pose facing RIGHT, same scale and lighting.
 
 2 rows x 3 columns, 3:2 landscape, exact orthographic side views, plain uniform light neutral gray background exactly #f2f2f2, even shadowless studio light, sharp scales and fin rays, no text/labels/numbers/watermarks, no extra fish, no tank, no plants, no shadows.
 
@@ -569,6 +574,8 @@ Order, left to right, top row then bottom row:
 6. ZEBRA BALLOON — silver-gray body with clear dark vertical bars; dark eye.
 
 All six have short round tails and short dorsal fins; no long or veil tails. No text, labels, numbers, watermarks, extra fish, tank, plants or shadows.
+
+The final image must be a 3:2 landscape sheet with exactly 2 rows x 3 columns (6 panels), all adult females. Before answering, check in order: dalmatian (scattered black spots on silver), marble (heavy black blotches, clearly darker), calico (white + black + orange patches), calico tiger (same colours with black tiger streaks/bars), leopard (golden-silver with dark leopard spots/rosettes), zebra (silver with dark vertical bars). No gonopodium, no long fins, no text.
 ```
 
 ## NB-12 — Colour sheet 3: sakura, golden panda, ninja, blue electric, albino, creamsicle
