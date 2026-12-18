@@ -28,7 +28,7 @@ modelling/shader targets**, not final textures.
 | NB-01 normal female 6-view | `ref_NB01_normal_female.png` | none (text-only) |
 | NB-02 normal male 6-view | `ref_NB02_normal_male.png` | `ref_NB01_normal_female.png` as style/fish-line reference only |
 | NB-03 balloon female 6-view | `ref_NB03_balloon_female.png` | `_molly_tmp/reference_pack/style_lemonhead_round.jpeg` for balloon proportions and rendering style only; ignore its yellow colour |
-| NB-04 balloon male 6-view | `ref_NB04_balloon_male.png` | same balloon style sheet; optional `ref_NB03_balloon_female.png` for the same fish line |
+| NB-04 balloon male 6-view | `ref_NB04_balloon_male.png` | `ref_NB03_balloon_female.jpeg` (accepted v3), edit path; if the edit is ignored, use Path B (generate new male, same reference) |
 | NB-05 age stages | `ref_NB05_age_stages.png` | `ref_NB01_normal_female.png` for fish line/style only |
 | NB-06 sailfin/high dorsal study | `ref_NB06_sailfin_dorsal.png` | `ref_NB02_normal_male.png` for body style; optionally a real sailfin molly reference |
 | NB-07 tail shape study | `ref_NB07_tail_shapes.png` | `ref_NB02_normal_male.png` for body style; optional `_molly_tmp/reference_pack/style_lemonhead_lyre.jpeg` for tail style only |
@@ -210,7 +210,7 @@ No gonopodium. Keep the balloon / short-body shape exactly (do not elongate the 
 Final check before answering: the image must still be a 2 x 3 grid of six distinct views (left side / front / right side / rear / top / underside) at 3:2 aspect ratio.
 ```
 
-## NB-04 — Balloon/short-body adult male, strict 6-view (v3, edit path)
+## NB-04 — Balloon/short-body adult male, strict 6-view (v3, edit path + fallback)
 
 **Output file:** `ref_NB04_balloon_male.png`
 
@@ -264,6 +264,33 @@ Convert this balloon / short-body fish into an adult MALE of the same normal wil
 Keep the plain #f2f2f2 background, soft even light, no text, labels, numbers or watermarks. Everything not mentioned here stays identical to the reference.
 
 Final check before answering: the image must still be a 2 x 3 grid of six distinct views (left side / front / right side / rear / top / underside) at 3:2 aspect ratio.
+```
+
+### Path B — fallback if the edit is ignored or returns the same image
+
+Open a fresh chat, attach the accepted NB-03 balloon female sheet **only as a
+fish-line/style and proportion reference**, and generate a new male (do not try
+to edit the female in place).
+
+```text
+Use the attached balloon female molly sheet ONLY as a reference for the fish line, balloon proportions, neutral silver-gray rendering style and six-view layout. Generate a NEW adult male from this line — do not copy the female, do not return the attached image unchanged, and do not keep the female's anal fan or rounded female belly.
+
+Create a professional scientific fish turnaround reference sheet of one adult male balloon / short-body molly.
+
+FISH IDENTITY — identical in every panel:
+- adult male balloon / short-body: shortened spine, deep rounded torso, slightly slimmer/flatter than the female with a straighter lower belly line, no gravid belly; head, mouth, dark eye, gill cover and fins clearly molly-like (NOT a pufferfish, NOT a disc fish).
+- clearly visible GONOPODIUM in both side views and the underside view: a modified anal fin forming a copulatory rod that starts at the vent just behind the pelvic fins, points backward along the belly and ends before the tail base. It is thick and fleshy at the base (roughly the base width of the anal fin), about 20-25% of standard length, smoothly tapered to a rounded tip, pale translucent fin material with a darker core and fine fin rays near the base, attached to the body. It must NOT be a needle, wire, thin line, detached spine or floating sliver. No female triangular anal fan.
+- clean neutral wild-type silver-gray with fine scale rows and cool silvery sheen, no warm yellow/olive/beige cast; NO spots, NO patches, NO yellow/orange/red pigment; dark round eye.
+- neutral short rounded tail; neutral short dorsal fin, only slightly larger than the female's, still short-fin (not sailfin, not long/veil); small pale pectoral and pelvic fins; no long fins.
+
+STRICT 6-VIEW ORTHOGRAPHIC LAYOUT — must be exactly 2 rows x 3 columns and 3:2 landscape:
+TOP ROW left to right: LEFT SIDE view (head pointing right), FRONT view (camera directly in front of the mouth, symmetric), RIGHT SIDE view (head pointing left).
+BOTTOM ROW left to right: REAR view (camera directly behind the tail looking forward; tail fin foreshortened toward the viewer; compact oval body; dorsal ridge at top; head hidden), TOP view (fish vertical, head at TOP, dorsal ridge centered, slight contour of the gonopodium along the belly edge), UNDERSIDE view (fish vertical, head at TOP; pale belly; gonopodium clearly visible running backward from the vent along the center line).
+Do not put the fish in one row. Do not duplicate the top view. Do not replace the rear view with a side view.
+
+STYLE: exact orthographic projection, no 3/4 angles, no tilt; flat even shadowless studio light; plain uniform #f2f2f2 background, no gradient, shadows, reflections, tank, plants or extra fish; 3:2 landscape, highest resolution, sharp scales and fin rays; no text, labels, numbers, arrows, watermarks, logos or borders.
+
+Do not include: female body, gravid belly, female anal fan, missing/thin/detached gonopodium, normal elongated body, pufferfish shape, spots, patches, yellow/orange/red pigment, sailfin, veil, lyre, butterfly, long fins, extra fish, labels, watermark.
 ```
 
 ## NB-05 — Age stages: fry, juvenile, subadult, adult
