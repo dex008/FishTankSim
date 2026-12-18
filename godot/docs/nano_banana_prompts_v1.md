@@ -37,7 +37,7 @@ modelling/shader targets**, not final textures.
 | NB-10 classic colour lines | `ref_NB10_colours_classic.png` | optional `ref_NB03_balloon_female.jpeg` for balloon style only; ignore its plain colour if conflicting |
 | NB-11 pattern colour lines | `ref_NB11_colours_patterns.png` | current NB-11 sheet for the edit + `leopard_zebra_reference_collage.png` (pattern reference only); first pass used NB-10 + pattern sheets |
 | NB-12 special colour lines | `ref_NB12_colours_special.png` | `ref_NB10_colours_classic.jpeg` for body/pose/layout only (do not copy plain colours) |
-| NB-13 colour + fin/eye combos | `ref_NB13_colours_fins_eyes.png` | `style_lemonhead_lyre.jpeg` for lyretail style + `pattern_dalmatian.jpeg` for spotted style |
+| NB-13 colour + fin/eye combos | `ref_NB13_colours_fins_eyes.png` | `ref_NB12_colours_special.jpeg` for body/pose/layout + `ref_NB07_tail_shapes.jpeg` for lyre-tail shape only |
 
 `ref_NB*` files are the new outputs; `_molly_tmp/reference_pack/` holds copies of
 the old Gemini sheets for easy attachment.
@@ -633,15 +633,37 @@ All six have short round tails and short dorsal fins; no long or veil tails. No 
 The final image must be a 3:2 landscape sheet with exactly 2 rows x 3 columns (6 panels), all adult females. Before answering, check in order: sakura (white/silver with soft orange-red blush, no heavy black), golden panda (bold white + solid black + golden-yellow patches), ninja (deep blue-black/charcoal with subtle blue sheen), blue electric (bright electric blue/silver metallic, no spots/patches), albino (pale golden-white with no black pigment and a ruby-red eye), creamsicle (cream-white with bright orange patches, no black spots). No gonopodium, no long fins, no text.
 ```
 
-## NB-13 — Colour + fin/eye combinations
+## NB-13 — Colour + fin/eye combinations (v2, accepted references)
 
 **Output file:** `ref_NB13_colours_fins_eyes.png`
-**Attachment:** `_molly_tmp/reference_pack/style_lemonhead_lyre.jpeg` for
-lyretail style only and `_molly_tmp/reference_pack/pattern_dalmatian.jpeg` for
-spotted style only; ignore their colours/layout where this prompt differs.
+
+**Why v2:** replace the old yellow-style and spotted reference sheets with the
+accepted sheets — NB-12 for balloon body/pose/layout and NB-07 for the lyre-tail
+shape — so colours and fins stay consistent with the rest of the reference set.
+
+**Attachments:**
+1. `ref_NB12_colours_special.jpeg` — balloon body shape, pose, scale, lighting
+   and 2×3 layout only; do not copy its specific colours/patterns;
+2. `ref_NB07_tail_shapes.jpeg` — lyre tail shape only (the side-view lyre in
+   the second column of its top row); ignore its body, colours and layout.
+
+### Hard acceptance checklist
+
+- [ ] exact 2×3 layout, 3:2; all adult female balloon fish, same silhouette,
+      same side-view pose facing RIGHT, same scale/lighting;
+- [ ] cells 2–6 have the **forked lyretail** from NB-07 (clear upper/lower
+      elongated lobes, deep fork); cell 1 has a short round tail;
+- [ ] cell 1 ruby-red eye; cell 2 bright blue diamond eye; cell 3 blue diamond
+      eye + soft white/silver/orange-red blush; cell 4 dark eye + scattered
+      black spots; cell 5 dark eye + white/black/gold patches; cell 6 dark eye
+      + electric blue-silver metallic, no black spots;
+- [ ] short dorsal (not sailfin); no veil/butterfly tails, no gonopodium;
+      #f2f2f2 background; no text.
 
 ```text
-Use the attached lyretail molly sheet ONLY as a reference for the forked lyretail shape and the attached spotted molly sheet ONLY as a reference for spot style. Create a clean colour + fin/eye combination reference sheet of six adult balloon / short-body mollies, all with the same short-body silhouette and same side-view pose facing RIGHT, same scale and lighting.
+Use the attached special-colour sheet ONLY as a reference for the balloon body shape, proportions, pose, scale, lighting and 2×3 layout; do not copy its specific colours/patterns. Use the attached tail-shape sheet ONLY as a reference for the forked lyretail shape (the side-view lyre in the second column of its top row); ignore its body, colours and layout.
+
+Create a clean colour + fin/eye combination reference sheet of six adult FEMALE balloon / short-body mollies (no gonopodium), all with the same short-body silhouette and same side-view pose facing RIGHT, same scale and lighting.
 
 2 rows x 3 columns, 3:2 landscape, exact orthographic side views, plain uniform light neutral gray background exactly #f2f2f2, even shadowless studio light, sharp scales and fin rays, no text/labels/numbers/watermarks, no extra fish, no tank, no plants, no shadows.
 
@@ -654,6 +676,8 @@ Order, left to right, top row then bottom row:
 6. BLUE ELECTRIC BALLOON LYRETRAIL — electric blue-silver metallic body, dark eye, forked lyretail, no black spots.
 
 All six have a balloon short body and short dorsal fin (not sailfin). The lyretail is a clear forked tail with elongated upper and lower rays; no veil tail, no butterfly tail. No text, labels, numbers, watermarks, extra fish, tank, plants or shadows.
+
+The final image must be a 3:2 landscape sheet with exactly 2 rows x 3 columns (6 panels), all adult females. Before answering, check in order: (1) ruby-red eyes + round tail, (2) blue diamond eyes + lyretail, (3) Sakura blush + blue diamond eyes + lyretail, (4) dalmatian spots + lyretail, (5) golden panda patches + lyretail, (6) blue electric metallic + lyretail. No gonopodium, no sailfin, no veil/butterfly tail, no text.
 ```
 
 ## Repair prompts (use before regenerating from scratch)
