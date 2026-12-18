@@ -531,6 +531,8 @@ The final image must be a 3:2 landscape sheet with exactly 4 equal panels in one
 ignore its plain silver colour where it conflicts with this prompt.
 
 ```text
+Use the attached balloon female molly sheet ONLY as a reference for the balloon body shape, proportions and rendering style; ignore its plain silver colour where it conflicts with this prompt.
+
 Create a clean colour reference sheet of six adult FEMALE balloon / short-body mollies (no gonopodium), all with the same short-body silhouette, the same neutral short round tail fin, the same short dorsal fin, the same short pectoral, pelvic and anal fins, the same side-view pose, facing RIGHT, the same scale and the same lighting. 2 rows x 3 columns, 3:2 landscape, exact orthographic side views, plain uniform light neutral gray background exactly #f2f2f2, even shadowless studio light, no text/labels/numbers/watermarks, no extra fish, no tank, no plants, no shadows.
 
 Order, left to right, top row then bottom row:
