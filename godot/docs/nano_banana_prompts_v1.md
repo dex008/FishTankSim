@@ -28,7 +28,7 @@ modelling/shader targets**, not final textures.
 | NB-01 normal female 6-view | `ref_NB01_normal_female.png` | none (text-only) |
 | NB-02 normal male 6-view | `ref_NB02_normal_male.png` | `ref_NB01_normal_female.png` as style/fish-line reference only |
 | NB-03 balloon female 6-view | `ref_NB03_balloon_female.png` | `_molly_tmp/reference_pack/style_lemonhead_round.jpeg` for balloon proportions and rendering style only; ignore its yellow colour |
-| NB-04 balloon male 6-view | `ref_NB04_balloon_male.png` | `ref_NB03_balloon_female.jpeg` (accepted v3), edit path; if the edit is ignored, use Path B (generate new male, same reference) |
+| NB-04 balloon male 6-view | `ref_NB04_balloon_male.png` | current NB-04 sheet for the edit + `ref_NB02_normal_male.jpeg` as gonopodium shape reference; Path B uses NB-03 and NB-02 |
 | NB-05 age stages | `ref_NB05_age_stages.png` | `ref_NB01_normal_female.png` for fish line/style only |
 | NB-06 sailfin/high dorsal study | `ref_NB06_sailfin_dorsal.png` | `ref_NB02_normal_male.png` for body style; optionally a real sailfin molly reference |
 | NB-07 tail shape study | `ref_NB07_tail_shapes.png` | `ref_NB02_normal_male.png` for body style; optional `_molly_tmp/reference_pack/style_lemonhead_lyre.jpeg` for tail style only |
@@ -210,76 +210,76 @@ No gonopodium. Keep the balloon / short-body shape exactly (do not elongate the 
 Final check before answering: the image must still be a 2 x 3 grid of six distinct views (left side / front / right side / rear / top / underside) at 3:2 aspect ratio.
 ```
 
-## NB-04 — Balloon/short-body adult male, strict 6-view (v3, edit path + fallback)
+## NB-04 — Balloon/short-body adult male, strict 6-view (v4, edit path + fallback)
 
 **Output file:** `ref_NB04_balloon_male.png`
 
-**Why v3:** the original scratch-generated NB-04 had a needle-like gonopodium;
-even the edit version needs the same hard layout lock that rescued NB-03,
-because image edits can silently reflow the six panels. v3 edits the accepted
-NB-03 v3 sheet (2×3, 3:2) and converts it to male.
+**History:** v1 scratch-generated had a needle-like gonopodium. v3 edit/generate
+got the layout and body right but the gonopodium was still a thin pale ribbon.
+v4 keeps the current 2×3 male sheet and replaces the gonopodium with a
+thick-based one modelled on the accepted normal male NB-02.
 
-**Attachment:** `ref_NB03_balloon_female.jpeg` — the accepted **v3** balloon
-female sheet. The output must keep its grid and aspect ratio.
+**Attachments (both paths):**
+1. the current NB-04 balloon male sheet (for layout/body edit base);
+2. `ref_NB02_normal_male.jpeg` — **gonopodium shape-reference only** (not body
+   shape, not colour, not layout).
 
 ### Hard acceptance checklist
 
 - [ ] exact **2 rows × 3 columns** grid, same **3:2** canvas aspect ratio, same
-      panel positions, scale and margins as the attached NB-03;
+      panel positions, scale and margins as the current NB-04;
 - [ ] all six views preserved: top row left side / front / right side; bottom
       row rear / top / underside — no duplicate side view, rear present;
-- [ ] still clearly a balloon/short-body molly, torso slightly slimmer/flatter
-      than the female, no gravid belly; NOT normal-body, NOT pufferfish;
-- [ ] female triangular anal fin removed; **gonopodium** visible and correctly
-      shaped in both side views and the underside view: thick fleshy base
-      (roughly the base width of the original anal fin), pale translucent fin
-      material with a darker core and fine rays near the base, smoothly tapered
-      rounded tip, about 20–25% of standard length, attached at the vent and
-      pointing backward along the belly, ending before the tail base;
-- [ ] NOT a needle/wire/spine/thread/free-floating sliver;
-- [ ] dorsal and tail kept as the female's neutral short fins, only slightly
-      larger, still short-fin (no sailfin/veil/lyre/butterfly);
-- [ ] clean neutral silver-gray, dark eye, background #f2f2f2, no text/labels.
+- [ ] balloon/short-body male, torso slightly slimmer/flatter than before, no
+      gravid belly; NOT normal-body, NOT pufferfish;
+- [ ] no female triangular anal fan;
+- [ ] **thick-based gonopodium** in both side views and the underside view:
+      broad fleshy base (at least as deep as a female anal-fin base, about 1/5
+      of body depth), 6–8 visible fin rays with pale translucent membrane and a
+      darker core, smoothly tapered rounded tip, **18–22% of standard length**,
+      attached at the vent and pointing backward along the belly;
+- [ ] NOT a thread, wire, needle, hair, lone ray, loose feather or transparent
+      strip; not floating;
+- [ ] short round tail, neutral short dorsal only slightly larger than the
+      female's (no sailfin/lyre/veil/butterfly);
+- [ ] neutral silver-gray, dark eye, background #f2f2f2, no text/labels.
 
 ```text
 Edit this reference sheet in place. This is a targeted retouch, NOT a redesign.
 
 LAYOUT IS FIXED — do not rearrange anything:
-- The output MUST keep the exact same 2-rows x 3-columns grid, the same 3:2 canvas aspect ratio, the same panel positions, scale, margins and camera angles as the attached image.
+- The output MUST keep the exact same 2-rows x 3-columns grid, the same 3:2 canvas aspect ratio, the same panel positions, scale, margins and camera angles as the attached balloon male image.
 - Do not put the six fish in one horizontal row. Do not crop, widen or resize the canvas. Keep the image 3:2 landscape.
-- Top row, left to right: LEFT SIDE view of the fish (head pointing right), FRONT view, RIGHT SIDE view (head pointing left).
-- Bottom row, left to right: REAR view (camera behind the tail looking forward; tail foreshortened toward the viewer; head hidden), TOP view (fish vertical, head at top), UNDERSIDE view (fish vertical, head at top, pale belly).
-- Do NOT add, remove, duplicate or swap panels. Do NOT replace the rear view with another side view or top view.
+- Top row, left to right: LEFT SIDE view (head pointing right), FRONT view, RIGHT SIDE view (head pointing left).
+- Bottom row, left to right: REAR view (camera behind the tail looking forward; tail foreshortened; head hidden), TOP view (fish vertical, head at top), UNDERSIDE view (fish vertical, head at top, pale belly).
+- Do NOT add, remove, duplicate or swap panels.
 
-Convert this balloon / short-body fish into an adult MALE of the same normal wild-type silver-gray molly line, keeping the balloon morph:
+Keep the same adult male balloon / short-body molly, same head, mouth, dark eye, gill cover, neutral silver-gray colour, scales, round tail, dorsal, pelvic and pectoral fins, same pose and scale. Make only these two corrections:
 
-1. BODY — make the torso slightly slimmer and flatter side-to-side than this female, with a slightly less deep belly and a straighter lower belly line, but still clearly a balloon / short-body molly: shortened spine and deep rounded torso must remain. Do NOT turn it into a normal elongated molly and do NOT make it a pufferfish. Keep the same head, mouth, dark eye, gill cover, neutral silver-gray colour and scale pattern.
+1. GONOPODIUM — replace the current thin, pale, ribbon-like gonopodium with a proper thick-based male gonopodium. Use the attached normal male molly sheet ONLY as the shape and proportion model for the gonopodium. In both side views and the underside view: its base at the vent must be broad and fleshy — at least as deep as the base of a female anal fin and about one-fifth of the body depth — with 6 to 8 clearly visible fine fin rays, a pale translucent membrane and a darker central core. It points backward along the belly and tapers smoothly to a rounded tip; total length about 18-22% of the fish's standard length. The base must attach to the vent and blend into the belly. It must NOT be a thin thread, wire, needle, hair, lone ray, loose feather or transparent strip. It should read as the female's anal fin thickened and pulled back into a rod. Remove the current long thin blade completely.
 
-2. REMOVE the female triangular anal fin and REPLACE it with a male GONOPODIUM in the side views and underside view. The gonopodium is the anal fin modified into a copulatory rod: it starts at the vent just behind the pelvic fins and points backward along the belly toward the tail, ending before the tail base. It must be clearly visible, thick and fleshy at the base (roughly the base width of the original anal fin), on the same plane as the belly, smoothly tapered to a rounded tip, about 20-25% of the fish's standard length, with fine fin rays visible near the base. It is pale translucent fin material with a darker core, attached to the body — NOT a needle, NOT a wire, NOT a thin line, NOT a detached spine, NOT floating below the belly.
+2. BODY — make the torso slightly slimmer and flatter than it is now: reduce body depth by about 5-8% and straighten the lower belly line a little, while keeping the balloon / short-body silhouette clearly (do not elongate into a normal molly, do not turn it into a pufferfish).
 
-3. In the FRONT view keep the layout and body; a small tapered gonopodium tip may be visible between the pelvic fins. In the TOP view show the slim male body and a subtle small contour of the gonopodium along the belly edge (do not draw a sideways fin). In the UNDERSIDE view show the pale belly with the gonopodium clearly running backward from the vent along the centre line.
+No female triangular anal fin. In the FRONT view a small tapered gonopodium tip may be visible between the pelvic fins. In the TOP view keep only a subtle rounded contour of the gonopodium along the belly edge, not a sideways fin. Keep the plain #f2f2f2 background, soft even light, no text, labels, numbers or watermarks. Everything not mentioned here stays identical to the reference.
 
-4. FINS — keep the same neutral short rounded tail and the same neutral short dorsal as this female, making dorsal and tail only slightly larger (still short-fin, not sailfin, not lyre, not veil, not butterfly). Keep the small pale pectoral and pelvic fins.
-
-Keep the plain #f2f2f2 background, soft even light, no text, labels, numbers or watermarks. Everything not mentioned here stays identical to the reference.
-
-Final check before answering: the image must still be a 2 x 3 grid of six distinct views (left side / front / right side / rear / top / underside) at 3:2 aspect ratio.
+Final check before answering: the image must still be a 2 x 3 grid of six distinct views (left side / front / right side / rear / top / underside) at 3:2 aspect ratio, with a clearly thick-based, rayed gonopodium.
 ```
 
-### Path B — fallback if the edit is ignored or returns the same image
+### Path B — fallback if edits are ignored
 
-Open a fresh chat, attach the accepted NB-03 balloon female sheet **only as a
-fish-line/style and proportion reference**, and generate a new male (do not try
-to edit the female in place).
+If the edit returns the same image or breaks the layout, generate from scratch in
+a new chat. Attach the accepted NB-03 balloon female sheet **only** for the
+balloon fish line/style, and the accepted NB-02 normal male sheet **only** as
+the gonopodium shape template.
 
 ```text
-Use the attached balloon female molly sheet ONLY as a reference for the fish line, balloon proportions, neutral silver-gray rendering style and six-view layout. Generate a NEW adult male from this line — do not copy the female, do not return the attached image unchanged, and do not keep the female's anal fan or rounded female belly.
+Use the attached balloon female molly sheet ONLY as a reference for the fish line, balloon proportions, neutral silver-gray rendering style and six-view layout. Use the attached normal-body male molly sheet ONLY as the shape and proportion model for the male gonopodium. Generate a NEW adult male balloon / short-body molly — do not copy the female, do not return the female image unchanged, and do not keep the female's rounded belly or anal fan.
 
 Create a professional scientific fish turnaround reference sheet of one adult male balloon / short-body molly.
 
 FISH IDENTITY — identical in every panel:
 - adult male balloon / short-body: shortened spine, deep rounded torso, slightly slimmer/flatter than the female with a straighter lower belly line, no gravid belly; head, mouth, dark eye, gill cover and fins clearly molly-like (NOT a pufferfish, NOT a disc fish).
-- clearly visible GONOPODIUM in both side views and the underside view: a modified anal fin forming a copulatory rod that starts at the vent just behind the pelvic fins, points backward along the belly and ends before the tail base. It is thick and fleshy at the base (roughly the base width of the anal fin), about 20-25% of standard length, smoothly tapered to a rounded tip, pale translucent fin material with a darker core and fine fin rays near the base, attached to the body. It must NOT be a needle, wire, thin line, detached spine or floating sliver. No female triangular anal fan.
+- GONOPODIUM clearly visible in both side views and the underside view: a thick-based, fleshy copulatory rod (the anal fin modified) starting at the vent just behind the pelvic fins, pointing backward along the belly and ending before the tail base. The base is at least as deep as the base of a female anal fin and about one-fifth of the body depth, with 6-8 visible fine fin rays, pale translucent membrane and a darker core. It tapers smoothly to a rounded tip and is about 18-22% of the fish's standard length. It must NOT look like a needle, wire, hair, lone ray, loose feather, transparent strip or floating sliver. Model its shape on the gonopodium in the attached normal male sheet. No female triangular anal fan.
 - clean neutral wild-type silver-gray with fine scale rows and cool silvery sheen, no warm yellow/olive/beige cast; NO spots, NO patches, NO yellow/orange/red pigment; dark round eye.
 - neutral short rounded tail; neutral short dorsal fin, only slightly larger than the female's, still short-fin (not sailfin, not long/veil); small pale pectoral and pelvic fins; no long fins.
 
