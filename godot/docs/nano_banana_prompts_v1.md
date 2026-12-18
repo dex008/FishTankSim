@@ -25,16 +25,16 @@ modelling/shader targets**, not final textures.
 
 | Prompt | Output file | Attachment |
 |---|---|---|
-| NB-01 normal female 6-view | `ref_NB01_normal_female.png` | none (text-only) |
-| NB-02 normal male 6-view | `ref_NB02_normal_male.png` | `ref_NB01_normal_female.png` as style/fish-line reference only |
-| NB-03 balloon female 6-view | `ref_NB03_balloon_female.png` | `_molly_tmp/reference_pack/style_lemonhead_round.jpeg` for balloon proportions and rendering style only; ignore its yellow colour |
-| NB-04 balloon male 6-view | `ref_NB04_balloon_male.png` | current NB-04 sheet for the edit + `ref_NB02_normal_male.jpeg` as gonopodium shape reference; Path B uses NB-03 and NB-02 |
-| NB-05 age stages | `ref_NB05_age_stages.png` | `ref_NB01_normal_female.png` for fish line/style only |
-| NB-06 sailfin/high dorsal study | `ref_NB06_sailfin_dorsal.png` | `ref_NB02_normal_male.png` for body style; optionally a real sailfin molly reference |
-| NB-07 tail shape study | `ref_NB07_tail_shapes.png` | `ref_NB02_normal_male.png` for body style; optional `_molly_tmp/reference_pack/style_lemonhead_lyre.jpeg` for tail style only |
-| NB-08 pectoral longfin study | `ref_NB08_pectoral_longfin.png` | `ref_NB02_normal_male.png` for body style |
-| NB-09 eye colours | `ref_NB09_eye_colours.png` | `ref_NB01_normal_female.png` or `ref_NB02_normal_male.png` for head style |
-| NB-10 classic colour lines | `ref_NB10_colours_classic.png` | optional `ref_NB03_balloon_female.png` for balloon style only; ignore its plain colour if conflicting |
+| NB-01 normal female 6-view | `ref_NB01_normal_female.jpeg` | none (text-only) |
+| NB-02 normal male 6-view | `ref_NB02_normal_male.jpeg` | `ref_NB01_normal_female.jpeg` as style/fish-line reference only |
+| NB-03 balloon female 6-view | `ref_NB03_balloon_female.jpeg` | `_molly_tmp/reference_pack/style_lemonhead_round.jpeg` for balloon proportions and rendering style only; ignore its yellow colour |
+| NB-04 balloon male 6-view | `ref_NB04_balloon_male.jpeg` | current NB-04 sheet for the edit + `ref_NB02_normal_male.jpeg` as gonopodium shape reference; Path B uses NB-03 and NB-02 |
+| NB-05 age stages | `ref_NB05_age_stages.png` | `ref_NB01_normal_female.jpeg` for fish line/style only |
+| NB-06 sailfin/high dorsal study | `ref_NB06_sailfin_dorsal.png` | `ref_NB02_normal_male.jpeg` for body style; optionally a real sailfin molly reference |
+| NB-07 tail shape study | `ref_NB07_tail_shapes.png` | `ref_NB02_normal_male.jpeg` for body style; optional `_molly_tmp/reference_pack/style_lemonhead_lyre.jpeg` for tail style only |
+| NB-08 pectoral longfin study | `ref_NB08_pectoral_longfin.png` | `ref_NB02_normal_male.jpeg` for body style |
+| NB-09 eye colours | `ref_NB09_eye_colours.png` | `ref_NB01_normal_female.jpeg` or `ref_NB02_normal_male.jpeg` for head style |
+| NB-10 classic colour lines | `ref_NB10_colours_classic.png` | optional `ref_NB03_balloon_female.jpeg` for balloon style only; ignore its plain colour if conflicting |
 | NB-11 pattern colour lines | `ref_NB11_colours_patterns.png` | `pattern_dalmatian.jpeg` and `pattern_calico.jpeg` for pattern style only (ignore their yellow/orange bias if conflicting) |
 | NB-12 special colour lines | `ref_NB12_colours_special.png` | optional `pattern_calico.jpeg` for patch style only |
 | NB-13 colour + fin/eye combos | `ref_NB13_colours_fins_eyes.png` | `style_lemonhead_lyre.jpeg` for lyretail style + `pattern_dalmatian.jpeg` for spotted style |
@@ -59,7 +59,7 @@ the old Gemini sheets for easy attachment.
 
 ## NB-01 — Normal-body adult female, strict 6-view
 
-**Output file:** `ref_NB01_normal_female.png`
+**Output file:** `ref_NB01_normal_female.jpeg`
 **Attachment:** none (text-only). Do not attach the old balloon sheets; they bias
 the body shape. This prompt regenerates the tested NB-01 with a strict layout.
 
@@ -95,7 +95,7 @@ Do not include: balloon/short body, gonopodium, gravid belly, black spots, patch
 
 ## NB-02 — Normal-body adult male, strict 6-view (v2, revised after review)
 
-**Output file:** `ref_NB02_normal_male.png`
+**Output file:** `ref_NB02_normal_male.jpeg`
 
 **Why v1 was rejected:** the gonopodium came out as a thin, almost detached
 needle; the male body was nearly a copy of the female; and the prompt's
@@ -167,7 +167,7 @@ Do not include: balloon/short body, female body, gravid belly, female triangular
 
 ## NB-03 — Balloon/short-body adult female, strict 6-view (v3, edit path)
 
-**Output file:** `ref_NB03_balloon_female.png`
+**Output file:** `ref_NB03_balloon_female.jpeg`
 
 **Why v3:** v2 improved the dorsal and colour but **broke the sheet**: it came
 back as one row of six fish in a 16:9 image, with no rear view (two left-side
@@ -212,7 +212,7 @@ Final check before answering: the image must still be a 2 x 3 grid of six distin
 
 ## NB-04 — Balloon/short-body adult male, strict 6-view (v4, edit path + fallback)
 
-**Output file:** `ref_NB04_balloon_male.png`
+**Output file:** `ref_NB04_balloon_male.jpeg`
 
 **History:** v1 scratch-generated had a needle-like gonopodium. v3 edit/generate
 got the layout and body right but the gonopodium was still a thin pale ribbon.
@@ -296,7 +296,7 @@ Do not include: female body, gravid belly, female anal fan, missing/thin/detache
 ## NB-05 — Age stages: fry, juvenile, subadult, adult
 
 **Output file:** `ref_NB05_age_stages.png`
-**Attachment:** `ref_NB01_normal_female.png` for fish line and rendering style only.
+**Attachment:** `ref_NB01_normal_female.jpeg` for fish line and rendering style only.
 
 ```text
 Use the attached adult female normal-body molly sheet ONLY as a reference for the fish line and rendering style. Generate the same wild-type silver-gray normal-body molly line at four age stages.
@@ -315,12 +315,14 @@ ROWS in every column, top to bottom:
 - BOTTOM: top view, camera directly above, fish vertical with head at TOP and tail at BOTTOM, dorsal ridge on the center line.
 
 Use the SAME magnification in all 12 panels so the fry is smallest and the adult is largest; each fish is whole and fully inside its panel. Keep the same proportions and fish-line identity across all stages; all stages are normal-body (not balloon). Exact orthographic views, no 3/4 angles, no tilted fish.
+
+The final image must be a 3:2 landscape sheet with exactly 4 columns and 3 rows (12 panels). Do not merge panels, do not put the stages in one row, and do not change the column order (fry, juvenile, subadult, adult). Before answering, check that all 12 panels are present, in the correct order, and that the fish are whole inside each panel.
 ```
 
 ## NB-06 — Sailfin/high dorsal study
 
 **Output file:** `ref_NB06_sailfin_dorsal.png`
-**Attachment:** `ref_NB02_normal_male.png` for body/style reference only.
+**Attachment:** `ref_NB02_normal_male.jpeg` for body/style reference only.
 Optional: a real sailfin molly photo for dorsal fin shape. The tall dorsal shape
 must come from this prompt.
 
@@ -345,7 +347,7 @@ All panels orthographic, no 3/4 angles; whole fish inside each panel with margin
 ## NB-07 — Tail shapes: round, lyre, veil, butterfly
 
 **Output file:** `ref_NB07_tail_shapes.png`
-**Attachment:** `ref_NB02_normal_male.png` for body/style reference only.
+**Attachment:** `ref_NB02_normal_male.jpeg` for body/style reference only.
 Optional: `_molly_tmp/reference_pack/style_lemonhead_lyre.jpeg` for lyre/veil
 tail style only (ignore its colour and pattern).
 
@@ -368,7 +370,7 @@ Plain uniform light neutral gray background exactly #f2f2f2, even shadowless stu
 ## NB-08 — Longfin / butterfly pectoral fins (sirip dada)
 
 **Output file:** `ref_NB08_pectoral_longfin.png`
-**Attachment:** `ref_NB02_normal_male.png` for body/style reference only. The
+**Attachment:** `ref_NB02_normal_male.jpeg` for body/style reference only. The
 large fan/butterfly pectoral fin shape comes from this prompt.
 
 ```text
@@ -392,7 +394,7 @@ Show clearly that each pectoral fin attaches just behind the gill cover and rema
 ## NB-09 — Eye colour close-ups
 
 **Output file:** `ref_NB09_eye_colours.png`
-**Attachment:** `ref_NB01_normal_female.png` or `ref_NB02_normal_male.png`
+**Attachment:** `ref_NB01_normal_female.jpeg` or `ref_NB02_normal_male.jpeg`
 for head/rendering style only.
 
 ```text
@@ -410,7 +412,7 @@ Keep eye size, placement, mouth, gill cover and head scales identical and biolog
 ## NB-10 — Colour sheet 1: classic colour lines
 
 **Output file:** `ref_NB10_colours_classic.png`
-**Attachment:** optional `ref_NB03_balloon_female.png` for balloon style only;
+**Attachment:** optional `ref_NB03_balloon_female.jpeg` for balloon style only;
 ignore its plain silver colour where it conflicts with this prompt.
 
 ```text
