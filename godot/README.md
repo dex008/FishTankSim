@@ -229,7 +229,7 @@ modular kit; B1 stays as the legacy/rollback path:
   [main 20](<../docs/previews/molly_hybrid_main.png>),
   [special 12](<../docs/previews/molly_hybrid_specials.png>),
   [Windows tank UI](<../docs/previews/molly_hybrid_tank_windows.png>),
-  [Windows tank orbit close-up](<../docs/previews/molly_hybrid_tank_windows_screen.png>)
+  [Windows tank orbit close-up](<../docs/previews/molly_hybrid_tank_windows_closeup.png>)
 
 At this checkpoint: `test_molly_hybrid.gd` **552 checks / 0 fails**, max active
 27,121 triangles; the unchanged B1 test is **789 / 0**, core/world/ui PASS.
@@ -239,8 +239,7 @@ initial Phase 2), worst frame 15.44 ms, desktop only; phone not re-measured yet.
 The hybrid already supports photo detail,
 normal/balloon kit switching, modular tail/dorsal/anal/pelvic/eye nodes and the
 full B1 colour/pattern recipe set. **Not yet done in this pass:** modular
-pectoral fins (painted for now), true blend-shape morphs, phone benchmark, and
-rewiring existing scenes from B1 to the hybrid runtime.
+pectoral fins (painted for now), true blend-shape morphs, and phone benchmark.
 
 **Colour pass:** the first hybrid previews were visually reviewed and the
 coloration was reworked against real balloon molly references (Molly Jaya
@@ -254,15 +253,18 @@ layout and marble remain refinement targets. See
 [`docs/molly_coloration_refs.md`](docs/molly_coloration_refs.md) and the
 [colour morph sheet](<../docs/previews/molly_hybrid_colors.png>).
 
-**Tank integration (2026-12-18):** `TSWorld` now spawns a partial hybrid cohort
-in existing tanks while keeping the saved fish total. Default 40 L: 13 fish =
-7 legacy + 6 hybrid (platinum adult F .64, dalmatian juvenile .27, silver fry
-.165, calico subadult .43, blue-electric adult M .60, gold juvenile .30). Hybrids
-share the existing school/feed/care movement and receive its swim phase via
-`MollyHybridVisual.set_swim_loop()`. `TANKSIM_HYBRID=0` restores an all-legacy
-roster. `test_hybrid_tank.gd` 31/0; full tests remain green. A Windows Desktop
-export preset was added; local debug build is in `godot/build/windows/` and was
-launched on the default 40 L tank (captures above).
+**Tank integration (2026-12-18):** temporary **all-hybrid roster**—legacy fish
+are removed from the tanks for now. Default 40 L: 13 fish = **13 hybrid + 0
+legacy**: 6 adults (platinum blue-eye F .64, blue-electric M .60, sunkist F
+.62, dalmatian veil+sail F .60, gold F .60, sakura blue-eye F .58), 2
+subadults (calico F .43, silver lyre+sail F .44), 3 juveniles (dalmatian F .27,
+gold F .30, sakura F .29) and 2 fry (silver .165, gold .18). Hybrids share the
+existing school/feed/care movement and receive its swim phase via
+`MollyHybridVisual.set_swim_loop()`. `TANKSIM_HYBRID=partial` restores the
+earlier 6-hybrid + 7-legacy A/B mix; `TANKSIM_HYBRID=0` restores all-legacy.
+`test_hybrid_tank.gd` 56/0; full tests remain green. Windows Desktop export
+preset and local build are in `godot/build/windows/`; the rebuilt exe ran the
+default 40 L all-hybrid tank (captures above).
 
 ### Local setup notes
 

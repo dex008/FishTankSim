@@ -22,7 +22,9 @@ func _check(ok: bool, msg: String) -> void:
 
 
 func _run() -> void:
-	print("[test_hybrid_tank] default 40 L tank hybrid roster")
+	print("[test_hybrid_tank] default 40 L tank all-hybrid roster")
+	var old_env := OS.get_environment("TANKSIM_HYBRID")
+	OS.set_environment("TANKSIM_HYBRID", "")
 	var rec := TSModel.create_tank_record("standard40")
 	var world := TSWorld.new()
 	root.add_child(world)
@@ -37,8 +39,8 @@ func _run() -> void:
 			hybrids.append(f)
 		else:
 			legacy += 1
-	_check(hybrids.size() == 6, "6 of the 13 resident fish are hybrid mollies")
-	_check(legacy == 7, "7 legacy mollies remain (partial replacement)")
+	_check(hybrids.size() == total, "all %d resident fish are hybrid mollies" % total)
+	_check(legacy == 0, "legacy mollies are temporarily removed from the tank")
 
 	var stages: Array = []
 	var labels: Array = []
@@ -57,9 +59,11 @@ func _run() -> void:
 		_check(vis.get_molly_node("Body") != null, "hybrid Body node exists")
 	for s in ["fry", "juvenile", "subadult", "adult"]:
 		_check(stages.has(s), "life stage present: " + s)
+	_check(stages.count("fry") == 2 and stages.count("juvenile") == 3, "2 fry + 3 juvenile hybrids in the 13-slot roster")
+	_check(stages.count("subadult") == 2 and stages.count("adult") == 6, "2 subadult + 6 adult hybrids in the 13-slot roster")
 	_check(sizes.min() <= 0.20, "fry world size is small (%.3f)" % sizes.min())
 	_check(sizes.max() >= 0.60, "adult world size is large (%.3f)" % sizes.max())
-	_check(ballots >= 3, "mix includes balloon and normal hybrid kits (balloon=%d)" % ballots)
+	_check(ballots >= 8, "mix includes balloon and normal hybrid kits (balloon=%d)" % ballots)
 	print("  hybrids: ", labels)
 	print("  stages: ", stages)
 	print("  world lengths: ", sizes)
@@ -77,10 +81,14 @@ func _run() -> void:
 	var phase_after = float(mat0.get_shader_parameter("uSwimPhase"))
 	_check(absf(phase_after - phase_before) > 0.001, "hybrid swim phase advances with tank movement")
 
-	# Ability to roll back the roster explicitly for A/B comparison/perf.
-	var old_env := OS.get_environment("TANKSIM_HYBRID")
+	# Roster modes: default all-hybrid; partial = old 46% mix; 0 = legacy-only.
 	OS.set_environment("TANKSIM_HYBRID", "0")
 	_check(world._hybrid_plan(13).is_empty(), "TANKSIM_HYBRID=0 yields legacy-only roster")
+	OS.set_environment("TANKSIM_HYBRID", "partial")
+	var partial: Array = world._hybrid_plan(13)
+	_check(partial.size() == 6, "TANKSIM_HYBRID=partial yields the 6-hybrid A/B roster")
+	OS.set_environment("TANKSIM_HYBRID", "")
+	_check(world._hybrid_plan(13).size() == 13, "default mode yields a full 13-fish hybrid roster")
 	OS.set_environment("TANKSIM_HYBRID", old_env)
 
 	print("[test_hybrid_tank] checks=%d fails=%d" % [_checks, _fails])

@@ -1284,9 +1284,10 @@ func _spawn_fish() -> void:
 			_make_fish(kind, idx)
 			idx += 1
 			legacy_made += 1
-	# Hybrid B1.5 mollies fill a deterministic minority of each tank's fish
-	# slots; the fish total stays the same as the library record. Empty tanks
-	# (and TANKSIM_HYBRID=0) keep the original all-legacy roster.
+	# TEMPORARY: the default roster is all-hybrid B1.5 mollies; no legacy fish
+	# are spawned. The fish total stays the same as the library record.
+	# TANKSIM_HYBRID=partial restores the earlier ~46% hybrid A/B roster and
+	# TANKSIM_HYBRID=0 restores the original all-legacy roster.
 	for item in hybrid_plan:
 		_make_hybrid_fish(item, idx)
 		idx += 1
@@ -1304,8 +1305,67 @@ func _spawn_fish() -> void:
 		print("[tanksim] molly roster: %d fish, %.1f-%.1f cm, %d variants (%d hybrid)" % [fish_list.size(), min_cm, max_cm, variants.size(), hybrid_n])
 
 
+func _hybrid_templates() -> Array:
+	var cases: Array = MOLLY_CASES.cases()
+	var specials: Array = MOLLY_CASES.special_cases()
+	# Temporary all-hybrid tank roster: 6 adults, 2 subadults, 3 juveniles and
+	# 2 fry (13 fish). Mixes balloon + normal kits and the reference-led colours.
+	return [
+		{"label": "platinum blue-eye adult F", "recipe": cases[13], "stage": "adult", "sex": "F", "balloon": 1.0, "length": 0.64, "maturity": 1.0, "speed": 1.0},
+		{"label": "blue-electric adult M", "recipe": cases[12], "stage": "adult", "sex": "M", "balloon": 1.0, "length": 0.60, "maturity": 1.0, "speed": 1.0, "gonopodium": true},
+		{"label": "sunkist adult F", "recipe": specials[1], "stage": "adult", "sex": "F", "balloon": 1.0, "length": 0.62, "maturity": 1.0, "speed": 1.0},
+		{"label": "dalmatian veil+sail adult F", "recipe": cases[10], "stage": "adult", "sex": "F", "balloon": 1.0, "length": 0.60, "maturity": 1.0, "speed": 1.0, "tail": "veil", "dorsal": "sail"},
+		{"label": "gold adult F", "recipe": cases[9], "stage": "adult", "sex": "F", "balloon": 0.0, "length": 0.60, "maturity": 1.0, "speed": 1.0},
+		{"label": "sakura blue-eye adult F", "recipe": specials[9], "stage": "adult", "sex": "F", "balloon": 1.0, "length": 0.58, "maturity": 1.0, "speed": 1.0},
+		{"label": "calico subadult F", "recipe": cases[14], "stage": "subadult", "sex": "F", "balloon": 1.0, "length": 0.43, "maturity": 0.80, "speed": 0.86},
+		{"label": "silver lyre+sail subadult F", "recipe": cases[16], "stage": "subadult", "sex": "F", "balloon": 0.0, "length": 0.44, "maturity": 0.80, "speed": 0.86},
+		{"label": "dalmatian juvenile F", "recipe": cases[10], "stage": "juvenile", "sex": "F", "balloon": 1.0, "length": 0.27, "maturity": 0.45, "speed": 0.62},
+		{"label": "gold juvenile F", "recipe": cases[9], "stage": "juvenile", "sex": "F", "balloon": 0.0, "length": 0.30, "maturity": 0.55, "speed": 0.65},
+		{"label": "sakura juvenile F", "recipe": specials[3], "stage": "juvenile", "sex": "F", "balloon": 1.0, "length": 0.29, "maturity": 0.48, "speed": 0.64},
+		{"label": "silver fry", "recipe": cases[4], "stage": "fry", "sex": "F", "balloon": 0.0, "length": 0.165, "maturity": 0.0, "speed": 0.32},
+		{"label": "gold fry", "recipe": cases[4], "stage": "fry", "sex": "F", "balloon": 0.0, "length": 0.18, "maturity": 0.0, "speed": 0.34, "color_overrides": {"silver": 0.45, "xantho": 0.65, "xantho_hue": 0.20}},
+	]
+
+
 func _hybrid_plan(total_count: int) -> Array:
-	if total_count < 2 or OS.get_environment("TANKSIM_HYBRID") == "0":
+	if total_count <= 0:
+		return []
+	var mode := OS.get_environment("TANKSIM_HYBRID").to_lower()
+	if mode == "0" or mode == "off" or mode == "legacy":
+		return []
+	if mode == "partial" or mode == "some":
+		return _hybrid_partial_plan(total_count)
+	var templates: Array = _hybrid_templates()
+	var out: Array = []
+	for i in range(total_count):
+		var item: Dictionary = templates[i % templates.size()].duplicate(true)
+		var r: Dictionary = (item["recipe"] as Dictionary).duplicate(true)
+		if i >= templates.size():
+			# Large tanks reuse the templates with a fresh seed.
+			r["seed"] = int(r.get("seed", 11)) + i * 7
+			item["label"] = str(item["label"]) + " II"
+		r["name"] = "hybrid " + str(item["label"])
+		r["stage"] = str(item["stage"])
+		r["sex"] = str(item["sex"])
+		r["body"]["balloon"] = float(item["balloon"])
+		r["color"]["maturity"] = float(item["maturity"])
+		if item.has("gonopodium"):
+			r["fins"]["gonopodium"] = bool(item["gonopodium"])
+		if item.has("tail"):
+			r["fins"]["tail"] = str(item["tail"])
+		if item.has("dorsal"):
+			r["fins"]["dorsal"] = str(item["dorsal"])
+		if item.has("color_overrides"):
+			var overrides: Dictionary = item["color_overrides"]
+			for k in overrides:
+				r["color"][k] = overrides[k]
+		item["recipe"] = r
+		out.append(item)
+	return out
+
+
+func _hybrid_partial_plan(total_count: int) -> Array:
+	if total_count < 2:
 		return []
 	var cases: Array = MOLLY_CASES.cases()
 	var plan := [

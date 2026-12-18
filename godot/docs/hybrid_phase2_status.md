@@ -31,7 +31,7 @@ Previews:
 - [Main 20 recipes](../docs/previews/molly_hybrid_main.png)
 - [Special 12 recipes](../docs/previews/molly_hybrid_specials.png)
 - [Windows desktop tank run — UI view](../docs/previews/molly_hybrid_tank_windows.png)
-- [Windows desktop tank run — closer orbit view](../docs/previews/molly_hybrid_tank_windows_screen.png)
+- [Windows desktop tank run — closer orbit view](../docs/previews/molly_hybrid_tank_windows_closeup.png)
 
 ### Reference-led colour pass (after the first Phase 2 commit)
 
@@ -135,44 +135,43 @@ Results at this checkpoint:
 
 ## Tank integration and Windows desktop run (2026-12-18)
 
-`TSWorld` now installs a **partial hybrid molly roster in the existing tanks**;
-no library schema changed and each tank's fish total stays equal to its saved
-fish counts. For a tank with N fish, `_hybrid_plan(N)` selects up to 6 hybrid
-slots (46% of N, at least 1 leaving at least one legacy fish); the remaining
-slots spawn the original legacy fish. Empty/single-fish tanks stay legacy.
-`TANKSIM_HYBRID=0` disables the hybrid roster for A/B/perf runs.
+**Temporary all-hybrid roster (latest decision):** legacy tank fish are hidden
+from the tanks for now. `TSWorld` defaults to `_hybrid_plan(N)` returning **N
+hybrid slots for N saved fish**—the default 40 L tank is now **13 hybrid + 0
+legacy**. The saved fish total and library schema are unchanged; existing
+tanks get the all-hybrid cohort on the next world build. `TANKSIM_HYBRID=partial`
+restores the previous 46% hybrid / 54% legacy A/B roster (6 hybrid + 7 legacy
+on the 40 L tank); `TANKSIM_HYBRID=0` (also `off`/`legacy`) restores the
+original all-legacy roster. Unset/default means all-hybrid.
 
-Default 40 L tank (13 fish): **7 legacy + 6 hybrid**. The six hybrid slots are:
+Default 40 L tank (13 fish, all `MollyHybridVisual`):
 
-| Slot | Stage | Kit / length (world units) | Recipe |
-|---|---|---|---|
-| platinum adult F | adult | Balloon, 0.64 (~6.4 cm) | platinum blue-eye |
-| dalmatian juvenile | juvenile | Balloon, 0.27 (~2.7 cm) | dalmatian |
-| silver fry | fry | Normal, 0.165 (~1.7 cm) | silver/pearl, maturity 0 |
-| calico subadult | subadult | Balloon, 0.43 (~4.3 cm) | calico |
-| blue-electric adult M | adult | Balloon, 0.60 (~6.0 cm) | blue-electric, male/gonopodium |
-| gold juvenile | juvenile | Normal, 0.30 (~3.0 cm) | gold, maturity 0.55 |
+| Stage | Count | Members — kit, world length (~cm) |
+|---|---|---|
+| adult | 6 | platinum blue-eye F — balloon .64 (6.4); blue-electric M — balloon .60 (6.0, gonopodium); sunkist F — balloon .62 (6.2); dalmatian veil+sail F — balloon .60 (6.0); gold F — normal .60 (6.0); sakura blue-eye F — balloon .58 (5.8) |
+| subadult | 2 | calico F — balloon .43 (4.3); silver lyre+sail F — normal .44 (4.4) |
+| juvenile | 3 | dalmatian F — balloon .27 (2.7); gold F — normal .30 (3.0); sakura F — balloon .29 (2.9) |
+| fry | 2 | silver fry — normal .165 (1.7); gold fry — normal .18 (1.8) |
 
 Hybrids are `MollyHybridVisual` nodes inside `TSWorld.fish_list`; they use the
 same spawn points, school/separation/feeding/care logic and `_face_heading`
-orientation as legacy fish. The world hands its existing swim phase, throttle
+orientation as before. The world hands its existing swim phase, throttle
 amplitude and stress state to the hybrid shader through
-`MollyHybridVisual.set_swim_loop()`. Legacy fish keep their original material
-path. Existing tanks therefore get the new cohort automatically on the next
-world build.
+`MollyHybridVisual.set_swim_loop()`. The legacy material path remains only for
+the `=partial` / `=0` rollback modes; it is not used by default.
 
-- New integration test: `tools/test_hybrid_tank.gd` — **31 checks / 0 fails**
-  (13 fish total, 6 hybrid, 7 legacy, stages fry+juvenile+subadult+adult,
-  sizes .165–.64, swim amplitude/phase driven, `TANKSIM_HYBRID=0` rollback).
-- Full regression after integration: `test_core`, `test_world`, `test_ui` PASS;
-  `test_molly` 789/0; `test_molly_hybrid` 552/0.
+- Integration test: `tools/test_hybrid_tank.gd` — **56 checks / 0 fails**
+  (13 total, 13 hybrid, 0 legacy; 6 adult + 2 subadult + 3 juvenile + 2 fry,
+  sizes .165–.64, swim amplitude/phase driven, partial/legacy mode checks).
+- Full regression after the all-hybrid switch: `test_core`, `test_world`,
+  `test_ui` PASS; `test_molly` 789/0; `test_molly_hybrid` 552/0.
 - Added Windows Desktop export preset in `godot/export_presets.cfg`.
   Local debug build (gitignored): `godot/build/windows/TankSimGodotPrototype.exe`
   + `.pck` + console wrapper.
-- Ran the exported `.exe` with OpenGL Compatibility on the Intel Arc 140V:
-  log reported `molly roster: 13 fish, 1.7-6.9 cm, 13 variants (6 hybrid)` and
-  the in-game captures above were saved from the exported build. The desktop
-  process was launched from the 40 L default tank with hybrid preview on.
+- Rebuilt and ran the exported `.exe` with OpenGL Compatibility on the Intel
+  Arc 140V: log reported `molly roster: 13 fish, 1.7-6.4 cm, 13 variants
+  (13 hybrid)` and the in-game captures above were saved from the exported
+  all-hybrid build in the default 40 L tank.
 
 ## Known limitations (read before calling Phase 2 finished)
 
@@ -200,7 +199,9 @@ world build.
   for the game/runtime. Package the generator inputs before claiming clean-clone
   reproduction.
 - The hybrid runtime is a new class/file. `molly_visual.gd` and
-  `scenes/molly_visual.tscn` still point at the B1 blockout; no existing game
-  scene was rewired to `MollyHybridVisual` in this pass.
+  `scenes/molly_visual.tscn` still point at the B1 blockout for the rollback
+  path; the live tank fish spawned by `TSWorld` now use `MollyHybridVisual`
+  by default (temporarily all-hybrid), with legacy B1 available via
+  `TANKSIM_HYBRID=0`.
 - B2 genetics, care, gameplay and UI are untouched. The B1 recipe is still the
   temporary phenotype contract; genetics must compile into it later.
