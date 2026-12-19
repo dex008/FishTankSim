@@ -5,7 +5,8 @@ cleanup + duplicate root-face cleanup done; Stage 4 hidden-flank scale transfer
 done; Stage 5 root-seam material diagnosis done; Stage 6 per-fin-type swim flex
 done; Stage 7 cut-gap fix done; Stage 8 belly/body vertical-seam alpha fix done
 (2026-12-19); Stage 9 dorsal-ridge highlight feathering done; Stage 10 TripoSR
-watertight safety core done**. Still open: the tail/dorsal root highlight
+watertight safety core done; Stage 11 dorsal-ridge split-normal crease +
+stronger ridge feathering done**. Still open: the tail/dorsal root highlight
 crescent, the visible shape gap between the hybrid body and the more organic
 TripoSR mesh as a full replacement, and any extra fin sculpts / true bone
 articulation.
@@ -504,6 +505,36 @@ This stage closes the remaining empty-space risk with a watertight TripoSR
 volume while preserving the existing modular/PBR/breeding pipeline. It does
 not yet replace the outer hybrid body with the TripoSR body shape; that
 (retopology + UV transfer + modular re-fit) remains the next body-v2 step.
+
+## Stage 11 — dorsal-ridge split-normal crease + stronger feathering (done)
+
+![Stage 11 dorsal ridge before/after — dark-backed orange recipe, top view](../docs/previews/molly_hybrid_ridge_crease_stage11.png)
+
+The Stage-9 ridge cap was still not enough at close zoom on dark-backed
+xanthic fish: the user saw a 2–3 px yellow stripe down the centre of the back.
+Reproduction: gold recipe with `bars` cover 0.55, xantho 0.95, hue 0.30,
+seed 11, normal/round fins. A/B renders with **TripoSR core hidden** and
+**all fins hidden** kept the stripe → it comes from the body, not the safety
+core or fin roots.
+
+Root cause: the baked photo ridge highlight **plus split vertex normals along
+the two half-shells of the dorsal midline** create a hard lighting crease.
+Shader changes:
+
+- vertex: for body mode only, blend `NORMAL` toward `(0,1,0)` by 0.95 across
+  `smoothstep(0.020,0.060,p.y) * (1-smoothstep(0.002,0.020,abs(p.x)))`;
+- fragment body ridge mask widened to
+  `smoothstep(0.020,0.060,p.y) * (1-smoothstep(0.003,0.018,abs(p.x)))`;
+- inside it: detail cap **0.40** (was 0.58), glint ×0.05, albedo ×**0.62**
+  (was 0.80); the existing roughness .48→.86 / specular .34→.06 / metallic −50%
+  / clearcoat −80% PBR feathering remains.
+
+Result on the reproduced dark-orange fish: the bright yellow stripe through the
+dark bands is gone in top view; the flank scales and pattern outside the strip
+are unchanged. Silver top view now shows a narrow muted ridge instead of a
+bright/tan line. All 11 suites green after the shader-only change (hybrid
+552/0, molly 789/0, swim 46/0, pectoral 39/0, fin-flex 30/0, core 21/0, tank
+56/0, lighting 34/0, core/world/ui PASS). Preview linked above.
 
 ## Stage 1 limits (historical)
 

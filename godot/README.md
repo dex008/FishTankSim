@@ -244,7 +244,8 @@ modular kit; B1 stays as the legacy/rollback path:
   [Stage-9 dorsal-ridge highlight before/after](<../docs/previews/molly_hybrid_dorsal_ridge_stage10.png>),
   [Stage-10 TripoSR safety core with/without comparison](<../docs/previews/molly_hybrid_triposr_core_stage10.png>),
   [Stage-10 live tank close-up](<../docs/previews/molly_hybrid_tank_closeup_stage10.png>),
-  [Stage-10 live tank idle view](<../docs/previews/molly_hybrid_tank_idle_stage10.png>)
+  [Stage-10 live tank idle view](<../docs/previews/molly_hybrid_tank_idle_stage10.png>),
+  [Stage-11 dorsal-ridge split-normal crease before/after](<../docs/previews/molly_hybrid_ridge_crease_stage11.png>)
 
 At this checkpoint: `test_molly_hybrid.gd` **552 checks / 0 fails**, max active
 **30,717** triangles after the Stage-10 safety core (budget 31k); the unchanged B1 test is **789 / 0**, core/world/ui PASS. New `test_hybrid_triposr_core.gd` 21/0; total **11 suites green**.
@@ -418,6 +419,15 @@ max visible **30,717**, budget **31,000**. `test_hybrid_triposr_core.gd` 21/0;
 all 11 suites green. This is a gap backstop, not a replacement of our outer
 body shape; full TripoSR body retopology/UV transfer remains the next Body-v2
 step.
+
+**Stage 11 — dorsal-ridge split-normal crease + stronger feathering:** close-up
+dark-backed xanthic fish still showed a 2–3 px yellow stripe down the back.
+A/B (hidden fins/core) traced it to the body photo ridge plus split normals on
+the dorsal midline. Body NORMAL is now blended toward `(0,1,0)` by 0.95 across
+`.002→.020` in x (top strip `y .020→.060`); the fragment ridge mask is widened
+to `.003→.018`, detail cap **0.40**, glint ×0.05, albedo ×**0.62** with the
+existing PBR feathering. Bright stripe gone on the reproduced dark-orange top
+view; all 11 suites green. Preview linked above.
 
 ### Local setup notes
 

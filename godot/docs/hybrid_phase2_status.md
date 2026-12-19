@@ -47,6 +47,7 @@ Previews:
 - [Stage-10 TripoSR safety core — with/without core comparison](../docs/previews/molly_hybrid_triposr_core_stage10.png)
 - [Stage-10 live tank close-up](../docs/previews/molly_hybrid_tank_closeup_stage10.png)
 - [Stage-10 live tank idle view](../docs/previews/molly_hybrid_tank_idle_stage10.png)
+- [Stage-11 dorsal-ridge split-normal crease + stronger feathering before/after](../docs/previews/molly_hybrid_ridge_crease_stage11.png)
 
 ### Reference-led colour pass (after the first Phase 2 commit)
 
@@ -308,6 +309,16 @@ current modular fins, PBR photo skin, and breeding recipes. +2,500 active
 triangles makes the measured max **30,717** (budget 31k). New test
 `test_hybrid_triposr_core.gd` 21/0; all 11 suites green. Full body-shape
 replacement (retopology + UV transfer) remains a separate next step.
+
+**Stage 11 dorsal-ridge split-normal crease + stronger feathering:** the
+Stage-9 cap left a bright yellow 2–3 px stripe at close zoom on dark-backed
+xanthic fish. A/B hiding fins/core proved the source is the body: baked photo
+ridge plus split normals on the dorsal midline. The vertex shader now blends
+body NORMAL toward `(0,1,0)` by 0.95 across a narrow top strip
+(`abs(x) .002→.020`, `y .020→.060`); the fragment ridge mask is slightly wider
+(`.003→.018`) with detail cap **0.40**, detail glint ×0.05, albedo ×**0.62**
+(plus the existing PBR feathering). Bright yellow stripe is gone from the
+reproduced dark-orange top view (see preview); all 11 suites green.
 
 ## Known limitations (read before calling Phase 2 finished)
 

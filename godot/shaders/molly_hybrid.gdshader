@@ -203,6 +203,18 @@ void vertex() {
 		dot(wp, uRootInvRowY) + uRootInvOrigin.y,
 		dot(wp, uRootInvRowZ) + uRootInvOrigin.z
 	);
+	// The photo body is two half shells with split normals along the dorsal
+	// midline. Those lateral half-normals make a hard lighting crease exactly on
+	// top of the back (visible as a bright stripe from above/front). Feather the
+	// lateral normal component toward vertical across the top ridge only.
+	if (uMeshMode < 0.5) {
+		float top_ridge = smoothstep(0.020, 0.060, v_fish_pos.y)
+			* (1.0 - smoothstep(0.002, 0.020, abs(v_fish_pos.x)));
+		if (top_ridge > 0.0) {
+			vec3 ridge_n = normalize(mix(normalize(NORMAL), vec3(0.0, 1.0, 0.0), 0.95 * top_ridge));
+			NORMAL = ridge_n;
+		}
+	}
 	// Stage-1 articulated swim: quiet head, progressive spine wave, growing
 	// toward the tail. Body + every fin module share this same field, so the
 	// attached roots stay continuous. (tail = -Z in Godot)
@@ -313,17 +325,17 @@ void fragment() {
 		// recipe-coloured skin close to the photo body when it shows in a seam.
 		detail = 0.50;
 	}
-	// Dorsal-midline photo highlight: a narrow bright ridge baked into the
-	// detail atlas becomes a white stripe on dark fish. Feather that ridge
-	// strip toward the scale midtone and suppress its glint; the flank scales,
-	// pigment pattern and PBR response are untouched.
+	// Dorsal-midline highlight: the baked photo ridge plus the split-normal
+	// crease is a narrow bright/yellow stripe on dark-backed and xanthic fish
+	// seen from above. Feather a slightly wider strip (halo included) more
+	// strongly, while keeping the flank scales, pigment pattern and PBR intact.
 	float ridge_seam = 0.0;
 	if (is_body) {
 		ridge_seam = smoothstep(0.020, 0.060, p.y)
-			* (1.0 - smoothstep(0.003, 0.016, abs(p.x)));
-		// Cap the brightest photo-ridge contrast but keep scale texture: a full
-		// flatten reveals the warm dermis colour and looks like a tan stripe.
-		detail = mix(detail, min(detail, 0.58), ridge_seam);
+			* (1.0 - smoothstep(0.003, 0.018, abs(p.x)));
+		// Cap the brightest photo-ridge contrast but keep some scale texture: a
+		// full flatten reveals the warm dermis colour and looks like a tan stripe.
+		detail = mix(detail, min(detail, 0.40), ridge_seam);
 	}
 	float belly = 0.0;
 	float head = 0.0;
@@ -432,7 +444,7 @@ void fragment() {
 		// Diffuse highlight on the dorsal ridge: attenuate the ridge albedo a
 		// little so the white photographic highlight blends with the scales
 		// instead of clipping to a bright stripe under tank lighting.
-		base *= mix(1.0, 0.80, ridge_seam);
+		base *= mix(1.0, 0.62, ridge_seam);
 	}
 	if (is_core) {
 		// The closed safety core is seen only through thin outer seams. Its
