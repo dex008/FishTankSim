@@ -245,7 +245,8 @@ modular kit; B1 stays as the legacy/rollback path:
   [Stage-10 TripoSR safety core with/without comparison](<../docs/previews/molly_hybrid_triposr_core_stage10.png>),
   [Stage-10 live tank close-up](<../docs/previews/molly_hybrid_tank_closeup_stage10.png>),
   [Stage-10 live tank idle view](<../docs/previews/molly_hybrid_tank_idle_stage10.png>),
-  [Stage-11 dorsal-ridge split-normal crease before/after](<../docs/previews/molly_hybrid_ridge_crease_stage11.png>)
+  [Stage-11 dorsal-ridge split-normal crease before/after](<../docs/previews/molly_hybrid_ridge_crease_stage11.png>),
+  [Stage-12 alpha edge smoothing before/after](<../docs/previews/molly_hybrid_alpha_edges_stage12.png>)
 
 At this checkpoint: `test_molly_hybrid.gd` **552 checks / 0 fails**, max active
 **30,717** triangles after the Stage-10 safety core (budget 31k); the unchanged B1 test is **789 / 0**, core/world/ui PASS. New `test_hybrid_triposr_core.gd` 21/0; total **11 suites green**.
@@ -428,6 +429,13 @@ the dorsal midline. Body NORMAL is now blended toward `(0,1,0)` by 0.95 across
 to `.003→.018`, detail cap **0.40**, glint ×0.05, albedo ×**0.62** with the
 existing PBR feathering. Bright stripe gone on the reproduced dark-orange top
 view; all 11 suites green. Preview linked above.
+
+**Stage 12 — close-up alpha edge smoothing + defringe:** the hard 0.36 scissor
+is replaced with `depth_prepass_alpha`, mip-LOD1 soft alpha
+(`smoothstep(0.18,0.64,soft_alpha)`) and a partial-alpha detail defringe.
+Fin/tail edges blend through intermediate tones instead of staircase pixels;
+all 11 suites green. MSAA kept at 2×; 30-fish benchmark 126 FPS single run
+(desktop measurement is noisy). Preview linked above.
 
 ### Local setup notes
 

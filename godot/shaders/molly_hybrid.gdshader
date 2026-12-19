@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, depth_prepass_alpha;
 
 // TankSim B1.5 hybrid molly shader.
 // The approved photo-based body/fin meshes bring: photographic scale, gill and
@@ -317,6 +317,7 @@ void fragment() {
 	}
 	vec4 texel = texture(uDetailTex, UV);
 	float detail = dot(texel.rgb, vec3(0.299, 0.587, 0.114));
+	float soft_alpha = textureLod(uDetailTex, UV, 1.0).a;
 	vec3 p = v_fish_pos;
 	bool is_core = uMeshMode > 1.5;
 	bool is_body = uMeshMode < 0.5 || is_core;
@@ -324,6 +325,13 @@ void fragment() {
 		// TripoSR safety core: no UV/detail atlas; neutral midtone keeps its
 		// recipe-coloured skin close to the photo body when it shows in a seam.
 		detail = 0.50;
+	} else {
+		// Defringe: photo cut-out borders carry bright RGB from the white
+		// backdrop even where alpha is only partial. Pull those edge pixels
+		// toward the neutral scale midtone so the silhouette does not get a
+		// white/cream halo on the dark tank background.
+		float edge_soft = 1.0 - smoothstep(0.35, 0.82, soft_alpha);
+		detail = mix(detail, 0.52, edge_soft * 0.65);
 	}
 	// Dorsal-midline highlight: the baked photo ridge plus the split-normal
 	// crease is a narrow bright/yellow stripe on dark-backed and xanthic fish
@@ -454,8 +462,7 @@ void fragment() {
 		base = mix(vec3(core_lum), base, 0.68) * 0.86;
 	}
 	ALBEDO = base;
-	ALPHA = is_core ? 1.0 : texel.a;
-	ALPHA_SCISSOR_THRESHOLD = is_core ? 0.0 : 0.36;
+	ALPHA = is_core ? 1.0 : smoothstep(0.18, 0.64, soft_alpha);
 	if (!is_core && uFinRole > 2.5 && uFinRole < 4.5) {
 		// Anal / pelvic root base: the fin-overlap band must stay opaque across
 		// the belly midline, otherwise its atlas UV seam shows background dots.

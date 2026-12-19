@@ -48,6 +48,7 @@ Previews:
 - [Stage-10 live tank close-up](../docs/previews/molly_hybrid_tank_closeup_stage10.png)
 - [Stage-10 live tank idle view](../docs/previews/molly_hybrid_tank_idle_stage10.png)
 - [Stage-11 dorsal-ridge split-normal crease + stronger feathering before/after](../docs/previews/molly_hybrid_ridge_crease_stage11.png)
+- [Stage-12 alpha edge smoothing before/after](../docs/previews/molly_hybrid_alpha_edges_stage12.png)
 
 ### Reference-led colour pass (after the first Phase 2 commit)
 
@@ -319,6 +320,13 @@ body NORMAL toward `(0,1,0)` by 0.95 across a narrow top strip
 (`.003→.018`) with detail cap **0.40**, detail glint ×0.05, albedo ×**0.62**
 (plus the existing PBR feathering). Bright yellow stripe is gone from the
 reproduced dark-orange top view (see preview); all 11 suites green.
+
+**Stage 12 alpha edge smoothing + defringe:** render mode uses
+`depth_prepass_alpha` with a mip-LOD1 soft alpha remap
+`smoothstep(0.18,0.64,soft_alpha)`, and partial-alpha edge pixels pull detail
+65% toward neutral midtone. This replaces hard 0.36 scissor staircase edges and
+white cutout fringe. MSAA stays 2× (4× test reverted). All 11 suites green;
+30-fish desktop benchmark single run 126 FPS / worst 26.8 ms.
 
 ## Known limitations (read before calling Phase 2 finished)
 

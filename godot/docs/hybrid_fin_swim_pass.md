@@ -6,10 +6,10 @@ done; Stage 5 root-seam material diagnosis done; Stage 6 per-fin-type swim flex
 done; Stage 7 cut-gap fix done; Stage 8 belly/body vertical-seam alpha fix done
 (2026-12-19); Stage 9 dorsal-ridge highlight feathering done; Stage 10 TripoSR
 watertight safety core done; Stage 11 dorsal-ridge split-normal crease +
-stronger ridge feathering done**. Still open: the tail/dorsal root highlight
-crescent, the visible shape gap between the hybrid body and the more organic
-TripoSR mesh as a full replacement, and any extra fin sculpts / true bone
-articulation.
+stronger ridge feathering done; Stage 12 close-up alpha edge smoothing +
+defringe done**. Still open: the tail/dorsal root highlight crescent, the
+visible shape gap between the hybrid body and the more organic TripoSR mesh as
+a full replacement, and any extra fin sculpts / true bone articulation.
 
 ![Stage-1 swim phases](../docs/previews/molly_hybrid_swim_stage1.png)
 
@@ -535,6 +535,30 @@ are unchanged. Silver top view now shows a narrow muted ridge instead of a
 bright/tan line. All 11 suites green after the shader-only change (hybrid
 552/0, molly 789/0, swim 46/0, pectoral 39/0, fin-flex 30/0, core 21/0, tank
 56/0, lighting 34/0, core/world/ui PASS). Preview linked above.
+
+## Stage 12 — close-up alpha edge smoothing + defringe (done)
+
+![Stage 12 alpha edge smoothing before/after](../docs/previews/molly_hybrid_alpha_edges_stage12.png)
+
+Close-up silver butterfly fin/tail edges showed hard staircase pixels and a
+white/cream cutout fringe. Changes:
+
+- render mode is now `cull_disabled, depth_prepass_alpha`; `ALPHA` is written
+  for the whole material (core stays `1.0`), instead of hard 0.36 alpha scissor;
+- alpha is sampled from mip LOD 1 (`textureLod(uDetailTex, UV, 1.0).a`) and
+  remapped with `smoothstep(0.18, 0.64, soft_alpha)`, giving a 1–2 px soft edge;
+- edge defringe: where `soft_alpha` is partial, detail is pulled 65% toward
+  the neutral 0.52 midtone so bright cutout RGB no longer forms a halo;
+- `project.godot` MSAA stays at the original 2× (msaa_3d=1). A 4× test looked
+  no better on the edge and cost performance, so it was reverted.
+
+Close-up tail-edge pixels now blend through intermediate tones instead of
+hard black/white steps; hero, multi-view and tank smoke renders show no
+transparent-sorting or body visibility regressions. Full 11-suite regression
+green. 30-fish benchmark: single run **126 FPS** / worst 26.8 ms with the
+transparent+prepass path (noisy desktop measurement; earlier runs 181 with
+4× MSAA and 214 before the alpha-edge work). Stage 13 will address remaining
+root highlights and lighting.
 
 ## Stage 1 limits (historical)
 
