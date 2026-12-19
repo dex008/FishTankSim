@@ -3,8 +3,9 @@
 Status: **Stage 1 swim done; Stage 2 pectoral fins done; Stage 3 tail alpha
 cleanup + duplicate root-face cleanup done; Stage 4 hidden-flank scale transfer
 done; Stage 5 root-seam material diagnosis done; Stage 6 per-fin-type swim flex
-done; Stage 7 cut-gap fix done (2026-12-19)**. Still open: the tail/dorsal root
-highlight crescent and any extra fin sculpts / true bone articulation.
+done; Stage 7 cut-gap fix done; Stage 8 belly/body vertical-seam alpha fix done
+(2026-12-19)**. Still open: the tail/dorsal root highlight crescent and any
+extra fin sculpts / true bone articulation.
 
 ![Stage-1 swim phases](../docs/previews/molly_hybrid_swim_stage1.png)
 
@@ -386,6 +387,38 @@ benchmark **278.13 FPS**, worst 13.67 ms. Static and 4-phase animated
 close-ups (veil tail + sail dorsal + butterfly pectoral, extreme amp 1.0)
 show no black cut gap at the tail/dorsal junction. The Stage-5 bright root
 crescent remains separate and open.
+
+## Stage 8 — belly/body vertical seam alpha fix (done)
+
+![Belly vertical seam before/after — bottom view](../docs/previews/molly_hybrid_belly_vertical_cut_stage9.png)
+
+After Stage 7 fixed the tail/dorsal junction, a second cut was still visible
+as a **vertical dashed line along the belly midline** from the bottom/front
+view (bright-blue background showing through). Disabling alpha scissor removed
+it, confirming it was a texturing/alpha seam on the body, not a missing face.
+
+Stage 7's tail/dorsal variant rebuild had already restored the opaque body
+alpha that Stage 3 erased. The remaining dashes were body triangles along the
+left/right UV seam whose UV interpolation crossed transparent atlas pixels.
+`fill_body_alpha_stage8.py` (scratch) now:
+
+- rasterises **only the body mesh's UV triangles** (`Normal_Body` /
+  `Balloon_Body`) into atlas space (Godot top-down V, `1-v` from the Blender
+  dump), dilates that coverage by 2 px for sub-pixel cracks;
+- sets alpha=255 and inpaints RGB (Telea, radius 3) for every non-opaque
+  pixel inside that body-only coverage.
+
+This filled 11,073 px (normal) / 7,701 px (balloon) of body-seam atlas pixels.
+Fin alpha, tail-edge cleanup, pectoral cutout textures, meshes, shaders and
+triangle counts are unchanged. Bottom and front close-ups show the blue dashed
+midline replaced by continuous belly skin; only normal photographic shading
+remains along the centre line.
+
+Full regression rerun after the atlas change: core/world/ui PASS,
+`test_molly` 789/0, `test_molly_hybrid` 552/0, `test_hybrid_tank` 56/0,
+`test_lighting_equipment` 34/0, `test_hybrid_swim` 46/0, `test_hybrid_pectoral`
+39/0, `test_hybrid_fin_flex` 30/0. Asset-only change; no runtime/shader
+changes and no new performance measurement needed (Stage-7 benchmark 278 FPS).
 
 ## Stage 1 limits (historical)
 

@@ -239,7 +239,8 @@ modular kit; B1 stays as the legacy/rollback path:
   [Stage-4 lifted butterfly pectoral](<../docs/previews/molly_hybrid_pectoral_lift_stage4.png>),
   [Stage-5 root-seam material-color diagnostic](<../docs/previews/molly_hybrid_root_seam_material_debug_stage5.png>),
   [Stage-6 per-fin-type swim flex](<../docs/previews/molly_hybrid_fin_flex_stage6.png>),
-  [Stage-7 black cut-gap fix before/after](<../docs/previews/molly_hybrid_cut_gap_fix_stage8.png>)
+  [Stage-7 black cut-gap fix before/after](<../docs/previews/molly_hybrid_cut_gap_fix_stage8.png>),
+  [Stage-8 belly vertical seam before/after](<../docs/previews/molly_hybrid_belly_vertical_cut_stage9.png>)
 
 At this checkpoint: `test_molly_hybrid.gd` **552 checks / 0 fails**, max active
 28,217 triangles after the Stage-7 cut-gap fix (body underlap restored); the unchanged B1 test is **789 / 0**, core/world/ui PASS.
@@ -375,6 +376,17 @@ tail/dorsal junction hole gone; the old root highlight crescent remains a
 separate documented limitation. See
 [`docs/hybrid_fin_swim_pass.md`](docs/hybrid_fin_swim_pass.md) for the full
 before/after.
+
+**Fin/tail pass — Stage 8 belly/body vertical seam fix (2026-12-19):** a
+second cut was still visible as a dashed blue vertical line along the belly
+midline (bottom/front views). Disabling alpha scissor removed it, proving it
+was a body-texture alpha seam, not missing geometry. Body-only UV-triangle
+coverage was rasterised into atlas space (with 2px dilation) and every
+non-opaque pixel inside it got alpha=255 plus RGB inpaint. Normal 11,073 px /
+balloon 7,701 px filled. Fin alpha, tail-edge cleanup, meshes, shaders and
+triangle counts are unchanged. Bottom/front close-ups now show continuous
+belly skin. Preview linked above; details in
+[`docs/hybrid_fin_swim_pass.md`](docs/hybrid_fin_swim_pass.md).
 
 ### Local setup notes
 

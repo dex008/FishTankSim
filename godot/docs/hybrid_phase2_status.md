@@ -41,6 +41,7 @@ Previews:
 - [Stage-5 root-seam material-color diagnostic — body red, fins green](../docs/previews/molly_hybrid_root_seam_material_debug_stage5.png)
 - [Stage-6 per-fin-type swim flex — tail and dorsal phase sheets](../docs/previews/molly_hybrid_fin_flex_stage6.png)
 - [Stage-7 black cut-gap fix — animated before/after zoom](../docs/previews/molly_hybrid_cut_gap_fix_stage8.png)
+- [Stage-8 belly vertical seam before/after — bottom view](../docs/previews/molly_hybrid_belly_vertical_cut_stage9.png)
 
 ### Reference-led colour pass (after the first Phase 2 commit)
 
@@ -262,6 +263,16 @@ triangles **28,217**, budget 29k. Full regression green (all 10 suites; new
 flex 30/0); 30-fish benchmark 278.13 FPS (worst 13.67 ms). Static + animated
 close-ups show the junction hole gone. Details/preview:
 [`hybrid_fin_swim_pass.md`](hybrid_fin_swim_pass.md).
+
+**Stage 8 belly/body vertical seam fix:** after Stage 7, a dashed blue gap
+still ran vertically along the belly midline (bottom/front view); disabling
+alpha scissor removed it. Body-only UV-triangle coverage was rasterised (with
+a 2px dilation) and every non-opaque pixel inside it was made alpha=255 and
+RGB-inpainted. Normal 11,073 px / balloon 7,701 px filled; tail alpha cleanup,
+fin alpha, meshes, shaders and triangle counts untouched. Bottom/front
+close-ups show continuous belly skin. Preview linked above; details in
+[`hybrid_fin_swim_pass.md`](hybrid_fin_swim_pass.md). Full regression green
+(10 suites; max visible triangles 28,217).
 
 ## Known limitations (read before calling Phase 2 finished)
 
