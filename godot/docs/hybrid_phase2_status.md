@@ -45,6 +45,8 @@ Previews:
 - [Stage-8 belly vertical seam before/after — bottom view](../docs/previews/molly_hybrid_belly_vertical_cut_stage9.png)
 - [Stage-9 dorsal-ridge bright highlight before/after — top view](../docs/previews/molly_hybrid_dorsal_ridge_stage10.png)
 - [Stage-10 TripoSR safety core — with/without core comparison](../docs/previews/molly_hybrid_triposr_core_stage10.png)
+- [Stage-10 live tank close-up](../docs/previews/molly_hybrid_tank_closeup_stage10.png)
+- [Stage-10 live tank idle view](../docs/previews/molly_hybrid_tank_idle_stage10.png)
 
 ### Reference-led colour pass (after the first Phase 2 commit)
 

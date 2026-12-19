@@ -242,7 +242,9 @@ modular kit; B1 stays as the legacy/rollback path:
   [Stage-7 black cut-gap fix before/after](<../docs/previews/molly_hybrid_cut_gap_fix_stage8.png>),
   [Stage-8 belly vertical seam before/after](<../docs/previews/molly_hybrid_belly_vertical_cut_stage9.png>),
   [Stage-9 dorsal-ridge highlight before/after](<../docs/previews/molly_hybrid_dorsal_ridge_stage10.png>),
-  [Stage-10 TripoSR safety core with/without comparison](<../docs/previews/molly_hybrid_triposr_core_stage10.png>)
+  [Stage-10 TripoSR safety core with/without comparison](<../docs/previews/molly_hybrid_triposr_core_stage10.png>),
+  [Stage-10 live tank close-up](<../docs/previews/molly_hybrid_tank_closeup_stage10.png>),
+  [Stage-10 live tank idle view](<../docs/previews/molly_hybrid_tank_idle_stage10.png>)
 
 At this checkpoint: `test_molly_hybrid.gd` **552 checks / 0 fails**, max active
 **30,717** triangles after the Stage-10 safety core (budget 31k); the unchanged B1 test is **789 / 0**, core/world/ui PASS. New `test_hybrid_triposr_core.gd` 21/0; total **11 suites green**.
