@@ -219,8 +219,8 @@ func _setup_env_camera() -> void:
 	# Neutral/dim ambient so the selected lamp profile dominates the tank.
 	env.ambient_light_color = Color(0.40, 0.50, 0.60)
 	env.ambient_light_energy = 0.30
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.0
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.tonemap_exposure = 1.35
 	we.environment = env
 	add_child(we)
 	camera = Camera3D.new()

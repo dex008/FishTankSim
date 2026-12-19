@@ -49,6 +49,7 @@ Previews:
 - [Stage-10 live tank idle view](../docs/previews/molly_hybrid_tank_idle_stage10.png)
 - [Stage-11 dorsal-ridge split-normal crease + stronger feathering before/after](../docs/previews/molly_hybrid_ridge_crease_stage11.png)
 - [Stage-12 alpha edge smoothing before/after](../docs/previews/molly_hybrid_alpha_edges_stage12.png)
+- [Stage-13 AgX tank highlight rolloff before/after](../docs/previews/molly_hybrid_tank_tonemap_stage13.png)
 
 ### Reference-led colour pass (after the first Phase 2 commit)
 
@@ -327,6 +328,15 @@ reproduced dark-orange top view (see preview); all 11 suites green.
 65% toward neutral midtone. This replaces hard 0.36 scissor staircase edges and
 white cutout fringe. MSAA stays 2× (4× test reverted). All 11 suites green;
 30-fish desktop benchmark single run 126 FPS / worst 26.8 ms.
+
+**Stage 13 tank highlight rolloff:** tank environment switched from ACES
+(exposure 1.0) to **AgX at exposure 1.35** in `main.gd`. Same fullSpectrum
+frame: mean luminance 80.2→79.4, chroma 29.5→29.2, pure-white pixels 0.85%→
+0.17%, luminance >245 1.96%→0.70%. Tail/dorsal root white crescent remains
+open: body/fin shader-space matte/albedo/detail masks had no effect or created
+dark collars/spots, so all were reverted; it needs an atlas retouch or Body-v2
+mesh change. Pectoral fin colour re-checked and found consistent with recipe.
+Preview linked above.
 
 ## Known limitations (read before calling Phase 2 finished)
 

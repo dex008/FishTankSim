@@ -7,9 +7,10 @@ done; Stage 7 cut-gap fix done; Stage 8 belly/body vertical-seam alpha fix done
 (2026-12-19); Stage 9 dorsal-ridge highlight feathering done; Stage 10 TripoSR
 watertight safety core done; Stage 11 dorsal-ridge split-normal crease +
 stronger ridge feathering done; Stage 12 close-up alpha edge smoothing +
-defringe done**. Still open: the tail/dorsal root highlight crescent, the
-visible shape gap between the hybrid body and the more organic TripoSR mesh as
-a full replacement, and any extra fin sculpts / true bone articulation.
+defringe done; Stage 13 tank highlight rolloff (AgX) done**. Still open: the
+tail/dorsal root highlight crescent, the visible shape gap between the hybrid
+body and the more organic TripoSR mesh as a full replacement, and any extra
+fin sculpts / true bone articulation.
 
 ![Stage-1 swim phases](../docs/previews/molly_hybrid_swim_stage1.png)
 
@@ -559,6 +560,40 @@ green. 30-fish benchmark: single run **126 FPS** / worst 26.8 ms with the
 transparent+prepass path (noisy desktop measurement; earlier runs 181 with
 4× MSAA and 214 before the alpha-edge work). Stage 13 will address remaining
 root highlights and lighting.
+
+## Stage 13 — tank highlight rolloff + root-highlight investigation (done/partial)
+
+![Stage 13 AgX tank rolloff before/after](../docs/previews/molly_hybrid_tank_tonemap_stage13.png)
+
+**Lighting (done).** `main.gd` tank environment now uses `TONE_MAPPER_AGX` at
+exposure **1.35** instead of ACES at 1.0. Same fullSpectrum 80% frame capture
+(1280×720) region around the school: mean luminance 80.2 → 79.4, mean chroma
+29.5 → 29.2; pure-white pixels (all channels >250) **0.85% → 0.17%**, luminance
+>245 **1.96% → 0.70%**. Highlight rolloff is softer with brightness and
+saturation essentially preserved. The current tank preview
+(`docs/previews/molly_hybrid_tank_windows.png`) is refreshed from the AgX
+capture.
+
+**Root-highlight investigation (still open, no shader change kept).**
+Reproduced the white crescents on the silver balloon close-up with fins and
+core hidden: it is present on the body underlap alone. Flat albedo (0.5) plus
+fully matte body removed the tail-root sliver, so part of it is grazing
+specular; a beige diffuse rim remains along the dorsal underlap.
+
+- Anchored root matte / albedo / detail bands in the body shader left the
+  visible crescent and introduced dark collars around the peduncle and a gray
+  patch behind the dorsal root; all reverted.
+- Fin-root matte/tone masks either covered half the dorsal fin or produced a
+  dark spot mid-fin; reverted.
+- Blending the dorsal-root vertex normal toward up had no visible effect on
+  the crescent; reverted.
+
+So the remaining crescent is not solvable by more shader masking without
+visible artifacts; it needs a texture-space retouch of the photo atlas at the
+root strip (or new geometry/UVs in Body v2). Pectoral fins were re-checked on
+gold, sunkist and golden panda close-ups: the fan follows the recipe body
+colour; the greenish fan seen in the user screenshot is an overlapping
+neighbouring fish, so no pectoral shader change was made.
 
 ## Stage 1 limits (historical)
 

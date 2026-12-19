@@ -246,7 +246,8 @@ modular kit; B1 stays as the legacy/rollback path:
   [Stage-10 live tank close-up](<../docs/previews/molly_hybrid_tank_closeup_stage10.png>),
   [Stage-10 live tank idle view](<../docs/previews/molly_hybrid_tank_idle_stage10.png>),
   [Stage-11 dorsal-ridge split-normal crease before/after](<../docs/previews/molly_hybrid_ridge_crease_stage11.png>),
-  [Stage-12 alpha edge smoothing before/after](<../docs/previews/molly_hybrid_alpha_edges_stage12.png>)
+  [Stage-12 alpha edge smoothing before/after](<../docs/previews/molly_hybrid_alpha_edges_stage12.png>),
+  [Stage-13 AgX tank highlight rolloff before/after](<../docs/previews/molly_hybrid_tank_tonemap_stage13.png>)
 
 At this checkpoint: `test_molly_hybrid.gd` **552 checks / 0 fails**, max active
 **30,717** triangles after the Stage-10 safety core (budget 31k); the unchanged B1 test is **789 / 0**, core/world/ui PASS. New `test_hybrid_triposr_core.gd` 21/0; total **11 suites green**.
@@ -436,6 +437,14 @@ is replaced with `depth_prepass_alpha`, mip-LOD1 soft alpha
 Fin/tail edges blend through intermediate tones instead of staircase pixels;
 all 11 suites green. MSAA kept at 2×; 30-fish benchmark 126 FPS single run
 (desktop measurement is noisy). Preview linked above.
+
+**Stage 13 — tank highlight rolloff (AgX):** `main.gd` tank environment now
+uses `TONE_MAPPER_AGX` at exposure 1.35 (was ACES 1.0). Same fullSpectrum
+frame: mean luminance 80.2→79.4, chroma 29.5→29.2, pure-white pixels
+0.85%→0.17%, luminance >245 1.96%→0.70%. Tail/dorsal root white crescent is
+still open: body/fin shader masks failed or left dark collars/spots and were
+reverted; it needs atlas retouch / Body-v2 geometry. Pectoral fin pigment
+re-checked on gold/sunkist/golden panda and is consistent. Preview linked above.
 
 ### Local setup notes
 
