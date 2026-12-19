@@ -420,6 +420,22 @@ Full regression rerun after the atlas change: core/world/ui PASS,
 39/0, `test_hybrid_fin_flex` 30/0. Asset-only change; no runtime/shader
 changes and no new performance measurement needed (Stage-7 benchmark 278 FPS).
 
+### Stage-8 residual: anal/pelvic root band alpha
+
+After the body-atlas fill, a few blue punctures were still visible along the
+belly line. Material isolation tests (alpha forced opaque for body only, fin
+only, pectoral only, anal/pelvic only) showed the remaining dots came from the
+**anal/pelvic fin materials at their root band**, not the body. The shader now
+raises alpha to `1.0` in a feathered band at those two roots only:
+
+`ALPHA = max(texel.a, 1.0 - smoothstep(0.035, 0.090, abs(v_fish_pos.y - uFinRoot.y)))`
+for `uFinRole` 3 and 4.
+
+Bottom and front bright-background close-ups now have **zero** enclosed
+background-coloured pixels along the belly line (component test on both views);
+the body-only atlas counts remain 11,073 px normal / 7,701 px balloon. Shader
+change only; full regression rerun after it.
+
 ## Stage 1 limits (historical)
 
 - **Pectoral fins still painted on the body.** They do not yet flap or swap to

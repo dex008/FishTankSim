@@ -388,6 +388,13 @@ triangle counts are unchanged. Bottom/front close-ups now show continuous
 belly skin. Preview linked above; details in
 [`docs/hybrid_fin_swim_pass.md`](docs/hybrid_fin_swim_pass.md).
 
+**Stage-8 residual anal/pelvic root alpha:** after the body fill, a few blue
+punctures remained along the belly line. Material-isolation tests traced them
+to the anal/pelvic fin materials at their root band. The shader now sets
+`ALPHA = max(texel.a, 1.0 - smoothstep(0.035, 0.090, abs(v_fish_pos.y - uFinRoot.y)))`
+for roles 3/4. Bottom/front close-ups now report zero enclosed background
+pixels along the belly line; the body-atlas fill counts are unchanged.
+
 ### Local setup notes
 
 - Engine binaries: `C:\Users\eddys\Godot\Godot_v4.8-stable_win64.exe` and

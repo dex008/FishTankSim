@@ -274,6 +274,14 @@ close-ups show continuous belly skin. Preview linked above; details in
 [`hybrid_fin_swim_pass.md`](hybrid_fin_swim_pass.md). Full regression green
 (10 suites; max visible triangles 28,217).
 
+**Stage-8 residual anal/pelvic root alpha:** a few punctures survived the body
+atlas fill. Isolation tests traced them to the anal/pelvic fin materials at
+their root band, not the body. The shader now makes that feathered band opaque
+for `uFinRole` 3/4:
+`max(texel.a, 1.0 - smoothstep(0.035, 0.090, abs(v_fish_pos.y - uFinRoot.y)))`.
+Bottom and front close-ups now have zero enclosed background pixels along the
+belly line. Body-atlas counts unchanged; shader-only follow-up.
+
 ## Known limitations (read before calling Phase 2 finished)
 
 - **Pectoral fins are modular now (Stage 2), but not yet sculpt-perfect.** The

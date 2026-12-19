@@ -412,6 +412,12 @@ void fragment() {
 	ALBEDO = base;
 	ALPHA = texel.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.36;
+	if (uFinRole > 2.5 && uFinRole < 4.5) {
+		// Anal / pelvic root base: the fin-overlap band must stay opaque across
+		// the belly midline, otherwise its atlas UV seam shows background dots.
+		float root_alpha = 1.0 - smoothstep(0.035, 0.090, abs(v_fish_pos.y - uFinRoot.y));
+		ALPHA = max(ALPHA, root_alpha);
+	}
 	ROUGHNESS = 0.48;
 	SPECULAR = 0.34;
 	METALLIC = clamp(0.03 + 0.15 * uSilver + 0.16 * uBlue, 0.0, 0.50);
