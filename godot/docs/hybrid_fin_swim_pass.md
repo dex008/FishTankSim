@@ -3,8 +3,8 @@
 Status: **Stage 1 swim done; Stage 2 pectoral fins done; Stage 3 tail alpha
 cleanup + duplicate root-face cleanup done; Stage 4 hidden-flank scale transfer
 done; Stage 5 root-seam material diagnosis done; Stage 6 per-fin-type swim flex
-done (2026-12-19)**. Still open: the tail/dorsal root highlight crescent and
-any extra fin sculpts / true bone articulation.
+done; Stage 7 cut-gap fix done (2026-12-19)**. Still open: the tail/dorsal root
+highlight crescent and any extra fin sculpts / true bone articulation.
 
 ![Stage-1 swim phases](../docs/previews/molly_hybrid_swim_stage1.png)
 
@@ -344,6 +344,48 @@ Together with Stage 5, these rules out ordinary diffuse albedo, roughness,
 specular, detail contrast and cross-boundary normal averaging as the sole
 cause. The seam remains the one open visual limitation; Stage 6 deliberately
 adds no hacks for it.
+
+## Stage 7 — black cut-gap fix (done)
+
+![Animated cut-gap before/after — root-locked fin variants](../docs/previews/molly_hybrid_cut_gap_fix_stage8.png)
+
+The user-reported empty black gaps in the cut regions (vertical fin bases, the
+tail/dorsal junction and other fin roots) were real. Two causes were found:
+
+1. **Fin-variant deformation moved the root ring.** `tail_variants()` and
+   `dorsal_variants()` in the kit builder scaled the *whole* part about its
+   anchor. That also scaled the overlap skirt + root ring, pulling it off the
+   body's fixed cut boundary for veil/butterfly/lyre tails and sail/veil
+   dorsals. The fix blends the enlargement in with a smooth root weight:
+   skirt/root band (`Y<=0 … 0.075` for tail, `Z<=0 … 0.060` for dorsal) stays
+   locked; the full original enlargement still applies toward the free edge.
+   `FinTailVeil/ Lyre/ Butterfly` and `FinDorsalSail/ Veil` are rebuilt in
+   `molly_hybrid_base.glb`; tail/dorsal tips keep their original size.
+2. **Stage-3 alpha cleanup erased opaque body pixels around the tail root** in
+   a 25 px ROI (normal 1,492 px, balloon 2,142 px). The pre-cleanup alpha is
+   restored for body/dorsal/anal/pelvic labels; the antialiased tail edge
+   cleanup is kept for tail pixels + the exterior fringe.
+
+The Stage-3 removal of body faces under fin root skirts was also reverted:
+the original body underlap is back beneath every fin root (223 body faces see
+full coverage). Max visible recipe triangles are **28,217**; test budget is
+29k again.
+
+Several purely UV/alpha-coverage fills were tested while tracing the cause
+(general UV coverage, root-band UV fill, fin-base plane UV fill) and were not
+kept: they did not close the dominant gap, because the gap was moved geometry,
+not missing alpha. Their diagnostic render proved valuable: the final zoom
+shows the same animated frame before (black junction hole) and after
+(continuous tail/dorsal skin) the rooted-variant rebuild.
+
+Verification: full regression after the GLB + alpha changes — core/world/ui
+PASS, `test_molly` 789/0, `test_molly_hybrid` 552/0 (max 28,217),
+`test_hybrid_tank` 56/0, `test_lighting_equipment` 34/0, `test_hybrid_swim`
+46/0, `test_hybrid_pectoral` 39/0, `test_hybrid_fin_flex` 30/0. 30-fish
+benchmark **278.13 FPS**, worst 13.67 ms. Static and 4-phase animated
+close-ups (veil tail + sail dorsal + butterfly pectoral, extreme amp 1.0)
+show no black cut gap at the tail/dorsal junction. The Stage-5 bright root
+crescent remains separate and open.
 
 ## Stage 1 limits (historical)
 

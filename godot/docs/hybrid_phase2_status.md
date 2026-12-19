@@ -40,6 +40,7 @@ Previews:
 - [Stage-4 lifted butterfly pectoral over scale-transferred flank](../docs/previews/molly_hybrid_pectoral_lift_stage4.png)
 - [Stage-5 root-seam material-color diagnostic — body red, fins green](../docs/previews/molly_hybrid_root_seam_material_debug_stage5.png)
 - [Stage-6 per-fin-type swim flex — tail and dorsal phase sheets](../docs/previews/molly_hybrid_fin_flex_stage6.png)
+- [Stage-7 black cut-gap fix — animated before/after zoom](../docs/previews/molly_hybrid_cut_gap_fix_stage8.png)
 
 ### Reference-led colour pass (after the first Phase 2 commit)
 
@@ -100,8 +101,8 @@ morph-by-morph observations.
 - Per kit: Body, 4 tail modules, 3 dorsal modules, FinAnalFemale,
   FinAnalMaleGonopodium, FinPelvic, EyeL, EyeR.
 - Active body triangles: Normal 19,731; Balloon 18,159 (including their dorsal
-  ridges). Maximum visible triangles in any test recipe: **27,994** (after
-  Stage 3 removed body faces duplicated under fin roots).
+  ridges). Maximum visible triangles in any test recipe: **28,217** (after the
+  Stage-7 cut-gap fix restored the body underlap beneath fin roots).
 - Node naming: `KitNormal/Normal_Body`, `Normal_FinTailRound`, …; kit lookup in
   `MollyHybridVisual` uses the B1 suffix names (`Body`, `FinTailRound`, …).
 - Textures are 1024²; the detail map is neutral so the same kit serves all
@@ -131,7 +132,7 @@ godot --path godot --rendering-driver opengl3 --resolution 1280x720 res://tools/
 Results at this checkpoint:
 
 - `test_molly_hybrid.gd`: **552 checks, 0 failures**; all 32 recipes pass;
-  maximum visible triangles 27,994 (post-Stage-3 fin-root cleanup).
+  maximum visible triangles 28,217 (post-Stage-7 cut-gap fix).
 - `test_molly.gd`: **789 checks, 0 failures** (legacy B1 kit unaffected).
 - `test_core.gd`, `test_world.gd`, `test_ui.gd`: all **PASS**.
 - OpenGL Compatibility previews rendered without shader errors; images above
@@ -248,6 +249,19 @@ The full mapping and breeding-asset compatibility note are in
 [`molly_breeding_plan.md`](molly_breeding_plan.md). Two follow-up invasive
 root-seam attempts (cross-boundary normal averaging and strong albedo
 darkening) also failed and were reverted; seam remains open.
+
+**Stage 7 black cut-gap fix (2026-12-19):** the empty gaps at fin cuts were
+caused by `tail_variants()`/`dorsal_variants()` scaling the overlap skirt and
+root ring about the anchor, moving them off the body's fixed cut boundary.
+Variants now use a smooth root weight (skirt/base locked, original enlargement
+kept toward the free edge). The Stage-3 alpha cleanup had also erased opaque
+body pixels around the tail root (normal 1,492 / balloon 2,142); body/dorsal/
+anal/pelvic alpha is restored from the pre-cleanup copy while tail alpha stays
+cleaned. Body underlap beneath fin roots is restored too: max visible
+triangles **28,217**, budget 29k. Full regression green (all 10 suites; new
+flex 30/0); 30-fish benchmark 278.13 FPS (worst 13.67 ms). Static + animated
+close-ups show the junction hole gone. Details/preview:
+[`hybrid_fin_swim_pass.md`](hybrid_fin_swim_pass.md).
 
 ## Known limitations (read before calling Phase 2 finished)
 

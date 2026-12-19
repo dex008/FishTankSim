@@ -102,9 +102,10 @@ func _run() -> void:
 		_verify_case(case)
 		max_tris = maxi(max_tris, _visible_tris())
 	print("  max visible hybrid triangles in a recipe: ", max_tris)
-	# Stage 2 added pectoral sheets; Stage 3 removes body faces duplicated under
-	# the fin root skirts, bringing the max back under 28k.
-	_check(max_tris <= 28000, "all recipes stay at <= 28k visible triangles (got %d)" % max_tris)
+	# Stage 2 added pectoral sheets. The fin-root cut-gap fix keeps the original
+	# body underlap beneath fin roots (223 more body faces than the Stage-3
+	# duplicate-removal experiment), so the budget is 29k again.
+	_check(max_tris <= 29000, "all recipes stay at <= 29k visible triangles (got %d)" % max_tris)
 
 	# Seed determinism and pattern/colour uniform coverage.
 	var a := {"stage": "adult", "sex": "F", "seed": 77, "color": {"silver": 0.3, "cover": 0.6, "pattern": "bars", "xantho": 0.8, "piebald": 0.2}, "mosaic": {"strength": 0.5, "seed": 4.0}, "swim_amp": 0.3}

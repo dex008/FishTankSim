@@ -238,10 +238,11 @@ modular kit; B1 stays as the legacy/rollback path:
   [Stage-4 pectoral hidden-flank detail](<../docs/previews/molly_hybrid_pectoral_inpaint_stage4.png>),
   [Stage-4 lifted butterfly pectoral](<../docs/previews/molly_hybrid_pectoral_lift_stage4.png>),
   [Stage-5 root-seam material-color diagnostic](<../docs/previews/molly_hybrid_root_seam_material_debug_stage5.png>),
-  [Stage-6 per-fin-type swim flex](<../docs/previews/molly_hybrid_fin_flex_stage6.png>)
+  [Stage-6 per-fin-type swim flex](<../docs/previews/molly_hybrid_fin_flex_stage6.png>),
+  [Stage-7 black cut-gap fix before/after](<../docs/previews/molly_hybrid_cut_gap_fix_stage8.png>)
 
 At this checkpoint: `test_molly_hybrid.gd` **552 checks / 0 fails**, max active
-27,994 triangles after Stage-3 fin-root/alpha cleanup; the unchanged B1 test is **789 / 0**, core/world/ui PASS.
+28,217 triangles after the Stage-7 cut-gap fix (body underlap restored); the unchanged B1 test is **789 / 0**, core/world/ui PASS.
 30 hybrid fish: **~253 FPS** uncapped at 1280×720 on Intel Arc 140V after the
 blue-electric/calico correction (394 after the first colour pass; 512.6 at
 initial Phase 2), worst frame 15.44 ms, desktop only; phone not re-measured yet.
@@ -359,6 +360,21 @@ ready for the future B2 genotype→recipe compiler — see
 root-seam attempts (cross-boundary normal averaging, strong albedo darkening)
 also failed and were reverted; the root crescent remains open. Details in
 [`docs/hybrid_fin_swim_pass.md`](docs/hybrid_fin_swim_pass.md).
+
+**Fin/tail pass — Stage 7 black cut-gap fix (2026-12-19):** the empty gaps at
+fin cuts came from `tail_variants()`/`dorsal_variants()` scaling the whole
+mesh (including the overlap skirt + root ring) about the anchor, moving it off
+the body's fixed cut boundary. Variants now blend their enlargement in with a
+root weight (skirt/base locked; original tip enlargement preserved). The
+Stage-3 alpha cleanup's erased opaque body pixels around the tail root (1,492
+normal / 2,142 balloon) are restored, while the antialiased tail edge cleanup
+is kept. Body underlap beneath fin roots is restored: max visible triangles
+**28,217**, budget 29k. Full regression green (10 suites); 30-fish benchmark
+**278.13 FPS** (worst 13.67 ms). Static + animated close-ups show the
+tail/dorsal junction hole gone; the old root highlight crescent remains a
+separate documented limitation. See
+[`docs/hybrid_fin_swim_pass.md`](docs/hybrid_fin_swim_pass.md) for the full
+before/after.
 
 ### Local setup notes
 
