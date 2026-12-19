@@ -13,6 +13,7 @@ genetics changes were made.
 | File | Purpose |
 |---|---|
 | `godot/assets/molly/molly_hybrid_base.glb` | Hybrid kit: two photo-body kits (Normal, Balloon), 13 mesh nodes per kit, modular fins/eyes. |
+| `godot/assets/molly/molly_hybrid_triposr_core.glb` | Stage-10 hidden watertight safety core from TripoSR: 2,500 tris per kit; fills residual seams. |
 | `godot/assets/molly/molly_hybrid_detail_normal.png`, `molly_hybrid_detail_balloon.png` | Neutral grayscale photo-detail maps (1024², alpha cutout) sampled by the hybrid shader. |
 | `godot/assets/molly/molly_hybrid_base_meta.json` | Kit roots, prefixes, eye anchor/radius and fin anchors for the hybrid kit. |
 | `godot/scripts/molly_hybrid_visual.gd` | New `MollyHybridVisual` runtime: kit switching, fin swaps, scaling, recipe pigment, eyes, swim. |
@@ -43,6 +44,7 @@ Previews:
 - [Stage-7 black cut-gap fix — animated before/after zoom](../docs/previews/molly_hybrid_cut_gap_fix_stage8.png)
 - [Stage-8 belly vertical seam before/after — bottom view](../docs/previews/molly_hybrid_belly_vertical_cut_stage9.png)
 - [Stage-9 dorsal-ridge bright highlight before/after — top view](../docs/previews/molly_hybrid_dorsal_ridge_stage10.png)
+- [Stage-10 TripoSR safety core — with/without core comparison](../docs/previews/molly_hybrid_triposr_core_stage10.png)
 
 ### Reference-led colour pass (after the first Phase 2 commit)
 
@@ -291,6 +293,19 @@ multiplies albedo by 0.80, and blends roughness 0.48→0.86 / specular 0.34→0.
 metallic −50% / clearcoat −80%. Silver top-view centre/adjacent luminance ratio
 **1.109 → 0.995**; black-fish white midline removed. All 10 suites green.
 Preview linked above; details in [`hybrid_fin_swim_pass.md`](hybrid_fin_swim_pass.md).
+
+**Stage 10 TripoSR watertight safety core:** the provided `fish_cut.obj` is a
+closed single-component manifold (16,596 v / 33,188 tri; 0 boundary edges) but
+has no UVs/material/rig and has fused blobby fins. It was decimated to 2,500
+triangles / 1,252 vertices and fitted just inside each hybrid kit as
+`molly_hybrid_triposr_core.glb` (Normal_Core, Balloon_Core). It follows the
+active kit, recipe pigment, and spine wave; no alpha cutout; mode 2.0 with
+neutral desaturated/darkened core skin. This gives every recipe an opaque
+watertight backstop for residual seam/transparent pixels while keeping the
+current modular fins, PBR photo skin, and breeding recipes. +2,500 active
+triangles makes the measured max **30,717** (budget 31k). New test
+`test_hybrid_triposr_core.gd` 21/0; all 11 suites green. Full body-shape
+replacement (retopology + UV transfer) remains a separate next step.
 
 ## Known limitations (read before calling Phase 2 finished)
 

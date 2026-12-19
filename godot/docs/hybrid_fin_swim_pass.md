@@ -4,9 +4,11 @@ Status: **Stage 1 swim done; Stage 2 pectoral fins done; Stage 3 tail alpha
 cleanup + duplicate root-face cleanup done; Stage 4 hidden-flank scale transfer
 done; Stage 5 root-seam material diagnosis done; Stage 6 per-fin-type swim flex
 done; Stage 7 cut-gap fix done; Stage 8 belly/body vertical-seam alpha fix done
-(2026-12-19); Stage 9 dorsal-ridge highlight feathering done**. Still open:
-the tail/dorsal root highlight crescent and any extra fin sculpts / true
-bone articulation.
+(2026-12-19); Stage 9 dorsal-ridge highlight feathering done; Stage 10 TripoSR
+watertight safety core done**. Still open: the tail/dorsal root highlight
+crescent, the visible shape gap between the hybrid body and the more organic
+TripoSR mesh as a full replacement, and any extra fin sculpts / true bone
+articulation.
 
 ![Stage-1 swim phases](../docs/previews/molly_hybrid_swim_stage1.png)
 
@@ -464,6 +466,44 @@ luminance ratio **1.109 → 0.995**; the black-fish top view no longer has the
 white midline (the matte test became a dark natural ridge). Full regression
 rerun after the shader change: all 10 suites green (552/0, 789/0, 46/0, 39/0,
 30/0, 56/0, 34/0, core/world/ui PASS).
+
+## Stage 10 — TripoSR watertight safety core (done)
+
+![Stage 10 safety core comparison — without/with core](../docs/previews/molly_hybrid_triposr_core_stage10.png)
+
+The user's Hermes agent generated `fish_cut.obj` with the TripoSR
+image-to-3d skill. It is a closed, single-component manifold (16,596 vertices /
+33,188 triangles, every edge shared by exactly two triangles, 0 boundary
+edges) with a more organic body shape, but it has no UVs, normals, material or
+modular fins and its two sides have different baked vertex colours. It is
+therefore used as an **interior safety volume**, not as a replacement outer
+skin.
+
+- `godot/tools/build_hybrid_triposr_core.py` (Blender 4.5) imports the OBJ,
+  maps its axes to the kit, decimates to **2,500 triangles / 1,252 vertices**
+  (collapse) and fits one copy just inside each hybrid kit body.
+- `godot/assets/molly/molly_hybrid_triposr_core.glb` (96,984 bytes) contains
+  `Normal_Core` and `Balloon_Core`. Both are attached under the base root and
+  hidden/shown with the active kit; the standalone-GLB +90° X import rotation
+  is explicitly reset so the mesh-local axes match the kits.
+- The core uses `uMeshMode = 2.0`, forces `ALPHA = 1.0` (no alpha cutout), uses
+  neutral detail 0.50 and a desaturated/darkened core pigment (plus higher
+  roughness, lower specular/metallic), so any residual transparent seam shows
+  neutral recipe-coloured skin instead of the background.
+- It receives the same recipe pigment uniforms and `uSwimAmp/uSwimPhase` spine
+  wave as the body. It is not a fin role; fins stay modular and no new outer
+  triangles are added to the visible photo skin.
+- Cost: **+2,500 triangles** per active recipe; `test_molly_hybrid` max visible
+  is **30,717**, budget **31,000**. The new `test_hybrid_triposr_core.gd` has
+  **21 checks / 0 fails** (both kits, AABB containment, material mode, axis
+  alignment, pigment and swim uniform propagation). Full regression: 11 suites
+  green (core/world/ui PASS; molly 789/0; hybrid 552/0; tank 56/0; lighting
+  34/0; swim 46/0; pectoral 39/0; fin-flex 30/0; TripoSR core 21/0).
+
+This stage closes the remaining empty-space risk with a watertight TripoSR
+volume while preserving the existing modular/PBR/breeding pipeline. It does
+not yet replace the outer hybrid body with the TripoSR body shape; that
+(retopology + UV transfer + modular re-fit) remains the next body-v2 step.
 
 ## Stage 1 limits (historical)
 

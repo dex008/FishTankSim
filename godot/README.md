@@ -241,10 +241,11 @@ modular kit; B1 stays as the legacy/rollback path:
   [Stage-6 per-fin-type swim flex](<../docs/previews/molly_hybrid_fin_flex_stage6.png>),
   [Stage-7 black cut-gap fix before/after](<../docs/previews/molly_hybrid_cut_gap_fix_stage8.png>),
   [Stage-8 belly vertical seam before/after](<../docs/previews/molly_hybrid_belly_vertical_cut_stage9.png>),
-  [Stage-9 dorsal-ridge highlight before/after](<../docs/previews/molly_hybrid_dorsal_ridge_stage10.png>)
+  [Stage-9 dorsal-ridge highlight before/after](<../docs/previews/molly_hybrid_dorsal_ridge_stage10.png>),
+  [Stage-10 TripoSR safety core with/without comparison](<../docs/previews/molly_hybrid_triposr_core_stage10.png>)
 
 At this checkpoint: `test_molly_hybrid.gd` **552 checks / 0 fails**, max active
-28,217 triangles after the Stage-7 cut-gap fix (body underlap restored); the unchanged B1 test is **789 / 0**, core/world/ui PASS.
+**30,717** triangles after the Stage-10 safety core (budget 31k); the unchanged B1 test is **789 / 0**, core/world/ui PASS. New `test_hybrid_triposr_core.gd` 21/0; total **11 suites green**.
 30 hybrid fish: **~253 FPS** uncapped at 1280×720 on Intel Arc 140V after the
 blue-electric/calico correction (394 after the first colour pass; 512.6 at
 initial Phase 2), worst frame 15.44 ms, desktop only; phone not re-measured yet.
@@ -403,6 +404,18 @@ glint, scales albedo ×0.80, blends roughness 0.48→0.86 / specular 0.34→0.06
 metallic −50% / clearcoat −80%. Silver top-view centre/adjacent luminance
 ratio 1.109→0.995; black-fish white midline removed. All 10 suites green;
 preview linked above.
+
+**Stage 10 — TripoSR watertight safety core:** the provided `fish_cut.obj`
+(16,596 v / 33,188 tri, closed manifold, 0 boundary edges) was decimated to
+2,500 tris / 1,252 v and fitted as a hidden inside-the-body volume for both
+kits (`assets/molly/molly_hybrid_triposr_core.glb`). The core has no alpha
+cutout, follows the active kit, recipe pigment and spine wave, and uses a
+neutral desaturated/darkened skin so residual seam pixels show opaque
+recipe-coloured skin instead of background. It adds **2,500 active triangles**:
+max visible **30,717**, budget **31,000**. `test_hybrid_triposr_core.gd` 21/0;
+all 11 suites green. This is a gap backstop, not a replacement of our outer
+body shape; full TripoSR body retopology/UV transfer remains the next Body-v2
+step.
 
 ### Local setup notes
 

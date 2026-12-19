@@ -15,6 +15,7 @@ class_name MollyHybridVisual
 ## per kit) over an inpainted body detail atlas; see docs/hybrid_fin_swim_pass.md.
 
 const BASE_SCENE := preload("res://assets/molly/molly_hybrid_base.glb")
+const CORE_SCENE := preload("res://assets/molly/molly_hybrid_triposr_core.glb")
 const VIS_SHADER := preload("res://shaders/molly_hybrid.gdshader")
 const EYE_SHADER := preload("res://shaders/molly_eye.gdshader")
 const DETAIL_TEX := {
@@ -191,6 +192,31 @@ func _build_base() -> void:
 						mi.material_override = fin_mats[role]
 		_build_pectoral_nodes(kind, root, nodes, fin_mats.get("pectoral") as ShaderMaterial)
 		_kit_nodes[kind] = nodes
+	# Stage-10 TripoSR safety core: a decimated, watertight single-mesh body
+	# volume derived from the user's fish_cut.obj, fitted just inside each kit.
+	# It is not a visible art layer by default; it fills any residual transparent
+	# seam with opaque recipe-coloured skin so the background can never show.
+	var core_scene := CORE_SCENE.instantiate() as Node3D
+	if core_scene != null:
+		_base.add_child(core_scene)
+		for kind in KIT_INFO:
+			var kit_root := _kit_roots.get(kind) as Node3D
+			if kit_root == null:
+				continue
+			var core_name := ("Normal" if kind == "normal" else "Balloon") + "_Core"
+			var core_mi := core_scene.find_child(core_name, true, false) as MeshInstance3D
+			if core_mi == null:
+				push_warning("[MollyHybridVisual] missing TripoSR core node: " + core_name)
+				continue
+			# Standalone GLB import leaves a +90° X glTF axis correction on the
+			# mesh node. Its mesh-local axes are already Godot root-local
+			# (x width, y height, z length), the same as the kit GLB children.
+			core_mi.transform = Transform3D.IDENTITY
+			var core_mat := _new_vis_material(kind, 2.0)
+			core_mi.material_override = core_mat
+			core_mi.visible = false
+			(_kit_mats[kind] as Dictionary)["core"] = core_mat
+			(_kit_nodes[kind] as Dictionary)["Core"] = core_mi
 	_activate_kind("normal")
 	_last_root_transform = global_transform
 	_update_root_uniforms()
@@ -207,6 +233,10 @@ func _activate_kind(kind: String) -> void:
 	_kit_root = _kit_roots[kind] as Node3D
 	_kit_root.visible = true
 	_nodes = _kit_nodes.get(kind, {})
+	for k in _kit_nodes:
+		var core_node := (_kit_nodes[k] as Dictionary).get("Core") as Node3D
+		if core_node != null:
+			core_node.visible = k == kind
 	var mats: Dictionary = _kit_mats.get(kind, {})
 	_body = _nodes.get("Body") as MeshInstance3D
 	_body_mat = mats.get("body") as ShaderMaterial
@@ -220,6 +250,9 @@ func _activate_kind(kind: String) -> void:
 	for mat in _fin_mats:
 		if mat != null:
 			_all_mats.append(mat)
+	var core_mat := mats.get("core") as ShaderMaterial
+	if core_mat != null:
+		_all_mats.append(core_mat)
 	_eye_mats = mats.get("eyes", {})
 
 

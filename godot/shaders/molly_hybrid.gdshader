@@ -306,7 +306,13 @@ void fragment() {
 	vec4 texel = texture(uDetailTex, UV);
 	float detail = dot(texel.rgb, vec3(0.299, 0.587, 0.114));
 	vec3 p = v_fish_pos;
-	bool is_body = uMeshMode < 0.5;
+	bool is_core = uMeshMode > 1.5;
+	bool is_body = uMeshMode < 0.5 || is_core;
+	if (is_core) {
+		// TripoSR safety core: no UV/detail atlas; neutral midtone keeps its
+		// recipe-coloured skin close to the photo body when it shows in a seam.
+		detail = 0.50;
+	}
 	// Dorsal-midline photo highlight: a narrow bright ridge baked into the
 	// detail atlas becomes a white stripe on dark fish. Feather that ridge
 	// strip toward the scale midtone and suppress its glint; the flank scales,
@@ -428,10 +434,17 @@ void fragment() {
 		// instead of clipping to a bright stripe under tank lighting.
 		base *= mix(1.0, 0.80, ridge_seam);
 	}
+	if (is_core) {
+		// The closed safety core is seen only through thin outer seams. Its
+		// pigment should read as neutral shaded skin, not as a bright warm rim:
+		// pull it toward grey and slightly down from the recipe's body base.
+		float core_lum = dot(base, vec3(0.299, 0.587, 0.114));
+		base = mix(vec3(core_lum), base, 0.68) * 0.86;
+	}
 	ALBEDO = base;
-	ALPHA = texel.a;
-	ALPHA_SCISSOR_THRESHOLD = 0.36;
-	if (uFinRole > 2.5 && uFinRole < 4.5) {
+	ALPHA = is_core ? 1.0 : texel.a;
+	ALPHA_SCISSOR_THRESHOLD = is_core ? 0.0 : 0.36;
+	if (!is_core && uFinRole > 2.5 && uFinRole < 4.5) {
 		// Anal / pelvic root base: the fin-overlap band must stay opaque across
 		// the belly midline, otherwise its atlas UV seam shows background dots.
 		float root_alpha = 1.0 - smoothstep(0.035, 0.090, abs(v_fish_pos.y - uFinRoot.y));
@@ -442,4 +455,10 @@ void fragment() {
 	METALLIC = clamp(0.03 + 0.15 * uSilver + 0.16 * uBlue, 0.0, 0.50) * (1.0 - 0.50 * ridge_seam);
 	CLEARCOAT = 0.10 * (1.0 - 0.80 * ridge_seam);
 	CLEARCOAT_ROUGHNESS = 0.22;
+	if (is_core) {
+		ROUGHNESS = 0.78;
+		SPECULAR = 0.10;
+		METALLIC *= 0.35;
+		CLEARCOAT = 0.0;
+	}
 }
