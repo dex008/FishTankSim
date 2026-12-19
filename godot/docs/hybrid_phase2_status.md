@@ -39,6 +39,7 @@ Previews:
 - [Stage-4 pectoral hidden-flank detail — Telea blur vs scale transfer](../docs/previews/molly_hybrid_pectoral_inpaint_stage4.png)
 - [Stage-4 lifted butterfly pectoral over scale-transferred flank](../docs/previews/molly_hybrid_pectoral_lift_stage4.png)
 - [Stage-5 root-seam material-color diagnostic — body red, fins green](../docs/previews/molly_hybrid_root_seam_material_debug_stage5.png)
+- [Stage-6 per-fin-type swim flex — tail and dorsal phase sheets](../docs/previews/molly_hybrid_fin_flex_stage6.png)
 
 ### Reference-led colour pass (after the first Phase 2 commit)
 
@@ -234,6 +235,19 @@ only the `uFinRole` comment (now including role 5) remains. It is not ordinary
 material gloss — likely a baked body-root highlight or normal discontinuity,
 needing a texture-space root-strip retouch or explicit normal blending.
 Details and the debug preview are in [`hybrid_fin_swim_pass.md`](hybrid_fin_swim_pass.md).
+
+**Stage 6 per-fin-type swimming flex:** `uFinFlex` now gives each fin kind its
+own secondary-motion amplitude and phase lag — tail round .80 / lyre 1.04 /
+veil 1.20 / butterfly 1.32; dorsal short .74 / sail 1.12 / veil 1.30;
+pectoral normal .90 / longfin 1.06 / butterfly 1.18; anal .92 / pelvic .84.
+Static poses are unchanged; the shared spine wave is preserved. New
+`tools/test_hybrid_fin_flex.gd` **30/0**; full regression green; 30-fish
+benchmark 329.49 FPS (worst 4.95 ms). New review sheets are linked above.
+The full mapping and breeding-asset compatibility note are in
+[`hybrid_fin_swim_pass.md`](hybrid_fin_swim_pass.md) and
+[`molly_breeding_plan.md`](molly_breeding_plan.md). Two follow-up invasive
+root-seam attempts (cross-boundary normal averaging and strong albedo
+darkening) also failed and were reverted; seam remains open.
 
 ## Known limitations (read before calling Phase 2 finished)
 

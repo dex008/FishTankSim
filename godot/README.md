@@ -237,7 +237,8 @@ modular kit; B1 stays as the legacy/rollback path:
   [Stage-3 tail cutout alpha before/after](<../docs/previews/molly_hybrid_tail_alpha_stage3.png>),
   [Stage-4 pectoral hidden-flank detail](<../docs/previews/molly_hybrid_pectoral_inpaint_stage4.png>),
   [Stage-4 lifted butterfly pectoral](<../docs/previews/molly_hybrid_pectoral_lift_stage4.png>),
-  [Stage-5 root-seam material-color diagnostic](<../docs/previews/molly_hybrid_root_seam_material_debug_stage5.png>)
+  [Stage-5 root-seam material-color diagnostic](<../docs/previews/molly_hybrid_root_seam_material_debug_stage5.png>),
+  [Stage-6 per-fin-type swim flex](<../docs/previews/molly_hybrid_fin_flex_stage6.png>)
 
 At this checkpoint: `test_molly_hybrid.gd` **552 checks / 0 fails**, max active
 27,994 triangles after Stage-3 fin-root/alpha cleanup; the unchanged B1 test is **789 / 0**, core/world/ui PASS.
@@ -343,6 +344,20 @@ ROI only moved 0.907→0.885 and the line stayed visible; a full matte cap also
 failed. All code was reverted except the corrected `uFinRole` comment (role 5
 pectoral). Likely a baked root highlight or normal discontinuity; needs a
 texture-space root-strip retouch or explicit normal blending. Details in
+[`docs/hybrid_fin_swim_pass.md`](docs/hybrid_fin_swim_pass.md).
+
+**Fin/tail pass — Stage 6 per-fin-type swimming flex (2026-12-19):**
+`uFinFlex` gives each fin kind its own secondary-motion amplitude and phase
+lag: tail round .80 / lyre 1.04 / veil 1.20 / butterfly 1.32; dorsal short .74
+/ sail 1.12 / veil 1.30; pectoral normal .90 / longfin 1.06 / butterfly 1.18;
+anal .92 / pelvic .84. Static poses stay identical; the shared spine wave is
+unchanged. New `tools/molly_hybrid_fin_flex.gd` + review preview;
+`tools/test_hybrid_fin_flex.gd` **30/0**; full regression green; 30-fish
+benchmark **329.49 FPS** (worst 4.95 ms). The recipe shape/motion mapping is
+ready for the future B2 genotype→recipe compiler — see
+[`docs/molly_breeding_plan.md`](docs/molly_breeding_plan.md). Two further
+root-seam attempts (cross-boundary normal averaging, strong albedo darkening)
+also failed and were reverted; the root crescent remains open. Details in
 [`docs/hybrid_fin_swim_pass.md`](docs/hybrid_fin_swim_pass.md).
 
 ### Local setup notes

@@ -2,9 +2,9 @@
 
 Status: **Stage 1 swim done; Stage 2 pectoral fins done; Stage 3 tail alpha
 cleanup + duplicate root-face cleanup done; Stage 4 hidden-flank scale transfer
-done; Stage 5 root-seam material diagnosis done (2026-12-18)**. Still open: the
-tail/dorsal root highlight crescent and any extra fin sculpts / true fin
-stiffness.
+done; Stage 5 root-seam material diagnosis done; Stage 6 per-fin-type swim flex
+done (2026-12-19)**. Still open: the tail/dorsal root highlight crescent and
+any extra fin sculpts / true bone articulation.
 
 ![Stage-1 swim phases](../docs/previews/molly_hybrid_swim_stage1.png)
 
@@ -290,6 +290,60 @@ and/or a normal discontinuity at the split boundary rather than material
 gloss. Fixing it needs a texture-space retouch of the body-root strip or
 explicit normal blending across the body/root boundary; both remain open.
 No mesh, texture, runtime behaviour or test expectation changed in Stage 5.
+
+## Stage 6 — per-fin-type swimming flex (done)
+
+![Per-fin-type swim flex — tail and dorsal sheets](../docs/previews/molly_hybrid_fin_flex_stage6.png)
+
+The shared swim loop now carries a `uFinFlex` multiplier/phase-lag profile per
+fin kind, set by `MollyHybridVisual` and applied only while `uSwimAmp > 0`
+(static previews/recipes stay identical):
+
+| Role | Kind → uFinFlex |
+|---|---|
+| tail | round 0.80 · lyre 1.04 · veil 1.20 · butterfly 1.32 |
+| dorsal | short 0.74 · sail 1.12 · veil 1.30 |
+| pectoral | normal 0.90 · longfin 1.06 · butterfly 1.18 |
+| anal / pelvic | 0.92 / 0.84 |
+
+Round/short fins stay stiffer and settle earlier; long veil/butterfly/sail
+fins trail further and lag more at the free edge. Root attachment is still
+zero-displacement (`t²`), so no extra root crack is introduced. The per-type
+profiles are a breeding asset foundation: future genotype→recipe code can map
+the fin loci (e.g. Pectoral `PcL` dosage, tail/dorsal alleles) into the recipe
+keys `fins.pectoral = normal|longfin|butterfly`, `fins.tail = round|lyre|veil|
+butterfly`, `fins.dorsal = short|sail|veil`; each will already inherit its
+appropriate motion profile, not just a shape swap. The B2 phenotype compiler
+itself is still future work.
+
+New `tools/molly_hybrid_fin_flex.gd` renders the two top-down review sheets
+(same balloon F silver body, four phases); new `tools/test_hybrid_fin_flex.gd`
+**30 checks / 0 fails** (tail/dorsal/pectoral mappings, ordering, L/R sharing,
+unknown-kind fallback, anal/pelvic flex, swim-loop preservation, kit switch).
+Full regression after the change: core/world/ui PASS, `test_molly` 789/0,
+`test_molly_hybrid` 552/0, `test_hybrid_tank` 56/0, `test_lighting_equipment`
+34/0, `test_hybrid_swim` 46/0, `test_hybrid_pectoral` 39/0,
+`test_hybrid_fin_flex` 30/0. 30-fish benchmark: **329.49 FPS**, 1,648 frames /
+5.002 s, worst 4.95 ms.
+
+### Stage-5 follow-up tests (after the user asked to try the invasive route)
+
+After Stage 5, two further root-retouch experiments were built and reverted
+because they did not remove the tail-root crescent:
+
+- **Cross-boundary normal blending in the kit builder:** root-band loop normals
+  of body + fin were spatially averaged in the original model space and
+  re-exported (tail/dorsal/anal/pelvic). Hero ROI p95 moved only 0.907→0.892
+  and the crescent remained (with a slightly broader bright smear around the
+  dorsal root), so the Stage-4/3 kit was restored.
+- **Strong albedo probe:** `ALBEDO × 0.20` over the body+fin tail-root band
+  lowered ROI p95 to 0.864 but the white crescent remained visible against the
+  darker band, so the shader was reverted.
+
+Together with Stage 5, these rules out ordinary diffuse albedo, roughness,
+specular, detail contrast and cross-boundary normal averaging as the sole
+cause. The seam remains the one open visual limitation; Stage 6 deliberately
+adds no hacks for it.
 
 ## Stage 1 limits (historical)
 

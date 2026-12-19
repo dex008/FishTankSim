@@ -42,6 +42,11 @@ const DORSAL_NODES := {
 }
 const FIN_ROLES := ["tail", "dorsal", "anal", "pelvic", "pectoral"]
 const FIN_ROLE_IDS := {"tail": 1.0, "dorsal": 2.0, "anal": 3.0, "pelvic": 4.0, "pectoral": 5.0}
+# Fin-type secondary motion profiles: same shared swim loop, but round tails
+# stay stiffer, while long veil/butterfly/sail fins trail and flutter more.
+const TAIL_SWIM_FLEX := {"round": 0.80, "lyre": 1.04, "veil": 1.20, "butterfly": 1.32}
+const DORSAL_SWIM_FLEX := {"short": 0.74, "sail": 1.12, "veil": 1.30}
+const PECTORAL_SWIM_FLEX := {"normal": 0.90, "longfin": 1.06, "butterfly": 1.18}
 const NODE_SUFFIXES := [
 	"Body",
 	"FinTailRound", "FinTailLyre", "FinTailVeil", "FinTailButterfly",
@@ -339,6 +344,7 @@ func _new_vis_material(kind: String, mesh_mode: float, role: String = "") -> Sha
 	mat.set_shader_parameter("uFinRoot", Vector3.ZERO)
 	mat.set_shader_parameter("uPectoralKind", 0.0)
 	mat.set_shader_parameter("uPectoralScale", 1.0)
+	mat.set_shader_parameter("uFinFlex", 1.0)
 	mat.set_shader_parameter("uSwimAmp", 0.0)
 	mat.set_shader_parameter("uDetailTex", PECTORAL_TEX[kind] if role == "pectoral" else DETAIL_TEX[kind])
 	return mat
@@ -411,8 +417,20 @@ func _update_fin_anchors() -> void:
 		"anal": anal_node,
 		"pelvic": _nodes.get("FinPelvic"),
 	}
+	var pec_kind := str((_recipe.get("fins", {}) as Dictionary).get("pectoral", "normal"))
+	if not PECTORAL_SWIM_FLEX.has(pec_kind):
+		pec_kind = "normal"
+	var flex_by_role := {
+		"tail": float(TAIL_SWIM_FLEX.get(tail_kind, 1.0)),
+		"dorsal": float(DORSAL_SWIM_FLEX.get(dorsal_kind, 1.0)),
+		"anal": 0.92,
+		"pelvic": 0.84,
+		"pectoral": float(PECTORAL_SWIM_FLEX.get(pec_kind, 1.0)),
+	}
 	for role in FIN_ROLES:
 		var mat = mats.get(role) as ShaderMaterial
+		if mat != null:
+			mat.set_shader_parameter("uFinFlex", float(flex_by_role.get(role, 1.0)))
 		if role == "pectoral":
 			if mat != null:
 				mat.set_shader_parameter("uFinRoot", PECTORAL_ROOTS.get(_active_kind, Vector3.ZERO))

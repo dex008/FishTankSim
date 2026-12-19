@@ -80,6 +80,13 @@ changed yet. The current Godot build remains the v0.2.3 full simulator.
 - **Appearance recipe → renderer (Godot)**: `MollyVisual` picks fin meshes,
   sets body blend shapes, toggles anal male/female mesh, and sends the recipe to
   the fish/eye shaders. No per-fish textures in v1.
+- **Hybrid runtime fin coverage (2026-12-19):** the recipe keys
+  `fins.tail = round|lyre|veil|butterfly`, `fins.dorsal = short|sail|veil`,
+  `fins.pectoral = normal|longfin|butterfly` now all render in the hybrid
+  runtime, and each fin kind has its own swim flex/lag profile (`uFinFlex`).
+  The future B2 genotype→recipe compiler can therefore map Tail/Dorsal/Pectoral
+  loci (including Pectoral `PcL` dosage) directly to these keys and inherit
+  both the shape and appropriate motion; the compiler itself is not yet built.
 - **Legacy fallback:** the 11 GLBs remain available as a fallback rendering path
   until B1–B2 are verified. Existing tank records/backups keep working; they are
   migrated to individual fish using synthetic genomes derived from the legacy

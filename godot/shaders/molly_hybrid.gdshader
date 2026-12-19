@@ -13,6 +13,7 @@ uniform float uSwimPhase = 0.0;
 uniform float uSwimAmp = 0.0;
 uniform float uFinRole = 0.0; // 0 body, 1 tail, 2 dorsal, 3 anal, 4 pelvic, 5 pectoral
 uniform vec3 uFinRoot = vec3(0.0, 0.0, -0.25); // root-local fin attachment
+uniform float uFinFlex = 1.0; // per-fin-type secondary motion / lag multiplier
 uniform float uPectoralKind = 0.0; // 0 normal, 1 longfin, 2 butterfly
 uniform float uPectoralScale = 1.0;
 
@@ -221,37 +222,42 @@ void vertex() {
 	if (uFinRole > 0.5) {
 		if (uFinRole < 1.5) {
 			// Tail fan: extra tip lag/flex beyond the peduncle wave.
+			float flex = max(0.35, uFinFlex);
 			float back = max(uFinRoot.z - z, 0.0);
 			float t = clamp(back / 0.36, 0.0, 1.0);
-			float lag = uSwimPhase - 1.05 - t * 1.45;
-			lateral += sin(lag) * 0.034 * uSwimAmp * t * t;
-			secondary_y += cos(uSwimPhase * 0.85 - t * 1.10) * 0.006 * uSwimAmp * t * t;
+			float lag = uSwimPhase - 1.05 - t * 1.45 * flex;
+			lateral += sin(lag) * 0.034 * uSwimAmp * t * t * flex;
+			secondary_y += cos(uSwimPhase * 0.85 - t * 1.10 * flex) * 0.006 * uSwimAmp * t * t * flex;
 		} else if (uFinRole < 2.5) {
 			// Dorsal: small lateral flag + fore/aft trail, lagging the body.
+			float flex = max(0.35, uFinFlex);
 			float up = max(v_fish_pos.y - uFinRoot.y, 0.0);
 			float t = clamp(up / 0.24, 0.0, 1.0);
-			float lag = uSwimPhase - 0.85 - t * 0.90;
-			lateral += sin(lag) * 0.015 * uSwimAmp * t * t;
-			secondary_z += cos(lag) * 0.005 * uSwimAmp * t * t;
+			float lag = uSwimPhase - 0.85 - t * 0.90 * flex;
+			lateral += sin(lag) * 0.015 * uSwimAmp * t * t * flex;
+			secondary_z += cos(lag) * 0.005 * uSwimAmp * t * t * flex;
 		} else if (uFinRole < 3.5) {
 			// Anal fin / male gonopodium: short trailing flutter.
+			float flex = max(0.35, uFinFlex);
 			float down = max(uFinRoot.y - v_fish_pos.y, 0.0);
 			float t = clamp(down / 0.17, 0.0, 1.0);
-			float lag = uSwimPhase - 1.25 - t * 0.85;
-			lateral += sin(lag) * 0.012 * uSwimAmp * t * t;
-			secondary_z += cos(lag) * 0.003 * uSwimAmp * t * t;
+			float lag = uSwimPhase - 1.25 - t * 0.85 * flex;
+			lateral += sin(lag) * 0.012 * uSwimAmp * t * t * flex;
+			secondary_z += cos(lag) * 0.003 * uSwimAmp * t * t * flex;
 		} else if (uFinRole < 4.5) {
 			// Pelvic pair: gentlest sculling trail.
+			float flex = max(0.35, uFinFlex);
 			float down = max(uFinRoot.y - v_fish_pos.y, 0.0);
 			float t = clamp(down / 0.14, 0.0, 1.0);
-			float lag = uSwimPhase - 1.55 - t * 0.70;
-			lateral += sin(lag) * 0.009 * uSwimAmp * t * t;
+			float lag = uSwimPhase - 1.55 - t * 0.70 * flex;
+			lateral += sin(lag) * 0.009 * uSwimAmp * t * t * flex;
 		} else {
 			// Pectoral fin: a moving skin sheet over the inpainted flank. The
 			// side sign selects the outward normal; sculling lifts the free
 			// edge away from the body while the root stays put.
 			float side = (v_fish_pos.x >= 0.0) ? 1.0 : -1.0;
 			float kind = uPectoralKind;
+			float flex = max(0.35, uFinFlex);
 			float sy = 1.0;
 			float sz = 1.0;
 			if (kind > 0.5 && kind < 1.5) {
@@ -272,11 +278,11 @@ void vertex() {
 			float scull = sin(uSwimPhase + side * 1.7 + t * 1.15);
 			// 1.2 mm rest offset stops z-fighting with the flank. The flap term
 			// only exists while swimming; static previews remain the photo pose.
-			lateral += side * (0.0012 + (0.030 + 0.010 * kind) * uSwimAmp * t * t * (0.55 + 0.45 * scull));
+			lateral += side * (0.0012 + (0.030 + 0.010 * kind) * uSwimAmp * t * t * flex * (0.55 + 0.45 * scull));
 			secondary_y += rel_y * (sy - 1.0);
 			secondary_z += rel_z * (sz - 1.0);
-			secondary_z -= 0.014 * uSwimAmp * t * t * (0.55 + 0.45 * cos(uSwimPhase + side * 1.7 + t * 0.8));
-			secondary_y += 0.015 * uSwimAmp * t * t * cos(uSwimPhase + side * 1.7 + 0.6);
+			secondary_z -= 0.014 * uSwimAmp * t * t * flex * (0.55 + 0.45 * cos(uSwimPhase + side * 1.7 + t * 0.8));
+			secondary_y += 0.015 * uSwimAmp * t * t * flex * cos(uSwimPhase + side * 1.7 + 0.6);
 		}
 	}
 
