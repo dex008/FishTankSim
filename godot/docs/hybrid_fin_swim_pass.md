@@ -4,8 +4,9 @@ Status: **Stage 1 swim done; Stage 2 pectoral fins done; Stage 3 tail alpha
 cleanup + duplicate root-face cleanup done; Stage 4 hidden-flank scale transfer
 done; Stage 5 root-seam material diagnosis done; Stage 6 per-fin-type swim flex
 done; Stage 7 cut-gap fix done; Stage 8 belly/body vertical-seam alpha fix done
-(2026-12-19)**. Still open: the tail/dorsal root highlight crescent and any
-extra fin sculpts / true bone articulation.
+(2026-12-19); Stage 9 dorsal-ridge highlight feathering done**. Still open:
+the tail/dorsal root highlight crescent and any extra fin sculpts / true
+bone articulation.
 
 ![Stage-1 swim phases](../docs/previews/molly_hybrid_swim_stage1.png)
 
@@ -435,6 +436,34 @@ Bottom and front bright-background close-ups now have **zero** enclosed
 background-coloured pixels along the belly line (component test on both views);
 the body-only atlas counts remain 11,073 px normal / 7,701 px balloon. Shader
 change only; full regression rerun after it.
+
+## Stage 9 — dorsal-midline bright highlight feathering (done)
+
+![Dorsal ridge highlight before/after — top view](../docs/previews/molly_hybrid_dorsal_ridge_stage10.png)
+
+The in-game screenshot showed a white line along the centre of the back on
+several fish seen from above. Isolation showed:
+
+- hiding the dorsal fin did not remove it → it is the **body** dorsal ridge;
+- a fully matte material removed it on the **black** fish (specular) but not
+  on silver (where bright detail/glint also contribute);
+- material tint + diffuse/detail tests confirmed the additive mix.
+
+The shader now feathers a narrow **body-only** ridge strip:
+
+`ridge_seam = smoothstep(0.020, 0.060, p.y) * (1.0 - smoothstep(0.003, 0.016, abs(p.x)))`
+
+Within that strip only: bright detail is capped at 0.58 (scale texture is
+kept), glint is multiplied by `1 - 0.95·mask`, albedo by `mix(1, 0.80, mask)`,
+roughness blends 0.48→0.86, specular 0.34→0.06, metallic is reduced 50% and
+clearcoat 80%. Flanks, pigment patterns, fins and static geometry are
+untouched.
+
+Measured on the top-view silver render: centre-line / adjacent-scale mean
+luminance ratio **1.109 → 0.995**; the black-fish top view no longer has the
+white midline (the matte test became a dark natural ridge). Full regression
+rerun after the shader change: all 10 suites green (552/0, 789/0, 46/0, 39/0,
+30/0, 56/0, 34/0, core/world/ui PASS).
 
 ## Stage 1 limits (historical)
 

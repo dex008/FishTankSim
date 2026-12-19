@@ -42,6 +42,7 @@ Previews:
 - [Stage-6 per-fin-type swim flex — tail and dorsal phase sheets](../docs/previews/molly_hybrid_fin_flex_stage6.png)
 - [Stage-7 black cut-gap fix — animated before/after zoom](../docs/previews/molly_hybrid_cut_gap_fix_stage8.png)
 - [Stage-8 belly vertical seam before/after — bottom view](../docs/previews/molly_hybrid_belly_vertical_cut_stage9.png)
+- [Stage-9 dorsal-ridge bright highlight before/after — top view](../docs/previews/molly_hybrid_dorsal_ridge_stage10.png)
 
 ### Reference-led colour pass (after the first Phase 2 commit)
 
@@ -281,6 +282,15 @@ for `uFinRole` 3/4:
 `max(texel.a, 1.0 - smoothstep(0.035, 0.090, abs(v_fish_pos.y - uFinRoot.y)))`.
 Bottom and front close-ups now have zero enclosed background pixels along the
 belly line. Body-atlas counts unchanged; shader-only follow-up.
+
+**Stage 9 dorsal-ridge highlight feathering:** the white centre-back line in
+the in-game screenshot was body dorsal-ridge detail/glint plus specular (hiding
+the dorsal fin did not remove it; matte removed it on black fish). A narrow
+body-only shader ridge strip now caps bright detail at 0.58, suppresses glint,
+multiplies albedo by 0.80, and blends roughness 0.48→0.86 / specular 0.34→0.06,
+metallic −50% / clearcoat −80%. Silver top-view centre/adjacent luminance ratio
+**1.109 → 0.995**; black-fish white midline removed. All 10 suites green.
+Preview linked above; details in [`hybrid_fin_swim_pass.md`](hybrid_fin_swim_pass.md).
 
 ## Known limitations (read before calling Phase 2 finished)
 

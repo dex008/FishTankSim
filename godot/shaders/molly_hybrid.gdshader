@@ -307,6 +307,18 @@ void fragment() {
 	float detail = dot(texel.rgb, vec3(0.299, 0.587, 0.114));
 	vec3 p = v_fish_pos;
 	bool is_body = uMeshMode < 0.5;
+	// Dorsal-midline photo highlight: a narrow bright ridge baked into the
+	// detail atlas becomes a white stripe on dark fish. Feather that ridge
+	// strip toward the scale midtone and suppress its glint; the flank scales,
+	// pigment pattern and PBR response are untouched.
+	float ridge_seam = 0.0;
+	if (is_body) {
+		ridge_seam = smoothstep(0.020, 0.060, p.y)
+			* (1.0 - smoothstep(0.003, 0.016, abs(p.x)));
+		// Cap the brightest photo-ridge contrast but keep scale texture: a full
+		// flatten reveals the warm dermis colour and looks like a tan stripe.
+		detail = mix(detail, min(detail, 0.58), ridge_seam);
+	}
 	float belly = 0.0;
 	float head = 0.0;
 	float back = 0.0;
@@ -387,6 +399,7 @@ void fragment() {
 	// Iridescent scale glints: cool pearl on silver/platinum, warm gold on
 	// xanthic fish, electric cyan on blue strains. Kept subtle on melanic fish.
 	float glint = smoothstep(0.52, 0.96, clamp(detail, 0.0, 1.0));
+	glint *= 1.0 - 0.95 * ridge_seam;
 	float warm = clamp(uXantho + max(0.0, uHeadBoost - 1.0) * 0.35, 0.0, 1.0);
 	vec3 glint_tint = mix(vec3(0.68, 0.67, 1.0), vec3(1.0, 0.72, 0.10), warm);
 	glint_tint = mix(glint_tint, vec3(0.035, 0.86, 1.0), clamp(uBlue * 1.10, 0.0, 1.0));
@@ -409,6 +422,12 @@ void fragment() {
 		base = mix(base, vec3(0.052, 0.031, 0.018), electric_flecks * 0.82);
 	}
 
+	if (is_body) {
+		// Diffuse highlight on the dorsal ridge: attenuate the ridge albedo a
+		// little so the white photographic highlight blends with the scales
+		// instead of clipping to a bright stripe under tank lighting.
+		base *= mix(1.0, 0.80, ridge_seam);
+	}
 	ALBEDO = base;
 	ALPHA = texel.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.36;
@@ -418,9 +437,9 @@ void fragment() {
 		float root_alpha = 1.0 - smoothstep(0.035, 0.090, abs(v_fish_pos.y - uFinRoot.y));
 		ALPHA = max(ALPHA, root_alpha);
 	}
-	ROUGHNESS = 0.48;
-	SPECULAR = 0.34;
-	METALLIC = clamp(0.03 + 0.15 * uSilver + 0.16 * uBlue, 0.0, 0.50);
-	CLEARCOAT = 0.10;
+	ROUGHNESS = mix(0.48, 0.86, ridge_seam);
+	SPECULAR = mix(0.34, 0.06, ridge_seam);
+	METALLIC = clamp(0.03 + 0.15 * uSilver + 0.16 * uBlue, 0.0, 0.50) * (1.0 - 0.50 * ridge_seam);
+	CLEARCOAT = 0.10 * (1.0 - 0.80 * ridge_seam);
 	CLEARCOAT_ROUGHNESS = 0.22;
 }

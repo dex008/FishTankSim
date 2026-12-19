@@ -240,7 +240,8 @@ modular kit; B1 stays as the legacy/rollback path:
   [Stage-5 root-seam material-color diagnostic](<../docs/previews/molly_hybrid_root_seam_material_debug_stage5.png>),
   [Stage-6 per-fin-type swim flex](<../docs/previews/molly_hybrid_fin_flex_stage6.png>),
   [Stage-7 black cut-gap fix before/after](<../docs/previews/molly_hybrid_cut_gap_fix_stage8.png>),
-  [Stage-8 belly vertical seam before/after](<../docs/previews/molly_hybrid_belly_vertical_cut_stage9.png>)
+  [Stage-8 belly vertical seam before/after](<../docs/previews/molly_hybrid_belly_vertical_cut_stage9.png>),
+  [Stage-9 dorsal-ridge highlight before/after](<../docs/previews/molly_hybrid_dorsal_ridge_stage10.png>)
 
 At this checkpoint: `test_molly_hybrid.gd` **552 checks / 0 fails**, max active
 28,217 triangles after the Stage-7 cut-gap fix (body underlap restored); the unchanged B1 test is **789 / 0**, core/world/ui PASS.
@@ -394,6 +395,14 @@ to the anal/pelvic fin materials at their root band. The shader now sets
 `ALPHA = max(texel.a, 1.0 - smoothstep(0.035, 0.090, abs(v_fish_pos.y - uFinRoot.y)))`
 for roles 3/4. Bottom/front close-ups now report zero enclosed background
 pixels along the belly line; the body-atlas fill counts are unchanged.
+
+**Stage 9 dorsal-ridge highlight feathering:** the white centre-back line in
+the in-game screenshot was body dorsal-ridge detail/glint plus specular.
+A narrow body-only shader ridge strip caps bright detail at 0.58, suppresses
+glint, scales albedo ×0.80, blends roughness 0.48→0.86 / specular 0.34→0.06,
+metallic −50% / clearcoat −80%. Silver top-view centre/adjacent luminance
+ratio 1.109→0.995; black-fish white midline removed. All 10 suites green;
+preview linked above.
 
 ### Local setup notes
 
