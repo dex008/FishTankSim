@@ -255,7 +255,11 @@ modular kit; B1 stays as the legacy/rollback path:
   [Stage-17 animated swim loop GIF](<../docs/previews/molly_hybrid_swim_loop_stage17.gif>),
   [Stage-18 per-ray membrane ripple before/after](<../docs/previews/molly_hybrid_swim_ripple_stage18.png>),
   [Stage-18 animated swim loop GIF](<../docs/previews/molly_hybrid_swim_loop_stage18.gif>),
-  [live TankSim swim capture GIF](<../docs/previews/molly_hybrid_tank_swim_live.gif>)
+  [live TankSim swim capture GIF](<../docs/previews/molly_hybrid_tank_swim_live.gif>),
+  [Stage-19 stress — tail](<../docs/previews/molly_hybrid_stress_tail_stage19.png>),
+  [dorsal](<../docs/previews/molly_hybrid_stress_dorsal_stage19.png>),
+  [pectoral+combo](<../docs/previews/molly_hybrid_stress_pectoral_stage19.png>),
+  [age/sex](<../docs/previews/molly_hybrid_stress_age_sex_stage19.png>)
 
 At this checkpoint: `test_molly_hybrid.gd` **552 checks / 0 fails**, max active
 **30,717** triangles after the Stage-10 safety core (budget 31k); the unchanged B1 test is **789 / 0**, core/world/ui PASS. New `test_hybrid_triposr_core.gd` 21/0; total **11 suites green**.
@@ -493,6 +497,14 @@ Live verification in the rebuilt Windows tank: 14 captured frames animated in
 `molly_hybrid_tank_swim_live.gif` (1280×720 debug window, HUD zoomed); with the
 live game stopped, 30-fish benchmark at 1280×720 averaged 92.25 FPS, worst
 frame 23.21 ms (single desktop run, noisy against earlier 126–214 runs).
+
+**Stage 19 — max-amplitude stress pass:** 17 configurations × 2 opposite peak
+phases at tank max `swim_amp≈1.033` (3/4 ortho 1.28): round/lyre/veil/
+butterfly tails, short/sail/veil dorsals, normal/longfin/butterfly pectorals,
+combined long fins, normal & balloon males with gonopodium, subadult veil+
+sail, juvenile calico, fry and gravid balloon. No new root detachment, tears
+or body penetration attributable to Stage-14–18 tuning; old photo root
+highlights remain. No code change; links above.
 
 ### Local setup notes
 

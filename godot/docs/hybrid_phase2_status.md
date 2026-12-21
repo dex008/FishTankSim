@@ -56,6 +56,7 @@ Previews:
 - [Stage-17 secondary fin flutter before/after](../docs/previews/molly_hybrid_swim_secondary_stage17.png) + [animated swim loop](../docs/previews/molly_hybrid_swim_loop_stage17.gif)
 - [Stage-18 per-ray membrane ripple before/after](../docs/previews/molly_hybrid_swim_ripple_stage18.png) + [animated loop](../docs/previews/molly_hybrid_swim_loop_stage18.gif)
 - [Stage-18 live TankSim swim capture GIF](../docs/previews/molly_hybrid_tank_swim_live.gif)
+- [Stage-19 stress: tail variants](../docs/previews/molly_hybrid_stress_tail_stage19.png) / [dorsal](../docs/previews/molly_hybrid_stress_dorsal_stage19.png) / [pectoral+combo](../docs/previews/molly_hybrid_stress_pectoral_stage19.png) / [age & sex](../docs/previews/molly_hybrid_stress_age_sex_stage19.png)
 
 ### Reference-led colour pass (after the first Phase 2 commit)
 
@@ -377,6 +378,14 @@ All 11 suites green.
 width (`x` phase terms) added to tail/dorsal/anal/pelvic/pectoral, all
 `t²`-weighted and amplitude-gated. Free edges undulate individually instead of
 moving as one rigid sheet; roots stay fixed. All 11 suites green.
+
+**Stage 19 max-amplitude stress pass:** 17 configurations × 2 opposite peak
+phases at tank max `swim_amp≈1.033`, 3/4 ortho 1.28: all tail kinds
+(round/lyre/veil/butterfly), dorsal short/sail/veil, pectoral
+normal/longfin/butterfly, combined veil+sail+butterfly, normal/balloon males
+with gonopodium, subadult veil+sail, juvenile calico, silver fry, gravid
+balloon. No new root detachment/tear/body penetration from Stage-14–18 tuning;
+old photo root highlights remain a known close-up limit. No code change.
 
 ## Known limitations (read before calling Phase 2 finished)
 
