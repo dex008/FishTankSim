@@ -249,7 +249,8 @@ modular kit; B1 stays as the legacy/rollback path:
   [Stage-12 alpha edge smoothing before/after](<../docs/previews/molly_hybrid_alpha_edges_stage12.png>),
   [Stage-13 AgX tank highlight rolloff before/after](<../docs/previews/molly_hybrid_tank_tonemap_stage13.png>),
   [Stage-14 tuned hybrid swim flexibility before/after](<../docs/previews/molly_hybrid_swim_tune_stage14.png>),
-  [Stage-15 root-anchored fin phase before/after](<../docs/previews/molly_hybrid_swim_phase_anchor_stage15.png>)
+  [Stage-15 root-anchored fin phase before/after](<../docs/previews/molly_hybrid_swim_phase_anchor_stage15.png>),
+  [Stage-16 pectoral scull phase anchored + tuned before/after](<../docs/previews/molly_hybrid_pectoral_scull_phase_stage16.png>)
 
 At this checkpoint: `test_molly_hybrid.gd` **552 checks / 0 fails**, max active
 **30,717** triangles after the Stage-10 safety core (budget 31k); the unchanged B1 test is **789 / 0**, core/world/ui PASS. New `test_hybrid_triposr_core.gd` 21/0; total **11 suites green**.
@@ -463,6 +464,13 @@ wave at its fin root (`root_phase = uSwimPhase - uFinRoot.z*6.0`) and given
 longer tip lag; amplitudes stay at Stage-14 values and root displacement is
 still zero. Four-phase top/close 3/4 checks show smoother trailing and seated
 roots. All 11 suites green; preview linked above.
+
+**Stage 16 — pectoral scull phase anchored + tuned:** pectoral scull now uses
+`root_phase = uSwimPhase - uFinRoot.z*6` with opposing side offset (`side*0.55`)
+and flex-scaled tip lag 1.25; lift 0.030/0.010→0.034/0.011 per fin kind;
+trail/beat 0.014/0.015→0.016/0.016. Zero-root lift/rest offset kept. Four-phase
+close 3/4 check shows wider coherent scull with roots seated. All 11 suites
+green; preview linked above.
 
 ### Local setup notes
 

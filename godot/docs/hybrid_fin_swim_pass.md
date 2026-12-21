@@ -8,7 +8,7 @@ done; Stage 7 cut-gap fix done; Stage 8 belly/body vertical-seam alpha fix done
 watertight safety core done; Stage 11 dorsal-ridge split-normal crease +
 stronger ridge feathering done; Stage 12 close-up alpha edge smoothing +
 defringe done; Stage 13 tank highlight rolloff (AgX) done; Stage 14 tuned
-hybrid swim flexibility done; Stage 15 root-anchored fin phase done**. Still open: the tail/dorsal root highlight
+hybrid swim flexibility done; Stage 15 root-anchored fin phase done; Stage 16 pectoral scull phase anchored + tuned done**. Still open: the tail/dorsal root highlight
 crescent, the visible shape gap between the hybrid body and the more organic
 TripoSR mesh as a full replacement, and any extra fin sculpts / true bone
 articulation.
@@ -644,6 +644,28 @@ Four-phase top and close 3/4 renders show the tail/dorsal base staying seated
 and smoother trailing; Normal silver and Balloon silver both verified. Full
 11-suite regression green (hybrid 552/0, molly 789/0, swim 46/0, pectoral
 39/0, fin-flex 30/0, core 21/0, tank 56/0, lighting 34/0, core/world/ui PASS).
+
+## Stage 16 — pectoral scull phase anchored + tuned (done)
+
+![Stage 16 pectoral scull phase before/after — close 3/4 Balloon silver, four phases](../docs/previews/molly_hybrid_pectoral_scull_phase_stage16.png)
+
+Stage 15 phase-locked tail, dorsal, anal and pelvic secondary motion, but the
+pectoral scull still used an independent offset and Stage-9 amplitudes. It now
+uses the body phase under the shoulder `root_phase = uSwimPhase - uFinRoot.z*6`:
+
+- `scull = sin(root_phase + side*0.55 + t*1.25*flex)`; left/right keep
+  opposing phase via the side offset, but stay coherent with the body.
+- Lateral lift amplitude `(0.030 + 0.010*kind)` → `(0.034 + 0.011*kind)`.
+- Fore/aft trail `0.014` → `0.016` and vertical beat `0.015` → `0.016`, both
+  phase-locked to `root_phase + side*0.55` with flex-scaled tip lag.
+- Rest offset `0.0012` and zero root lift (`t²`) remain, so static previews
+  stay in the photo pose and the fin root does not leave the flank.
+
+Close 3/4 Balloon silver with veil+sail+butterfly, amplitude 1.0 and four
+phases: pectoral fan sweeps through a wider scull arc with the body wave rather
+than an unrelated beat; root stays on flank, no visible crack. Full 11-suite
+regression green (hybrid 552/0, molly 789/0, swim 46/0, pectoral 39/0,
+fin-flex 30/0, core 21/0, tank 56/0, lighting 34/0, core/world/ui PASS).
 
 ## Stage 1 limits (historical)
 

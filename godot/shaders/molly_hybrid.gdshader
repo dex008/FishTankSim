@@ -291,14 +291,16 @@ void vertex() {
 			float rel_z = v_fish_pos.z - uFinRoot.z;
 			float reach = length(vec2(rel_y * 0.9, rel_z * 0.75));
 			float t = clamp(reach / 0.29, 0.0, 1.0);
-			float scull = sin(uSwimPhase + side * 1.7 + t * 1.15);
+			// Anchor the scull to the travelling body phase under the shoulder;
+			// left/right paddles stay in opposing phase (small side offset).
+			float scull = sin(root_phase + side * 0.55 + t * 1.25 * flex);
 			// 1.2 mm rest offset stops z-fighting with the flank. The flap term
 			// only exists while swimming; static previews remain the photo pose.
-			lateral += side * (0.0012 + (0.030 + 0.010 * kind) * uSwimAmp * t * t * flex * (0.55 + 0.45 * scull));
+			lateral += side * (0.0012 + (0.034 + 0.011 * kind) * uSwimAmp * t * t * flex * (0.55 + 0.45 * scull));
 			secondary_y += rel_y * (sy - 1.0);
 			secondary_z += rel_z * (sz - 1.0);
-			secondary_z -= 0.014 * uSwimAmp * t * t * flex * (0.55 + 0.45 * cos(uSwimPhase + side * 1.7 + t * 0.8));
-			secondary_y += 0.015 * uSwimAmp * t * t * flex * cos(uSwimPhase + side * 1.7 + 0.6);
+			secondary_z -= 0.016 * uSwimAmp * t * t * flex * (0.55 + 0.45 * cos(root_phase + side * 0.55 + t * 0.90 * flex));
+			secondary_y += 0.016 * uSwimAmp * t * t * flex * cos(root_phase + side * 0.55 + 0.55 * flex);
 		}
 	}
 

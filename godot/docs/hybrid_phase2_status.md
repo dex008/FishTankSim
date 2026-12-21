@@ -52,6 +52,7 @@ Previews:
 - [Stage-13 AgX tank highlight rolloff before/after](../docs/previews/molly_hybrid_tank_tonemap_stage13.png)
 - [Stage-14 tuned hybrid swim flexibility before/after](../docs/previews/molly_hybrid_swim_tune_stage14.png)
 - [Stage-15 root-anchored fin phase before/after](../docs/previews/molly_hybrid_swim_phase_anchor_stage15.png)
+- [Stage-16 pectoral scull phase anchored + tuned before/after](../docs/previews/molly_hybrid_pectoral_scull_phase_stage16.png)
 
 ### Reference-led colour pass (after the first Phase 2 commit)
 
@@ -355,6 +356,12 @@ secondary swing now starts at `root_phase = uSwimPhase - uFinRoot.z*6.0`
 (body wave phase at the fin anchor) with longer trailing lag; amplitudes stay
 at Stage-14 values, root displacement remains zero. Four-phase top/close 3/4
 renders confirm seated roots and smoother fin trailing. All 11 suites green.
+
+**Stage 16 pectoral scull:** pectoral scull now follows the body wave under
+the shoulder (`root_phase + side*0.55 + t*1.25*flex`), lift **0.030/0.010 →
+0.034/0.011 per fin kind**, trail/beat 0.014/0.015→0.016/0.016. Opposing left/
+right phase and zero-root lift preserved. Close 3/4 four-phase check shows a
+wider coherent scull arc with seated roots. All 11 suites green.
 
 ## Known limitations (read before calling Phase 2 finished)
 
