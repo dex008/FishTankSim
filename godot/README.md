@@ -247,7 +247,8 @@ modular kit; B1 stays as the legacy/rollback path:
   [Stage-10 live tank idle view](<../docs/previews/molly_hybrid_tank_idle_stage10.png>),
   [Stage-11 dorsal-ridge split-normal crease before/after](<../docs/previews/molly_hybrid_ridge_crease_stage11.png>),
   [Stage-12 alpha edge smoothing before/after](<../docs/previews/molly_hybrid_alpha_edges_stage12.png>),
-  [Stage-13 AgX tank highlight rolloff before/after](<../docs/previews/molly_hybrid_tank_tonemap_stage13.png>)
+  [Stage-13 AgX tank highlight rolloff before/after](<../docs/previews/molly_hybrid_tank_tonemap_stage13.png>),
+  [Stage-14 tuned hybrid swim flexibility before/after](<../docs/previews/molly_hybrid_swim_tune_stage14.png>)
 
 At this checkpoint: `test_molly_hybrid.gd` **552 checks / 0 fails**, max active
 **30,717** triangles after the Stage-10 safety core (budget 31k); the unchanged B1 test is **789 / 0**, core/world/ui PASS. New `test_hybrid_triposr_core.gd` 21/0; total **11 suites green**.
@@ -445,6 +446,15 @@ frame: mean luminance 80.2→79.4, chroma 29.5→29.2, pure-white pixels
 still open: body/fin shader masks failed or left dark collars/spots and were
 reverted; it needs atlas retouch / Body-v2 geometry. Pectoral fin pigment
 re-checked on gold/sunkist/golden panda and is consistent. Preview linked above.
+
+**Stage 14 — tuned hybrid swim flexibility:** kept the photographic hybrid
+and strengthened its shader swim wave instead of switching to procedural body
+v3. Base lateral **0.043→0.060**, tail **0.034→0.043**, dorsal 0.015→0.018,
+anal 0.012→0.014, pelvic 0.009→0.011; envelope widened to
+`1-smoothstep(-0.46,0.22,z)`; bend-aware slope follows base amplitude. Fin
+roots remain anchored. Four-phase top/3-quarter checks show wider tail stroke
+and earlier rear-body bend without detached roots. All 11 suites green;
+static recipes unchanged. Preview linked above.
 
 ### Local setup notes
 

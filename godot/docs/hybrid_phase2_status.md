@@ -50,6 +50,7 @@ Previews:
 - [Stage-11 dorsal-ridge split-normal crease + stronger feathering before/after](../docs/previews/molly_hybrid_ridge_crease_stage11.png)
 - [Stage-12 alpha edge smoothing before/after](../docs/previews/molly_hybrid_alpha_edges_stage12.png)
 - [Stage-13 AgX tank highlight rolloff before/after](../docs/previews/molly_hybrid_tank_tonemap_stage13.png)
+- [Stage-14 tuned hybrid swim flexibility before/after](../docs/previews/molly_hybrid_swim_tune_stage14.png)
 
 ### Reference-led colour pass (after the first Phase 2 commit)
 
@@ -337,6 +338,16 @@ open: body/fin shader-space matte/albedo/detail masks had no effect or created
 dark collars/spots, so all were reverted; it needs an atlas retouch or Body-v2
 mesh change. Pectoral fin colour re-checked and found consistent with recipe.
 Preview linked above.
+
+**Stage 14 tuned hybrid swim flexibility:** kept the photo hybrid body rather
+than replacing it with the procedural v3 scratch body. Increased shader wave
+amplitude **0.043→0.060**, tail fan flex **0.034→0.043**, dorsal 0.015→0.018,
+anal 0.012→0.014, pelvic 0.009→0.011; widened the spine envelope to
+`1-smoothstep(-0.46,0.22,z)`. Bend-aware slope updated to match. Fin roots
+stay anchored (`t²` secondary motion). Compared at amp 1.0, four phases:
+Normal/Balloon tail stroke wider and rear-body bend earlier; 3/4 closeup photos
+show roots attached. Static previews unchanged; all 11 suites green. The
+procedural v3 experiments remain scratch only. Preview linked above.
 
 ## Known limitations (read before calling Phase 2 finished)
 

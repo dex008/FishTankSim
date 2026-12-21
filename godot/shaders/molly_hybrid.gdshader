@@ -219,12 +219,12 @@ void vertex() {
 	// toward the tail. Body + every fin module share this same field, so the
 	// attached roots stay continuous. (tail = -Z in Godot)
 	float z = v_fish_pos.z;
-	float spine = 1.0 - smoothstep(-0.42, 0.16, z);
+	float spine = 1.0 - smoothstep(-0.46, 0.22, z);
 	float fan = 1.0 - smoothstep(-0.62, -0.24, z);
 	float envelope = spine + 0.44 * fan * spine;
 	float phase = uSwimPhase - z * 6.0;
-	float lateral = sin(phase) * 0.043 * uSwimAmp * envelope;
-	float slope = -cos(phase) * 6.0 * 0.043 * uSwimAmp * envelope;
+	float lateral = sin(phase) * 0.060 * uSwimAmp * envelope;
+	float slope = -cos(phase) * 6.0 * 0.060 * uSwimAmp * envelope;
 	float secondary_y = 0.0;
 	float secondary_z = 0.0;
 
@@ -238,7 +238,7 @@ void vertex() {
 			float back = max(uFinRoot.z - z, 0.0);
 			float t = clamp(back / 0.36, 0.0, 1.0);
 			float lag = uSwimPhase - 1.05 - t * 1.45 * flex;
-			lateral += sin(lag) * 0.034 * uSwimAmp * t * t * flex;
+			lateral += sin(lag) * 0.043 * uSwimAmp * t * t * flex;
 			secondary_y += cos(uSwimPhase * 0.85 - t * 1.10 * flex) * 0.006 * uSwimAmp * t * t * flex;
 		} else if (uFinRole < 2.5) {
 			// Dorsal: small lateral flag + fore/aft trail, lagging the body.
@@ -246,7 +246,7 @@ void vertex() {
 			float up = max(v_fish_pos.y - uFinRoot.y, 0.0);
 			float t = clamp(up / 0.24, 0.0, 1.0);
 			float lag = uSwimPhase - 0.85 - t * 0.90 * flex;
-			lateral += sin(lag) * 0.015 * uSwimAmp * t * t * flex;
+			lateral += sin(lag) * 0.018 * uSwimAmp * t * t * flex;
 			secondary_z += cos(lag) * 0.005 * uSwimAmp * t * t * flex;
 		} else if (uFinRole < 3.5) {
 			// Anal fin / male gonopodium: short trailing flutter.
@@ -254,7 +254,7 @@ void vertex() {
 			float down = max(uFinRoot.y - v_fish_pos.y, 0.0);
 			float t = clamp(down / 0.17, 0.0, 1.0);
 			float lag = uSwimPhase - 1.25 - t * 0.85 * flex;
-			lateral += sin(lag) * 0.012 * uSwimAmp * t * t * flex;
+			lateral += sin(lag) * 0.014 * uSwimAmp * t * t * flex;
 			secondary_z += cos(lag) * 0.003 * uSwimAmp * t * t * flex;
 		} else if (uFinRole < 4.5) {
 			// Pelvic pair: gentlest sculling trail.
@@ -262,7 +262,7 @@ void vertex() {
 			float down = max(uFinRoot.y - v_fish_pos.y, 0.0);
 			float t = clamp(down / 0.14, 0.0, 1.0);
 			float lag = uSwimPhase - 1.55 - t * 0.70 * flex;
-			lateral += sin(lag) * 0.009 * uSwimAmp * t * t * flex;
+			lateral += sin(lag) * 0.011 * uSwimAmp * t * t * flex;
 		} else {
 			// Pectoral fin: a moving skin sheet over the inpainted flank. The
 			// side sign selects the outward normal; sculling lifts the free

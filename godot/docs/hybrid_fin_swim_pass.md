@@ -7,10 +7,11 @@ done; Stage 7 cut-gap fix done; Stage 8 belly/body vertical-seam alpha fix done
 (2026-12-19); Stage 9 dorsal-ridge highlight feathering done; Stage 10 TripoSR
 watertight safety core done; Stage 11 dorsal-ridge split-normal crease +
 stronger ridge feathering done; Stage 12 close-up alpha edge smoothing +
-defringe done; Stage 13 tank highlight rolloff (AgX) done**. Still open: the
-tail/dorsal root highlight crescent, the visible shape gap between the hybrid
-body and the more organic TripoSR mesh as a full replacement, and any extra
-fin sculpts / true bone articulation.
+defringe done; Stage 13 tank highlight rolloff (AgX) done; Stage 14 tuned
+hybrid swim flexibility done**. Still open: the tail/dorsal root highlight
+crescent, the visible shape gap between the hybrid body and the more organic
+TripoSR mesh as a full replacement, and any extra fin sculpts / true bone
+articulation.
 
 ![Stage-1 swim phases](../docs/previews/molly_hybrid_swim_stage1.png)
 
@@ -594,6 +595,32 @@ root strip (or new geometry/UVs in Body v2). Pectoral fins were re-checked on
 gold, sunkist and golden panda close-ups: the fan follows the recipe body
 colour; the greenish fan seen in the user screenshot is an overlapping
 neighbouring fish, so no pectoral shader change was made.
+
+## Stage 14 — tuned hybrid swim flexibility (done)
+
+![Stage 14 hybrid swim tuning before/after — top view, 4 phases](../docs/previews/molly_hybrid_swim_tune_stage14.png)
+
+The scratch procedural body (v3e) is not integrated: its visual finish is still
+too stylised compared with the photo hybrid. The useful lesson from the v3
+experiments is that flexibility is shader-driven. Both kit bodies use the same
+`molly_hybrid.gdshader` vertex wave, so the photo body was kept and its swim
+wave was tuned instead of replacing it.
+
+- Main lateral amplitude **0.043 → 0.060** (`lateral` and bend-aware `slope`
+  both updated); tail fan flex **0.034 → 0.043**; dorsal **0.015 → 0.018**;
+  anal **0.012 → 0.014**; pelvic **0.009 → 0.011**. Pectoral scull unchanged.
+- Spine envelope widened from `1-smoothstep(-0.42,0.16,z)` to
+  `1-smoothstep(-0.46,0.22,z)` so the mid/rear body joins the S-wave earlier
+  while the head/eyes remain steady.
+- Every fin's secondary motion is still zero at its attached root (`t²`
+  weighting), so the stronger stroke does not open roots.
+
+Verified with the same four phases and amplitude 1.0: Normal silver and
+Balloon Sunkist show a visibly wider tail stroke and earlier rear-body bend;
+close 3/4 phases of veil+sail+butterfly keep tail/dorsal/pectoral bases
+attached. Full 11-suite regression green (hybrid 552/0, molly 789/0, swim
+46/0, pectoral 39/0, fin-flex 30/0, core 21/0, tank 56/0, lighting 34/0,
+core/world/ui PASS). Static recipes (`uSwimAmp=0`) remain unchanged.
 
 ## Stage 1 limits (historical)
 
