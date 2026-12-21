@@ -97,7 +97,7 @@ const LIGHTS := {
 	"nanoClip": {
 		"label": "Nano clip LED", "short": "Nano clip", "powerW": 8,
 		"coverage": 3.0, "factor": 0.85, "tint": Color(0.78, 0.90, 1.0),
-		"render_gain": 0.58, "glow_height": 0.56,
+		"render_gain": 0.50, "glow_height": 0.56,
 		"note": "Compact clip-on light for nano and mini tanks."
 	},
 	"slimLed": {
@@ -121,7 +121,7 @@ const LIGHTS := {
 	"twinBar": {
 		"label": "Twin-tube LED bar", "short": "Twin tube", "powerW": 55,
 		"coverage": 7.0, "factor": 1.38, "tint": Color(0.82, 0.94, 1.0),
-		"render_gain": 1.36, "glow_height": 0.34,
+		"render_gain": 1.18, "glow_height": 0.34,
 		"note": "High-output twin-tube bar for 90 L tanks."
 	}
 }

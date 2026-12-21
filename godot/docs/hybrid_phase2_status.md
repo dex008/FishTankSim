@@ -57,6 +57,7 @@ Previews:
 - [Stage-18 per-ray membrane ripple before/after](../docs/previews/molly_hybrid_swim_ripple_stage18.png) + [animated loop](../docs/previews/molly_hybrid_swim_loop_stage18.gif)
 - [Stage-18 live TankSim swim capture GIF](../docs/previews/molly_hybrid_tank_swim_live.gif)
 - [Stage-19 stress: tail variants](../docs/previews/molly_hybrid_stress_tail_stage19.png) / [dorsal](../docs/previews/molly_hybrid_stress_dorsal_stage19.png) / [pectoral+combo](../docs/previews/molly_hybrid_stress_pectoral_stage19.png) / [age & sex](../docs/previews/molly_hybrid_stress_age_sex_stage19.png)
+- [Stage-21 five-lamp highlight audit after tuning](../docs/previews/molly_hybrid_lamp_audit_stage21.png)
 
 ### Reference-led colour pass (after the first Phase 2 commit)
 
@@ -386,6 +387,14 @@ normal/longfin/butterfly, combined veil+sail+butterfly, normal/balloon males
 with gonopodium, subadult veil+sail, juvenile calico, silver fry, gravid
 balloon. No new root detachment/tear/body penetration from Stage-14–18 tuning;
 old photo root highlights remain a known close-up limit. No code change.
+
+**Stage 21 lamp highlight audit:** all five lamp profiles captured in the
+production build. twinBar was heavily clipped (pure-white pixels 3.685%,
+lum>245 7.136% of region); reduced `render_gain` twinBar 1.36→1.18 and
+nanoClip 0.58→0.50 to keep the existing lamp-ordering test. twinBar clipping
+after: 2.461% / 5.145%, mean lum 64.9→62.8; nanoClip mean 49.5→47.3. Other
+profiles unchanged. Full 11-suite regression green. Residual twinBar highlights
+are mostly direct lamp/substrate, less blown; Stage 20 atlas retouch deferred.
 
 ## Known limitations (read before calling Phase 2 finished)
 

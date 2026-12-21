@@ -259,7 +259,8 @@ modular kit; B1 stays as the legacy/rollback path:
   [Stage-19 stress — tail](<../docs/previews/molly_hybrid_stress_tail_stage19.png>),
   [dorsal](<../docs/previews/molly_hybrid_stress_dorsal_stage19.png>),
   [pectoral+combo](<../docs/previews/molly_hybrid_stress_pectoral_stage19.png>),
-  [age/sex](<../docs/previews/molly_hybrid_stress_age_sex_stage19.png>)
+  [age/sex](<../docs/previews/molly_hybrid_stress_age_sex_stage19.png>),
+  [Stage-21 five-lamp highlight audit](<../docs/previews/molly_hybrid_lamp_audit_stage21.png>)
 
 At this checkpoint: `test_molly_hybrid.gd` **552 checks / 0 fails**, max active
 **30,717** triangles after the Stage-10 safety core (budget 31k); the unchanged B1 test is **789 / 0**, core/world/ui PASS. New `test_hybrid_triposr_core.gd` 21/0; total **11 suites green**.
@@ -505,6 +506,15 @@ combined long fins, normal & balloon males with gonopodium, subadult veil+
 sail, juvenile calico, fry and gravid balloon. No new root detachment, tears
 or body penetration attributable to Stage-14–18 tuning; old photo root
 highlights remain. No code change; links above.
+
+**Stage 21 — lamp highlight audit:** captured nanoClip/slimLed/fullSpectrum/
+pendant/twinBar in the production build. twinBar pure-white pixels 3.685% and
+lum>245 7.136% were excessive; `scripts/data.gd` render gains adjusted
+twinBar 1.36→1.18 and nanoClip 0.58→0.50 (keeps twinBar >2× nanoClip energy
+test). twinBar after: 2.461% / 5.145%, mean lum 64.9→62.8; nanoClip 49.5→47.3.
+Other lamps unchanged; all 11 suites green. Residual hot highlights are mostly
+direct lamp/substrate, less blown. Preview linked above; Stage 20 atlas retouch
+remains deferred.
 
 ### Local setup notes
 

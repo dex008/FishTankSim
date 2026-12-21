@@ -8,7 +8,7 @@ done; Stage 7 cut-gap fix done; Stage 8 belly/body vertical-seam alpha fix done
 watertight safety core done; Stage 11 dorsal-ridge split-normal crease +
 stronger ridge feathering done; Stage 12 close-up alpha edge smoothing +
 defringe done; Stage 13 tank highlight rolloff (AgX) done; Stage 14 tuned
-hybrid swim flexibility done; Stage 15 root-anchored fin phase done; Stage 16 pectoral scull phase anchored + tuned done; Stage 17 secondary fin flutter boosted done; Stage 18 per-ray membrane ripple done; Stage 19 max-amplitude fin/age stress pass done**. Still open: the tail/dorsal root highlight
+hybrid swim flexibility done; Stage 15 root-anchored fin phase done; Stage 16 pectoral scull phase anchored + tuned done; Stage 17 secondary fin flutter boosted done; Stage 18 per-ray membrane ripple done; Stage 19 max-amplitude fin/age stress pass done; Stage 21 lamp-profile highlight audit done**. Still open: the tail/dorsal root highlight
 crescent, the visible shape gap between the hybrid body and the more organic
 TripoSR mesh as a full replacement, and any extra fin sculpts / true bone
 articulation.
@@ -744,6 +744,34 @@ dorsal ridge highlight on the photo texture at extreme close-up, especially
 silver). No shader/code change was needed by this stress pass; production
 remains the Stage-18/19-doc hybrid. 11-suite regression was already green at
 the same shader state.
+
+## Stage 21 — five-lamp highlight audit (done)
+
+![Stage 21 lamp-profile audit after tuning](../docs/previews/molly_hybrid_lamp_audit_stage21.png)
+
+Captured the current production Windows build under all five tank lamp
+profiles (`GODOT_DEBUG_LIGHT`): nanoClip, slimLed, fullSpectrum, pendant and
+twinBar, at 1280×720 with AgX exposure 1.35. Region metrics (screen x330–1030,
+y120–620; includes lamp-lit substrate/equipment as well as fish):
+
+| Lamp | Mean lum | all channels >250 | lum >245 |
+|---|---:|---:|---:|
+| nanoClip | 49.5 | 0.019% | 0.035% |
+| slimLed | 56.5 | 0.288% | 1.448% |
+| fullSpectrum 80% | 58.0 | 0.116% | 0.475% |
+| pendant | 56.4 | 0.061% | 0.145% |
+| twinBar before | 64.9 | **3.685%** | **7.136%** |
+| twinBar after | 62.8 | **2.461%** | **5.145%** |
+
+Fix in `scripts/data.gd`: `twinBar.render_gain 1.36 → 1.18` and
+`nanoClip.render_gain 0.58 → 0.50`. `nanoClip` was lowered so the existing
+lamp-ordering test (twinBar key/glow energy > 2× nanoClip) still passes while
+twinBar keeps its position as brightest lamp above pendant. nanoClip after:
+mean lum 47.3, pure-white 0.015%. Other lamp profiles unchanged. Full 11-suite
+regression green after the data change. Residual twinBar clipping is mostly
+direct lamp/substrate highlights; it remains the hottest profile but is
+visibly less blown and fish retain colour. This is a lamp-gain balance, not a
+geometry/texture change; Stage 20 atlas retouch remains deferred.
 
 ## Stage 1 limits (historical)
 
