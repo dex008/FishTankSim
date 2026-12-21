@@ -55,6 +55,7 @@ Previews:
 - [Stage-16 pectoral scull phase anchored + tuned before/after](../docs/previews/molly_hybrid_pectoral_scull_phase_stage16.png)
 - [Stage-17 secondary fin flutter before/after](../docs/previews/molly_hybrid_swim_secondary_stage17.png) + [animated swim loop](../docs/previews/molly_hybrid_swim_loop_stage17.gif)
 - [Stage-18 per-ray membrane ripple before/after](../docs/previews/molly_hybrid_swim_ripple_stage18.png) + [animated loop](../docs/previews/molly_hybrid_swim_loop_stage18.gif)
+- [Stage-18 live TankSim swim capture GIF](../docs/previews/molly_hybrid_tank_swim_live.gif)
 
 ### Reference-led colour pass (after the first Phase 2 commit)
 

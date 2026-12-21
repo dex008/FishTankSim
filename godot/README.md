@@ -254,7 +254,8 @@ modular kit; B1 stays as the legacy/rollback path:
   [Stage-17 secondary fin flutter before/after](<../docs/previews/molly_hybrid_swim_secondary_stage17.png>),
   [Stage-17 animated swim loop GIF](<../docs/previews/molly_hybrid_swim_loop_stage17.gif>),
   [Stage-18 per-ray membrane ripple before/after](<../docs/previews/molly_hybrid_swim_ripple_stage18.png>),
-  [Stage-18 animated swim loop GIF](<../docs/previews/molly_hybrid_swim_loop_stage18.gif>)
+  [Stage-18 animated swim loop GIF](<../docs/previews/molly_hybrid_swim_loop_stage18.gif>),
+  [live TankSim swim capture GIF](<../docs/previews/molly_hybrid_tank_swim_live.gif>)
 
 At this checkpoint: `test_molly_hybrid.gd` **552 checks / 0 fails**, max active
 **30,717** triangles after the Stage-10 safety core (budget 31k); the unchanged B1 test is **789 / 0**, core/world/ui PASS. New `test_hybrid_triposr_core.gd` 21/0; total **11 suites green**.
@@ -488,6 +489,10 @@ across each membrane's width (x-phase terms) on tail/dorsal/anal/pelvic and
 pectoral, all amplitude-gated with `t²` root falloff. Free edges now undulate
 independently instead of moving as one rigid sheet; no root separation or
 tearing in four-phase closeups/GIF. All 11 suites green.
+Live verification in the rebuilt Windows tank: 14 captured frames animated in
+`molly_hybrid_tank_swim_live.gif` (1280×720 debug window, HUD zoomed); with the
+live game stopped, 30-fish benchmark at 1280×720 averaged 92.25 FPS, worst
+frame 23.21 ms (single desktop run, noisy against earlier 126–214 runs).
 
 ### Local setup notes
 

@@ -698,6 +698,9 @@ fin-flex 30/0, core 21/0, tank 56/0, lighting 34/0, core/world/ui PASS).
 
 Animated loop: ![Stage 18 swim loop GIF](../docs/previews/molly_hybrid_swim_loop_stage18.gif)
 
+Live tank verification capture (14 frames from the rebuilt Windows debug
+window, zoomed on the school): ![Stage 18 live tank capture GIF](../docs/previews/molly_hybrid_tank_swim_live.gif)
+
 Until now each fin moved mostly as one rigid sheet. Added a small travelling
 ripple across each membrane's width (x coordinate), so rays along one fin get
 slightly different phase and the free edge undulates like cloth. All terms
