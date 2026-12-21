@@ -54,6 +54,7 @@ Previews:
 - [Stage-15 root-anchored fin phase before/after](../docs/previews/molly_hybrid_swim_phase_anchor_stage15.png)
 - [Stage-16 pectoral scull phase anchored + tuned before/after](../docs/previews/molly_hybrid_pectoral_scull_phase_stage16.png)
 - [Stage-17 secondary fin flutter before/after](../docs/previews/molly_hybrid_swim_secondary_stage17.png) + [animated swim loop](../docs/previews/molly_hybrid_swim_loop_stage17.gif)
+- [Stage-18 per-ray membrane ripple before/after](../docs/previews/molly_hybrid_swim_ripple_stage18.png) + [animated loop](../docs/previews/molly_hybrid_swim_loop_stage18.gif)
 
 ### Reference-led colour pass (after the first Phase 2 commit)
 
@@ -370,6 +371,11 @@ anal/pelvic (roots still zero, `t²`): tail vertical flap 0.006→0.009 + fold
 0.014→0.020, z 0.003→0.005 + vertical 0.005; pelvic 0.011→0.016 + z 0.004.
 Four-phase closeups show livelier dorsal/pelvic/anal tips with roots seated.
 All 11 suites green.
+
+**Stage 18 per-ray membrane ripple:** small travelling ripples across fin
+width (`x` phase terms) added to tail/dorsal/anal/pelvic/pectoral, all
+`t²`-weighted and amplitude-gated. Free edges undulate individually instead of
+moving as one rigid sheet; roots stay fixed. All 11 suites green.
 
 ## Known limitations (read before calling Phase 2 finished)
 

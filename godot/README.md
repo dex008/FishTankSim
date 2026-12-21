@@ -252,7 +252,9 @@ modular kit; B1 stays as the legacy/rollback path:
   [Stage-15 root-anchored fin phase before/after](<../docs/previews/molly_hybrid_swim_phase_anchor_stage15.png>),
   [Stage-16 pectoral scull phase anchored + tuned before/after](<../docs/previews/molly_hybrid_pectoral_scull_phase_stage16.png>),
   [Stage-17 secondary fin flutter before/after](<../docs/previews/molly_hybrid_swim_secondary_stage17.png>),
-  [Stage-17 animated swim loop GIF](<../docs/previews/molly_hybrid_swim_loop_stage17.gif>)
+  [Stage-17 animated swim loop GIF](<../docs/previews/molly_hybrid_swim_loop_stage17.gif>),
+  [Stage-18 per-ray membrane ripple before/after](<../docs/previews/molly_hybrid_swim_ripple_stage18.png>),
+  [Stage-18 animated swim loop GIF](<../docs/previews/molly_hybrid_swim_loop_stage18.gif>)
 
 At this checkpoint: `test_molly_hybrid.gd` **552 checks / 0 fails**, max active
 **30,717** triangles after the Stage-10 safety core (budget 31k); the unchanged B1 test is **789 / 0**, core/world/ui PASS. New `test_hybrid_triposr_core.gd` 21/0; total **11 suites green**.
@@ -480,6 +482,12 @@ vertical 0.006→0.009 + fold 0.005; dorsal lateral 0.018→0.025, z 0.005→0.0
 and vertical 0.004; anal 0.014→0.020, z 0.003→0.005 and vertical 0.005; pelvic
 0.011→0.016 + z 0.004. Pectoral/body stages unchanged. Four-phase closeups
 show livelier fin tips seated at roots; all 11 suites green, GIF preview above.
+
+**Stage 18 — per-ray fin membrane ripple:** added small travelling ripple
+across each membrane's width (x-phase terms) on tail/dorsal/anal/pelvic and
+pectoral, all amplitude-gated with `t²` root falloff. Free edges now undulate
+independently instead of moving as one rigid sheet; no root separation or
+tearing in four-phase closeups/GIF. All 11 suites green.
 
 ### Local setup notes
 

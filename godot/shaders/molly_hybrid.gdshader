@@ -245,6 +245,8 @@ void vertex() {
 			lateral += sin(lag) * 0.043 * uSwimAmp * t * t * flex;
 			secondary_y += cos(root_phase - 0.25 - t * 1.25 * flex) * 0.009 * uSwimAmp * t * t * flex;
 			secondary_z += sin(root_phase - 0.15 - t * 1.15 * flex) * 0.005 * uSwimAmp * t * t * flex;
+			// Per-ray membrane ripple across the fan width (zero at root).
+			secondary_z += sin(root_phase - t * 1.05 * flex + v_fish_pos.x * 30.0) * 0.006 * uSwimAmp * t * t * flex;
 		} else if (uFinRole < 2.5) {
 			// Dorsal: small lateral flag + fore/aft trail, lagging the body.
 			float flex = max(0.35, uFinFlex);
@@ -254,6 +256,7 @@ void vertex() {
 			lateral += sin(lag) * 0.025 * uSwimAmp * t * t * flex;
 			secondary_z += cos(lag) * 0.008 * uSwimAmp * t * t * flex;
 			secondary_y += sin(lag + 0.4) * 0.004 * uSwimAmp * t * t * flex;
+			lateral += sin(lag + v_fish_pos.x * 26.0) * 0.006 * uSwimAmp * t * t * flex;
 		} else if (uFinRole < 3.5) {
 			// Anal fin / male gonopodium: short trailing flutter.
 			float flex = max(0.35, uFinFlex);
@@ -263,6 +266,7 @@ void vertex() {
 			lateral += sin(lag) * 0.020 * uSwimAmp * t * t * flex;
 			secondary_z += cos(lag) * 0.005 * uSwimAmp * t * t * flex;
 			secondary_y -= sin(lag + 0.5) * 0.005 * uSwimAmp * t * t * flex;
+			lateral += sin(lag + v_fish_pos.x * 32.0) * 0.005 * uSwimAmp * t * t * flex;
 		} else if (uFinRole < 4.5) {
 			// Pelvic pair: gentlest sculling trail.
 			float flex = max(0.35, uFinFlex);
@@ -271,6 +275,7 @@ void vertex() {
 			float lag = root_phase - 0.15 - t * 0.78 * flex;
 			lateral += sin(lag) * 0.016 * uSwimAmp * t * t * flex;
 			secondary_z -= cos(lag + 0.25) * 0.004 * uSwimAmp * t * t * flex;
+			lateral += sin(lag - v_fish_pos.x * 32.0) * 0.004 * uSwimAmp * t * t * flex;
 		} else {
 			// Pectoral fin: a moving skin sheet over the inpainted flank. The
 			// side sign selects the outward normal; sculling lifts the free
@@ -305,6 +310,7 @@ void vertex() {
 			secondary_z += rel_z * (sz - 1.0);
 			secondary_z -= 0.016 * uSwimAmp * t * t * flex * (0.55 + 0.45 * cos(root_phase + side * 0.55 + t * 0.90 * flex));
 			secondary_y += 0.016 * uSwimAmp * t * t * flex * cos(root_phase + side * 0.55 + 0.55 * flex);
+			secondary_z += sin(root_phase + side * 0.55 + t * 1.60 * flex + rel_y * 20.0) * 0.004 * uSwimAmp * t * t * flex;
 		}
 	}
 

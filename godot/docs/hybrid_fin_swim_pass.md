@@ -8,7 +8,7 @@ done; Stage 7 cut-gap fix done; Stage 8 belly/body vertical-seam alpha fix done
 watertight safety core done; Stage 11 dorsal-ridge split-normal crease +
 stronger ridge feathering done; Stage 12 close-up alpha edge smoothing +
 defringe done; Stage 13 tank highlight rolloff (AgX) done; Stage 14 tuned
-hybrid swim flexibility done; Stage 15 root-anchored fin phase done; Stage 16 pectoral scull phase anchored + tuned done; Stage 17 secondary fin flutter boosted done**. Still open: the tail/dorsal root highlight
+hybrid swim flexibility done; Stage 15 root-anchored fin phase done; Stage 16 pectoral scull phase anchored + tuned done; Stage 17 secondary fin flutter boosted done; Stage 18 per-ray membrane ripple done**. Still open: the tail/dorsal root highlight
 crescent, the visible shape gap between the hybrid body and the more organic
 TripoSR mesh as a full replacement, and any extra fin sculpts / true bone
 articulation.
@@ -691,6 +691,30 @@ Pectoral scull, body amplitude/envelope, and phase anchoring from Stages
 flutter more visibly while roots stay seated; no tears seen. Full 11-suite
 regression green (hybrid 552/0, molly 789/0, swim 46/0, pectoral 39/0,
 fin-flex 30/0, core 21/0, tank 56/0, lighting 34/0, core/world/ui PASS).
+
+## Stage 18 — per-ray fin membrane ripple (done)
+
+![Stage 18 per-ray membrane ripple before/after — four phases](../docs/previews/molly_hybrid_swim_ripple_stage18.png)
+
+Animated loop: ![Stage 18 swim loop GIF](../docs/previews/molly_hybrid_swim_loop_stage18.gif)
+
+Until now each fin moved mostly as one rigid sheet. Added a small travelling
+ripple across each membrane's width (x coordinate), so rays along one fin get
+slightly different phase and the free edge undulates like cloth. All terms
+are gated by `uSwimAmp * t*t*flex`, hence zero at roots and static when
+`uSwimAmp=0`:
+
+- tail: fore/aft `sin(root_phase - t*1.05*flex + x*30) * 0.006`;
+- dorsal: lateral `sin(lag + x*26) * 0.006`;
+- anal/gonopodium: lateral `sin(lag + x*32) * 0.005`;
+- pelvic pair: lateral `sin(lag - x*32) * 0.004`;
+- pectoral: fore/aft `sin(root_phase + side*0.55 + t*1.60*flex + rel_y*20) * 0.004`.
+
+Stage 14–17 bulk motion and root anchors remain. Four-phase closeup and GIF
+loop show slightly wavier free edges/tips, no visible root separation or
+mesh tearing. Full 11-suite regression green (hybrid 552/0, molly 789/0, swim
+46/0, pectoral 39/0, fin-flex 30/0, core 21/0, tank 56/0, lighting 34/0,
+core/world/ui PASS).
 
 ## Stage 1 limits (historical)
 
