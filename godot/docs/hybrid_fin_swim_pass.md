@@ -8,7 +8,7 @@ done; Stage 7 cut-gap fix done; Stage 8 belly/body vertical-seam alpha fix done
 watertight safety core done; Stage 11 dorsal-ridge split-normal crease +
 stronger ridge feathering done; Stage 12 close-up alpha edge smoothing +
 defringe done; Stage 13 tank highlight rolloff (AgX) done; Stage 14 tuned
-hybrid swim flexibility done; Stage 15 root-anchored fin phase done; Stage 16 pectoral scull phase anchored + tuned done**. Still open: the tail/dorsal root highlight
+hybrid swim flexibility done; Stage 15 root-anchored fin phase done; Stage 16 pectoral scull phase anchored + tuned done; Stage 17 secondary fin flutter boosted done**. Still open: the tail/dorsal root highlight
 crescent, the visible shape gap between the hybrid body and the more organic
 TripoSR mesh as a full replacement, and any extra fin sculpts / true bone
 articulation.
@@ -664,6 +664,31 @@ uses the body phase under the shoulder `root_phase = uSwimPhase - uFinRoot.z*6`:
 Close 3/4 Balloon silver with veil+sail+butterfly, amplitude 1.0 and four
 phases: pectoral fan sweeps through a wider scull arc with the body wave rather
 than an unrelated beat; root stays on flank, no visible crack. Full 11-suite
+regression green (hybrid 552/0, molly 789/0, swim 46/0, pectoral 39/0,
+fin-flex 30/0, core 21/0, tank 56/0, lighting 34/0, core/world/ui PASS).
+
+## Stage 17 — secondary fin flutter boosted (done)
+
+![Stage 17 secondary fin flutter before/after — 3/4 closeup, four phases](../docs/previews/molly_hybrid_swim_secondary_stage17.png)
+
+Animated four-phase ping-pong preview: ![Stage 17 swim loop GIF](../docs/previews/molly_hybrid_swim_loop_stage17.gif)
+
+After Stages 14–16 the body wave and pectoral scull were lively, but dorsal,
+anal, pelvic, and tail-membrane secondary motion was still small. Boosted
+only the free-edge secondary terms (all still `t²`-weighted and zero at roots):
+
+- tail fan: vertical flap `0.006 → 0.009`, added fore/aft fold
+  `sin(root_phase - 0.15 - t*1.15*flex) * 0.005`;
+- dorsal: lateral flag `0.018 → 0.025`, fore/aft trail `0.005 → 0.008`, added
+  vertical flutter `sin(lag+0.4) * 0.004`;
+- anal/gonopodium: lateral `0.014 → 0.020`, fore/aft `0.003 → 0.005`, added
+  vertical flutter `−sin(lag+0.5) * 0.005`;
+- pelvic pair: lateral `0.011 → 0.016`, added fore/aft
+  `−cos(lag+0.25) * 0.004`.
+
+Pectoral scull, body amplitude/envelope, and phase anchoring from Stages
+14–16 are unchanged. Four-phase 3/4 closeup: dorsal fan and pelvic/anal tips
+flutter more visibly while roots stay seated; no tears seen. Full 11-suite
 regression green (hybrid 552/0, molly 789/0, swim 46/0, pectoral 39/0,
 fin-flex 30/0, core 21/0, tank 56/0, lighting 34/0, core/world/ui PASS).
 

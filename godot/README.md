@@ -250,7 +250,9 @@ modular kit; B1 stays as the legacy/rollback path:
   [Stage-13 AgX tank highlight rolloff before/after](<../docs/previews/molly_hybrid_tank_tonemap_stage13.png>),
   [Stage-14 tuned hybrid swim flexibility before/after](<../docs/previews/molly_hybrid_swim_tune_stage14.png>),
   [Stage-15 root-anchored fin phase before/after](<../docs/previews/molly_hybrid_swim_phase_anchor_stage15.png>),
-  [Stage-16 pectoral scull phase anchored + tuned before/after](<../docs/previews/molly_hybrid_pectoral_scull_phase_stage16.png>)
+  [Stage-16 pectoral scull phase anchored + tuned before/after](<../docs/previews/molly_hybrid_pectoral_scull_phase_stage16.png>),
+  [Stage-17 secondary fin flutter before/after](<../docs/previews/molly_hybrid_swim_secondary_stage17.png>),
+  [Stage-17 animated swim loop GIF](<../docs/previews/molly_hybrid_swim_loop_stage17.gif>)
 
 At this checkpoint: `test_molly_hybrid.gd` **552 checks / 0 fails**, max active
 **30,717** triangles after the Stage-10 safety core (budget 31k); the unchanged B1 test is **789 / 0**, core/world/ui PASS. New `test_hybrid_triposr_core.gd` 21/0; total **11 suites green**.
@@ -471,6 +473,13 @@ and flex-scaled tip lag 1.25; lift 0.030/0.010→0.034/0.011 per fin kind;
 trail/beat 0.014/0.015→0.016/0.016. Zero-root lift/rest offset kept. Four-phase
 close 3/4 check shows wider coherent scull with roots seated. All 11 suites
 green; preview linked above.
+
+**Stage 17 — secondary fin flutter boosted:** increased free-edge flutter on
+tail membrane, dorsal, anal and pelvic (all zero at roots, `t²`): tail
+vertical 0.006→0.009 + fold 0.005; dorsal lateral 0.018→0.025, z 0.005→0.008
+and vertical 0.004; anal 0.014→0.020, z 0.003→0.005 and vertical 0.005; pelvic
+0.011→0.016 + z 0.004. Pectoral/body stages unchanged. Four-phase closeups
+show livelier fin tips seated at roots; all 11 suites green, GIF preview above.
 
 ### Local setup notes
 

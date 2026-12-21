@@ -243,30 +243,34 @@ void vertex() {
 			float t = clamp(back / 0.36, 0.0, 1.0);
 			float lag = root_phase - 0.20 - t * 1.80 * flex;
 			lateral += sin(lag) * 0.043 * uSwimAmp * t * t * flex;
-			secondary_y += cos(root_phase - 0.25 - t * 1.25 * flex) * 0.006 * uSwimAmp * t * t * flex;
+			secondary_y += cos(root_phase - 0.25 - t * 1.25 * flex) * 0.009 * uSwimAmp * t * t * flex;
+			secondary_z += sin(root_phase - 0.15 - t * 1.15 * flex) * 0.005 * uSwimAmp * t * t * flex;
 		} else if (uFinRole < 2.5) {
 			// Dorsal: small lateral flag + fore/aft trail, lagging the body.
 			float flex = max(0.35, uFinFlex);
 			float up = max(v_fish_pos.y - uFinRoot.y, 0.0);
 			float t = clamp(up / 0.24, 0.0, 1.0);
 			float lag = root_phase - 0.35 - t * 1.10 * flex;
-			lateral += sin(lag) * 0.018 * uSwimAmp * t * t * flex;
-			secondary_z += cos(lag) * 0.005 * uSwimAmp * t * t * flex;
+			lateral += sin(lag) * 0.025 * uSwimAmp * t * t * flex;
+			secondary_z += cos(lag) * 0.008 * uSwimAmp * t * t * flex;
+			secondary_y += sin(lag + 0.4) * 0.004 * uSwimAmp * t * t * flex;
 		} else if (uFinRole < 3.5) {
 			// Anal fin / male gonopodium: short trailing flutter.
 			float flex = max(0.35, uFinFlex);
 			float down = max(uFinRoot.y - v_fish_pos.y, 0.0);
 			float t = clamp(down / 0.17, 0.0, 1.0);
 			float lag = root_phase - 0.20 - t * 0.90 * flex;
-			lateral += sin(lag) * 0.014 * uSwimAmp * t * t * flex;
-			secondary_z += cos(lag) * 0.003 * uSwimAmp * t * t * flex;
+			lateral += sin(lag) * 0.020 * uSwimAmp * t * t * flex;
+			secondary_z += cos(lag) * 0.005 * uSwimAmp * t * t * flex;
+			secondary_y -= sin(lag + 0.5) * 0.005 * uSwimAmp * t * t * flex;
 		} else if (uFinRole < 4.5) {
 			// Pelvic pair: gentlest sculling trail.
 			float flex = max(0.35, uFinFlex);
 			float down = max(uFinRoot.y - v_fish_pos.y, 0.0);
 			float t = clamp(down / 0.14, 0.0, 1.0);
 			float lag = root_phase - 0.15 - t * 0.78 * flex;
-			lateral += sin(lag) * 0.011 * uSwimAmp * t * t * flex;
+			lateral += sin(lag) * 0.016 * uSwimAmp * t * t * flex;
+			secondary_z -= cos(lag + 0.25) * 0.004 * uSwimAmp * t * t * flex;
 		} else {
 			// Pectoral fin: a moving skin sheet over the inpainted flank. The
 			// side sign selects the outward normal; sculling lifts the free

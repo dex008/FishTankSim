@@ -53,6 +53,7 @@ Previews:
 - [Stage-14 tuned hybrid swim flexibility before/after](../docs/previews/molly_hybrid_swim_tune_stage14.png)
 - [Stage-15 root-anchored fin phase before/after](../docs/previews/molly_hybrid_swim_phase_anchor_stage15.png)
 - [Stage-16 pectoral scull phase anchored + tuned before/after](../docs/previews/molly_hybrid_pectoral_scull_phase_stage16.png)
+- [Stage-17 secondary fin flutter before/after](../docs/previews/molly_hybrid_swim_secondary_stage17.png) + [animated swim loop](../docs/previews/molly_hybrid_swim_loop_stage17.gif)
 
 ### Reference-led colour pass (after the first Phase 2 commit)
 
@@ -362,6 +363,13 @@ the shoulder (`root_phase + side*0.55 + t*1.25*flex`), lift **0.030/0.010 →
 0.034/0.011 per fin kind**, trail/beat 0.014/0.015→0.016/0.016. Opposing left/
 right phase and zero-root lift preserved. Close 3/4 four-phase check shows a
 wider coherent scull arc with seated roots. All 11 suites green.
+
+**Stage 17 secondary fin flutter:** boosted free-edge flutter on tail/dorsal/
+anal/pelvic (roots still zero, `t²`): tail vertical flap 0.006→0.009 + fold
+0.005; dorsal lateral 0.018→0.025, z 0.005→0.008 + vertical 0.004; anal
+0.014→0.020, z 0.003→0.005 + vertical 0.005; pelvic 0.011→0.016 + z 0.004.
+Four-phase closeups show livelier dorsal/pelvic/anal tips with roots seated.
+All 11 suites green.
 
 ## Known limitations (read before calling Phase 2 finished)
 
