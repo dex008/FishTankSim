@@ -232,20 +232,24 @@ void vertex() {
 	// is zero at the fin's root and grows toward the free edge (t²), so no
 	// visible crack opens at the attachment while long fins trail and flutter.
 	if (uFinRole > 0.5) {
+		// Phase of the body's travelling wave where this fin is attached.
+		// Secondary motion starts in step with that and accumulates extra
+		// lag toward the free edge (no phase jump at the root).
+		float root_phase = uSwimPhase - uFinRoot.z * 6.0;
 		if (uFinRole < 1.5) {
 			// Tail fan: extra tip lag/flex beyond the peduncle wave.
 			float flex = max(0.35, uFinFlex);
 			float back = max(uFinRoot.z - z, 0.0);
 			float t = clamp(back / 0.36, 0.0, 1.0);
-			float lag = uSwimPhase - 1.05 - t * 1.45 * flex;
+			float lag = root_phase - 0.20 - t * 1.80 * flex;
 			lateral += sin(lag) * 0.043 * uSwimAmp * t * t * flex;
-			secondary_y += cos(uSwimPhase * 0.85 - t * 1.10 * flex) * 0.006 * uSwimAmp * t * t * flex;
+			secondary_y += cos(root_phase - 0.25 - t * 1.25 * flex) * 0.006 * uSwimAmp * t * t * flex;
 		} else if (uFinRole < 2.5) {
 			// Dorsal: small lateral flag + fore/aft trail, lagging the body.
 			float flex = max(0.35, uFinFlex);
 			float up = max(v_fish_pos.y - uFinRoot.y, 0.0);
 			float t = clamp(up / 0.24, 0.0, 1.0);
-			float lag = uSwimPhase - 0.85 - t * 0.90 * flex;
+			float lag = root_phase - 0.35 - t * 1.10 * flex;
 			lateral += sin(lag) * 0.018 * uSwimAmp * t * t * flex;
 			secondary_z += cos(lag) * 0.005 * uSwimAmp * t * t * flex;
 		} else if (uFinRole < 3.5) {
@@ -253,7 +257,7 @@ void vertex() {
 			float flex = max(0.35, uFinFlex);
 			float down = max(uFinRoot.y - v_fish_pos.y, 0.0);
 			float t = clamp(down / 0.17, 0.0, 1.0);
-			float lag = uSwimPhase - 1.25 - t * 0.85 * flex;
+			float lag = root_phase - 0.20 - t * 0.90 * flex;
 			lateral += sin(lag) * 0.014 * uSwimAmp * t * t * flex;
 			secondary_z += cos(lag) * 0.003 * uSwimAmp * t * t * flex;
 		} else if (uFinRole < 4.5) {
@@ -261,7 +265,7 @@ void vertex() {
 			float flex = max(0.35, uFinFlex);
 			float down = max(uFinRoot.y - v_fish_pos.y, 0.0);
 			float t = clamp(down / 0.14, 0.0, 1.0);
-			float lag = uSwimPhase - 1.55 - t * 0.70 * flex;
+			float lag = root_phase - 0.15 - t * 0.78 * flex;
 			lateral += sin(lag) * 0.011 * uSwimAmp * t * t * flex;
 		} else {
 			// Pectoral fin: a moving skin sheet over the inpainted flank. The

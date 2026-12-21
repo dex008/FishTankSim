@@ -8,7 +8,7 @@ done; Stage 7 cut-gap fix done; Stage 8 belly/body vertical-seam alpha fix done
 watertight safety core done; Stage 11 dorsal-ridge split-normal crease +
 stronger ridge feathering done; Stage 12 close-up alpha edge smoothing +
 defringe done; Stage 13 tank highlight rolloff (AgX) done; Stage 14 tuned
-hybrid swim flexibility done**. Still open: the tail/dorsal root highlight
+hybrid swim flexibility done; Stage 15 root-anchored fin phase done**. Still open: the tail/dorsal root highlight
 crescent, the visible shape gap between the hybrid body and the more organic
 TripoSR mesh as a full replacement, and any extra fin sculpts / true bone
 articulation.
@@ -621,6 +621,29 @@ close 3/4 phases of veil+sail+butterfly keep tail/dorsal/pectoral bases
 attached. Full 11-suite regression green (hybrid 552/0, molly 789/0, swim
 46/0, pectoral 39/0, fin-flex 30/0, core 21/0, tank 56/0, lighting 34/0,
 core/world/ui PASS). Static recipes (`uSwimAmp=0`) remain unchanged.
+
+## Stage 15 — root-anchored fin secondary phase (done)
+
+![Stage 15 fin phase anchored at root before/after — four phases](../docs/previews/molly_hybrid_swim_phase_anchor_stage15.png)
+
+Stage 14 made the body wave livelier, but every fin's secondary swing used a
+fixed phase offset unrelated to the travelling wave at its root. Tail, dorsal,
+anal and pelvic secondary lags now start from
+`root_phase = uSwimPhase - uFinRoot.z * 6.0` (the body wave phase at the fin
+anchor) and accumulate extra lag toward the free edge:
+
+- tail `root_phase - 0.20 - t*1.80*flex`; vertical flutter `root_phase - 0.25 - t*1.25*flex`;
+- dorsal `root_phase - 0.35 - t*1.10*flex`;
+- anal `root_phase - 0.20 - t*0.90*flex`;
+- pelvic `root_phase - 0.15 - t*0.78*flex`.
+
+Amplitude/envelope from Stage 14 are unchanged. Root displacement is still
+zero (`t²`), and the extra tip lag is larger than before, so the fin trails
+the body from the same phase instead of flicking with an independent offset.
+Four-phase top and close 3/4 renders show the tail/dorsal base staying seated
+and smoother trailing; Normal silver and Balloon silver both verified. Full
+11-suite regression green (hybrid 552/0, molly 789/0, swim 46/0, pectoral
+39/0, fin-flex 30/0, core 21/0, tank 56/0, lighting 34/0, core/world/ui PASS).
 
 ## Stage 1 limits (historical)
 

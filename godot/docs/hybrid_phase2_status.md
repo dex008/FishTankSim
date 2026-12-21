@@ -51,6 +51,7 @@ Previews:
 - [Stage-12 alpha edge smoothing before/after](../docs/previews/molly_hybrid_alpha_edges_stage12.png)
 - [Stage-13 AgX tank highlight rolloff before/after](../docs/previews/molly_hybrid_tank_tonemap_stage13.png)
 - [Stage-14 tuned hybrid swim flexibility before/after](../docs/previews/molly_hybrid_swim_tune_stage14.png)
+- [Stage-15 root-anchored fin phase before/after](../docs/previews/molly_hybrid_swim_phase_anchor_stage15.png)
 
 ### Reference-led colour pass (after the first Phase 2 commit)
 
@@ -348,6 +349,12 @@ stay anchored (`t²` secondary motion). Compared at amp 1.0, four phases:
 Normal/Balloon tail stroke wider and rear-body bend earlier; 3/4 closeup photos
 show roots attached. Static previews unchanged; all 11 suites green. The
 procedural v3 experiments remain scratch only. Preview linked above.
+
+**Stage 15 root-anchored fin secondary phase:** tail/dorsal/anal/pelvic
+secondary swing now starts at `root_phase = uSwimPhase - uFinRoot.z*6.0`
+(body wave phase at the fin anchor) with longer trailing lag; amplitudes stay
+at Stage-14 values, root displacement remains zero. Four-phase top/close 3/4
+renders confirm seated roots and smoother fin trailing. All 11 suites green.
 
 ## Known limitations (read before calling Phase 2 finished)
 
