@@ -86,6 +86,7 @@ static func create_tank_record(preset_id: String, opts: Dictionary = {}) -> Dict
 		"id": new_tank_id(),
 		"name": raw_name,
 		"presetId": pid,
+		"aquascape": str(preset.get("aquascape", "classic")),
 		"createdAt": now,
 		"updatedAt": now,
 		"layoutSeed": 7,
@@ -113,6 +114,7 @@ static func normalize_tank_record(raw: Variant) -> Dictionary:
 		"id": base["id"],
 		"name": preset["label"],
 		"presetId": pid,
+		"aquascape": str(base.get("aquascape", "classic")),
 		"createdAt": base["createdAt"],
 		"updatedAt": base["updatedAt"],
 		"layoutSeed": 7,
@@ -137,6 +139,9 @@ static func normalize_tank_record(raw: Variant) -> Dictionary:
 	var seed_val := _num_or(r.get("layoutSeed", null), 0.0)
 	if seed_val != 0.0:
 		rec["layoutSeed"] = int(seed_val)
+	var raw_aquascape := str(r.get("aquascape", ""))
+	if TSData.AQUASCAPE_ORDER.has(raw_aquascape):
+		rec["aquascape"] = raw_aquascape
 
 	# Fish: raw keys overwrite, missing/invalid kinds become 0 (same as JS).
 	var raw_fish = r.get("fish", null)
@@ -175,6 +180,8 @@ static func sanitize_record(record: Dictionary) -> Dictionary:
 		pid = TSData.DEFAULT_PRESET
 	record["presetId"] = pid
 	var p: Dictionary = TSData.TANK_PRESETS[pid]
+	if not TSData.AQUASCAPE_ORDER.has(str(record.get("aquascape", ""))):
+		record["aquascape"] = str(p.get("aquascape", "classic"))
 	var s: Dictionary = record["sim"]
 	if not TSData.SUBSTRATES.has(str(s.get("substrate", ""))):
 		s["substrate"] = p["substrate"]

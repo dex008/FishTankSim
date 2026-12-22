@@ -14,7 +14,8 @@ func approx(a: float, b: float, eps := 0.0001) -> bool:
 
 func _initialize() -> void:
 	# Catalogs and presets
-	check(TSData.TANK_PRESET_ORDER.size() == 8, "8 tank presets")
+	check(TSData.TANK_PRESET_ORDER.size() == 12, "12 tank presets (8 sizes + 4 aquascape styles)")
+	check(TSData.AQUASCAPE_ORDER.size() == 5, "5 aquascape layouts incl. classic")
 	check(TSData.PLANT_ORDER.size() == 10, "10 plant species")
 	check(TSData.LIGHT_ORDER.size() == 5, "5 light models")
 	check(TSData.FILTER_ORDER.size() == 5, "5 filters")
@@ -24,6 +25,14 @@ func _initialize() -> void:
 	check(int(TSData.tank_volumes("standard40")["water"]) == 36, "standard40 water 36 L")
 	check(int(TSData.tank_volumes("nano")["water"]) == 17, "nano water 17 L")
 	check(int(TSData.tank_volumes("standard90")["water"]) == 82, "standard90 water 82 L")
+	for pair in [["iwagumi60", "iwagumi"], ["jungle60", "jungle"], ["dutch60", "dutch"], ["biotope45", "biotope"]]:
+		var ar := TSModel.create_tank_record(str(pair[0]))
+		check(str(ar["aquascape"]) == str(pair[1]), str(pair[0]) + " has " + str(pair[1]) + " aquascape layout")
+	check(str(TSModel.create_tank_record("standard40")["aquascape"]) == "classic", "legacy presets keep classic layout")
+	var custom_scap := TSModel.normalize_tank_record({"id": "custom-1", "presetId": "iwagumi60", "aquascape": "jungle", "fish": {"tetra": 4}})
+	check(str(custom_scap["aquascape"]) == "jungle", "per-tank aquascape override survives normalization")
+	var bad_scap := TSModel.normalize_tank_record({"id": "bad-1", "presetId": "dutch60", "aquascape": "bogus"})
+	check(str(bad_scap["aquascape"]) == "dutch", "invalid aquascape falls back to preset style")
 
 	# Record creation
 	var r := TSModel.create_tank_record("standard40", {"name": "Test tank"})

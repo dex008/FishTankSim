@@ -61,6 +61,7 @@ Previews:
 - [Stage-22 Android APK rebuild & static verification](android_stage22_verification.md)
 - [Stage-23 release package notes](release_stage23.md)
 - [Stage-24 Plants care touch target, distinct lamp beams, open-top rim](stage24_ui_lighting_physics.md)
+- [Stage-25 default aquascape tanks: Iwagumi / Jungle / Dutch / River biotope](aquascape_presets_stage25.md)
 
 ### Reference-led colour pass (after the first Phase 2 commit)
 

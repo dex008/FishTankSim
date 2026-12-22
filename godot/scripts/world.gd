@@ -83,6 +83,196 @@ const FROGBIT_LAYOUT := [
 	{"seed": 313, "x": 0.75, "z": 0.10, "scale": 0.90, "ry": 1.3}
 ]
 
+# ---- Aquascape styles (per-tank `record["aquascape"]`) --------------------
+# Iwagumi: one dominant seiryu stone, two supporting stones, smaller accents,
+# no wood, open sand and broad Monte Carlo carpet groups.
+const IWAGUMI_ROCKS := [
+	{"type": "seiryu_iwa", "seed": 501, "x": -0.55, "z": -0.08, "sy": 1.12, "sx": 0.78, "sz": 0.58, "ry": 0.25},
+	{"type": "seiryu_iwa", "seed": 503, "x": 0.55, "z": -0.22, "sy": 0.82, "sx": 0.58, "sz": 0.46, "ry": 1.10},
+	{"type": "seiryu_iwa", "seed": 507, "x": -1.25, "z": 0.28, "sy": 0.38, "sx": 0.34, "sz": 0.28, "ry": 1.80},
+	{"type": "seiryu_iwa", "seed": 509, "x": 1.15, "z": 0.25, "sy": 0.31, "sx": 0.29, "sz": 0.25, "ry": 0.60},
+	{"type": "seiryu_iwa", "seed": 511, "x": -0.08, "z": 0.36, "sy": 0.23, "sx": 0.25, "sz": 0.22, "ry": 2.40},
+	{"type": "seiryu_iwa", "seed": 513, "x": -0.95, "z": -0.45, "sy": 0.27, "sx": 0.25, "sz": 0.23, "ry": 0.90}
+]
+const IWAGUMI_PLANTS := [
+	{"kind": "bucephalandra", "seed": 531, "x": -0.58, "z": 0.04, "off": 0.64, "scale": 0.78, "ry": 0.2, "opts": {}},
+	{"kind": "bucephalandra", "seed": 533, "x": 0.58, "z": -0.08, "off": 0.44, "scale": 0.74, "ry": 1.4, "opts": {}},
+	{"kind": "bucephalandra", "seed": 535, "x": -1.25, "z": 0.38, "off": 0.14, "scale": 0.68, "ry": 2.1, "opts": {}},
+	{"kind": "bucephalandra", "seed": 537, "x": 1.12, "z": 0.32, "off": 0.12, "scale": 0.66, "ry": 0.7, "opts": {}},
+	{"kind": "anubias", "seed": 539, "x": -1.50, "z": 0.15, "off": 0.10, "scale": 0.72, "ry": 0.9, "opts": {}},
+	{"kind": "anubias", "seed": 541, "x": 0.15, "z": 0.28, "off": 0.12, "scale": 0.68, "ry": 2.0, "opts": {}},
+	{"kind": "anubias", "seed": 545, "x": 1.42, "z": 0.10, "off": 0.10, "scale": 0.66, "ry": 1.3, "opts": {}},
+	{"kind": "cryptocoryne", "seed": 547, "x": -0.25, "z": 0.22, "off": 0.015, "scale": 0.62, "ry": 0.4, "opts": {}},
+	{"kind": "cryptocoryne", "seed": 549, "x": 0.85, "z": 0.16, "off": 0.015, "scale": 0.58, "ry": 2.1, "opts": {}},
+	{"kind": "anubias", "seed": 555, "x": -1.55, "z": -0.16, "off": 0.08, "scale": 0.64, "ry": 1.1, "opts": {}},
+	{"kind": "anubias", "seed": 557, "x": 1.50, "z": -0.20, "off": 0.08, "scale": 0.62, "ry": 2.4, "opts": {}},
+	{"kind": "bucephalandra", "seed": 559, "x": -0.22, "z": -0.44, "off": 0.12, "scale": 0.64, "ry": 0.6, "opts": {}}
+]
+const IWAGUMI_MONTE := [
+	{"seed": 551, "x": 0.00, "z": 0.76, "opts": {"radiusX": 2.08, "radiusZ": 0.50, "count": 1300, "scale": 1.22, "rect": true}},
+	{"seed": 553, "x": 0.00, "z": 0.26, "opts": {"radiusX": 1.85, "radiusZ": 0.24, "count": 600, "scale": 1.16, "rect": true}},
+	{"seed": 557, "x": 0.00, "z": -0.12, "opts": {"radiusX": 1.60, "radiusZ": 0.20, "count": 450, "scale": 1.12, "rect": true}}
+]
+const IWAGUMI_MOSS := [
+	{"seed": 571, "x": -0.50, "z": -0.04, "off": 0.58, "opts": {"radiusX": 0.16, "radiusY": 0.08, "radiusZ": 0.13, "count": 160}},
+	{"seed": 573, "x": 0.55, "z": -0.20, "off": 0.38, "opts": {"radiusX": 0.15, "radiusY": 0.08, "radiusZ": 0.13, "count": 140}},
+	{"seed": 577, "x": -0.95, "z": -0.45, "off": 0.16, "opts": {"radiusX": 0.12, "radiusY": 0.07, "radiusZ": 0.11, "count": 120}}
+]
+const IWAGUMI_FROG := [
+	{"seed": 581, "x": -0.90, "z": -0.10, "scale": 0.72, "ry": 0.4},
+	{"seed": 583, "x": 1.05, "z": 0.20, "scale": 0.68, "ry": 1.7}
+]
+
+# Jungle: dense tangled wood, lava/rock bases, tall vallisneria + egeria back,
+# ferns/anubias on wood and many floating frogbit patches.
+const JUNGLE_ROCKS := [
+	{"type": "lava", "seed": 601, "x": -1.35, "z": 0.15, "sy": 0.38, "sx": 0.42, "sz": 0.34, "ry": 0.5},
+	{"type": "lava", "seed": 603, "x": 1.40, "z": 0.22, "sy": 0.32, "sx": 0.36, "sz": 0.30, "ry": 1.7},
+	{"type": "dragon", "seed": 607, "x": 0.25, "z": 0.30, "sy": 0.44, "sx": 0.45, "sz": 0.35, "ry": 2.1},
+	{"type": "seiryu", "seed": 611, "x": -0.55, "z": -0.42, "sy": 0.34, "sx": 0.34, "sz": 0.30, "ry": 0.8},
+	{"type": "manten", "seed": 613, "x": 1.05, "z": -0.40, "sy": 0.30, "sx": 0.30, "sz": 0.26, "ry": 1.1},
+	{"type": "lava", "seed": 617, "x": -1.55, "z": 0.62, "sy": 0.22, "sx": 0.26, "sz": 0.22, "ry": 2.4}
+]
+const JUNGLE_WOODS := [
+	{"type": "spiderwood", "seed": 631, "x": -1.40, "z": 0.00, "scale": 1.05, "ry": 0.4},
+	{"type": "manzanita", "seed": 633, "x": 1.35, "z": -0.05, "scale": 1.00, "ry": 1.7},
+	{"type": "malaysian", "seed": 635, "x": 0.15, "z": -0.30, "scale": 1.00, "ry": 0.8},
+	{"type": "driftwood", "seed": 637, "x": -1.70, "z": 0.55, "scale": 0.75, "ry": 1.0},
+	{"type": "cholla", "seed": 639, "x": 1.72, "z": 0.45, "scale": 0.70, "ry": 0.3},
+	{"type": "spiderwood", "seed": 641, "x": 0.60, "z": -0.45, "scale": 0.65, "ry": 2.2},
+	{"type": "driftwood", "seed": 643, "x": -0.65, "z": 0.42, "scale": 0.52, "ry": 2.0}
+]
+const JUNGLE_PLANTS := [
+	{"kind": "vallisneria", "seed": 651, "x": -1.45, "z": -0.62, "off": 0.0, "scale": 0.95, "ry": 0.3, "opts": {"height": 2.25, "leaves": 8}},
+	{"kind": "vallisneria", "seed": 653, "x": -0.60, "z": -0.70, "off": 0.0, "scale": 0.88, "ry": 1.6, "opts": {"height": 2.10, "leaves": 7}},
+	{"kind": "vallisneria", "seed": 655, "x": 0.35, "z": -0.65, "off": 0.0, "scale": 0.92, "ry": 0.7, "opts": {"height": 2.20, "leaves": 8}},
+	{"kind": "vallisneria", "seed": 657, "x": 1.35, "z": -0.58, "off": 0.0, "scale": 0.86, "ry": 2.1, "opts": {"height": 2.05, "leaves": 7}},
+	{"kind": "egeria", "seed": 659, "x": -0.95, "z": -0.42, "off": 0.0, "scale": 0.90, "ry": 0.4, "opts": {"height": 1.85, "stems": 4}},
+	{"kind": "egeria", "seed": 661, "x": 0.90, "z": -0.38, "off": 0.0, "scale": 0.88, "ry": 1.3, "opts": {"height": 1.80, "stems": 4}},
+	{"kind": "egeria", "seed": 663, "x": 1.55, "z": -0.15, "off": 0.0, "scale": 0.78, "ry": 2.0, "opts": {"height": 1.55, "stems": 3}},
+	{"kind": "javafern", "seed": 667, "x": -1.40, "z": 0.04, "off": 0.44, "scale": 0.88, "ry": 0.3, "opts": {}},
+	{"kind": "javafern", "seed": 669, "x": 1.35, "z": -0.02, "off": 0.42, "scale": 0.85, "ry": 1.7, "opts": {}},
+	{"kind": "javafern", "seed": 673, "x": 0.18, "z": -0.25, "off": 0.40, "scale": 0.80, "ry": 0.9, "opts": {}},
+	{"kind": "javafern", "seed": 677, "x": -0.65, "z": 0.44, "off": 0.18, "scale": 0.72, "ry": 2.1, "opts": {}},
+	{"kind": "anubias", "seed": 679, "x": -1.62, "z": 0.40, "off": 0.14, "scale": 0.76, "ry": 0.5, "opts": {}},
+	{"kind": "anubias", "seed": 683, "x": 1.60, "z": 0.34, "off": 0.14, "scale": 0.74, "ry": 1.8, "opts": {}},
+	{"kind": "anubias", "seed": 687, "x": 0.68, "z": 0.30, "off": 0.16, "scale": 0.70, "ry": 2.2, "opts": {}},
+	{"kind": "cryptocoryne", "seed": 691, "x": -0.90, "z": 0.50, "off": 0.015, "scale": 0.90, "ry": 0.4, "opts": {}},
+	{"kind": "cryptocoryne", "seed": 693, "x": 0.90, "z": 0.50, "off": 0.015, "scale": 0.86, "ry": 1.9, "opts": {}},
+	{"kind": "cryptocoryne", "seed": 697, "x": 0.05, "z": 0.58, "off": 0.015, "scale": 0.78, "ry": 1.1, "opts": {}},
+	{"kind": "rotala", "seed": 701, "x": -0.20, "z": -0.18, "off": 0.0, "scale": 0.84, "ry": 0.3, "opts": {"height": 1.15, "stems": 3}},
+	{"kind": "rotala", "seed": 703, "x": 1.05, "z": -0.12, "off": 0.0, "scale": 0.80, "ry": 1.5, "opts": {"height": 1.05, "stems": 3}},
+	{"kind": "bucephalandra", "seed": 709, "x": 0.05, "z": 0.32, "off": 0.20, "scale": 0.74, "ry": 0.8, "opts": {}},
+	{"kind": "bucephalandra", "seed": 711, "x": 1.12, "z": 0.26, "off": 0.18, "scale": 0.70, "ry": 2.0, "opts": {}}
+]
+const JUNGLE_MONTE := [
+	{"seed": 719, "x": -1.25, "z": 0.78, "opts": {"radiusX": 0.40, "radiusZ": 0.18, "count": 180}},
+	{"seed": 727, "x": 0.95, "z": 0.80, "opts": {"radiusX": 0.42, "radiusZ": 0.18, "count": 180}}
+]
+const JUNGLE_MOSS := [
+	{"seed": 733, "x": -1.40, "z": 0.04, "off": 0.38, "opts": {"radiusX": 0.20, "radiusY": 0.10, "radiusZ": 0.16, "count": 240}},
+	{"seed": 737, "x": 0.18, "z": -0.24, "off": 0.34, "opts": {"radiusX": 0.22, "radiusY": 0.10, "radiusZ": 0.17, "count": 240}},
+	{"seed": 739, "x": 1.35, "z": 0.00, "off": 0.34, "opts": {"radiusX": 0.18, "radiusY": 0.10, "radiusZ": 0.15, "count": 200}}
+]
+const JUNGLE_FROG := [
+	{"seed": 743, "x": -1.35, "z": 0.25, "scale": 0.88, "ry": 0.4},
+	{"seed": 747, "x": -0.45, "z": -0.25, "scale": 0.82, "ry": 2.0},
+	{"seed": 751, "x": 0.55, "z": 0.20, "scale": 0.90, "ry": 1.2},
+	{"seed": 757, "x": 1.45, "z": -0.15, "scale": 0.78, "ry": 2.6}
+]
+
+# Dutch: three stem-plant terraces/colour groups, six crypts as mid-row
+# contrast, small foreground Monte Carlo groups and only three low accent stones.
+const DUTCH_ROCKS := [
+	{"type": "manten", "seed": 801, "x": -1.72, "z": 0.25, "sy": 0.20, "sx": 0.22, "sz": 0.20, "ry": 0.4},
+	{"type": "manten", "seed": 803, "x": 1.70, "z": 0.28, "sy": 0.18, "sx": 0.20, "sz": 0.18, "ry": 1.5},
+	{"type": "lava", "seed": 807, "x": 0.02, "z": -0.30, "sy": 0.16, "sx": 0.18, "sz": 0.16, "ry": 2.1}
+]
+const DUTCH_PLANTS := [
+	{"kind": "rotala", "seed": 811, "x": -1.65, "z": -0.60, "off": 0.0, "scale": 0.95, "ry": 0.2, "opts": {"height": 1.55, "stems": 9, "tint": "red", "leaf_size": 1.2}},
+	{"kind": "rotala", "seed": 813, "x": -1.25, "z": -0.64, "off": 0.0, "scale": 0.95, "ry": 1.4, "opts": {"height": 1.65, "stems": 9, "tint": "red", "leaf_size": 1.2}},
+	{"kind": "rotala", "seed": 817, "x": -0.98, "z": -0.60, "off": 0.0, "scale": 0.92, "ry": 0.6, "opts": {"height": 1.38, "stems": 7, "tint": "orange", "leaf_size": 1.15}},
+	{"kind": "rotala", "seed": 819, "x": -0.62, "z": -0.62, "off": 0.0, "scale": 0.92, "ry": 1.2, "opts": {"height": 1.48, "stems": 8, "tint": "orange", "leaf_size": 1.2}},
+	{"kind": "rotala", "seed": 823, "x": -0.28, "z": -0.64, "off": 0.0, "scale": 0.90, "ry": 2.1, "opts": {"height": 1.28, "stems": 8, "tint": "orange", "leaf_size": 1.15}},
+	{"kind": "rotala", "seed": 825, "x": 0.00, "z": -0.56, "off": 0.0, "scale": 0.92, "ry": 1.1, "opts": {"height": 1.42, "stems": 9, "tint": "green", "leaf_size": 1.18}},
+	{"kind": "rotala", "seed": 829, "x": 0.25, "z": -0.68, "off": 0.0, "scale": 0.94, "ry": 0.4, "opts": {"height": 1.55, "stems": 10, "tint": "lime", "leaf_size": 1.2}},
+	{"kind": "rotala", "seed": 831, "x": 0.64, "z": -0.65, "off": 0.0, "scale": 0.96, "ry": 1.9, "opts": {"height": 1.78, "stems": 10, "tint": "green", "leaf_size": 1.2}},
+	{"kind": "rotala", "seed": 833, "x": 1.04, "z": -0.66, "off": 0.0, "scale": 0.94, "ry": 0.8, "opts": {"height": 1.65, "stems": 10, "tint": "lime", "leaf_size": 1.2}},
+	{"kind": "rotala", "seed": 837, "x": 1.42, "z": -0.62, "off": 0.0, "scale": 0.92, "ry": 1.6, "opts": {"height": 1.48, "stems": 9, "tint": "orange", "leaf_size": 1.15}},
+	{"kind": "rotala", "seed": 839, "x": 1.68, "z": -0.52, "off": 0.0, "scale": 0.90, "ry": 2.4, "opts": {"height": 1.35, "stems": 8, "tint": "red", "leaf_size": 1.2}},
+	{"kind": "cryptocoryne", "seed": 839, "x": -1.50, "z": -0.22, "off": 0.015, "scale": 0.92, "ry": 0.3, "opts": {}},
+	{"kind": "cryptocoryne", "seed": 841, "x": -1.05, "z": -0.20, "off": 0.015, "scale": 1.02, "ry": 1.2, "opts": {}},
+	{"kind": "cryptocoryne", "seed": 843, "x": -0.62, "z": -0.16, "off": 0.015, "scale": 1.06, "ry": 2.0, "opts": {}},
+	{"kind": "cryptocoryne", "seed": 845, "x": -0.18, "z": -0.18, "off": 0.015, "scale": 1.00, "ry": 0.6, "opts": {}},
+	{"kind": "cryptocoryne", "seed": 847, "x": 0.28, "z": -0.16, "off": 0.015, "scale": 1.02, "ry": 1.5, "opts": {}},
+	{"kind": "cryptocoryne", "seed": 849, "x": 0.74, "z": -0.18, "off": 0.015, "scale": 1.06, "ry": 2.4, "opts": {}},
+	{"kind": "cryptocoryne", "seed": 851, "x": 1.20, "z": -0.16, "off": 0.015, "scale": 1.02, "ry": 0.9, "opts": {}},
+	{"kind": "cryptocoryne", "seed": 855, "x": 1.60, "z": -0.18, "off": 0.015, "scale": 0.96, "ry": 1.8, "opts": {}},
+	{"kind": "javafern", "seed": 857, "x": -1.25, "z": 0.10, "off": 0.04, "scale": 0.90, "ry": 0.4, "opts": {}},
+	{"kind": "javafern", "seed": 859, "x": -0.20, "z": 0.12, "off": 0.04, "scale": 0.86, "ry": 1.3, "opts": {}},
+	{"kind": "javafern", "seed": 863, "x": 0.90, "z": 0.12, "off": 0.04, "scale": 0.88, "ry": 2.0, "opts": {}},
+	{"kind": "anubias", "seed": 867, "x": -0.68, "z": 0.22, "off": 0.04, "scale": 0.80, "ry": 0.5, "opts": {}},
+	{"kind": "anubias", "seed": 871, "x": 0.36, "z": 0.22, "off": 0.04, "scale": 0.78, "ry": 1.4, "opts": {}},
+	{"kind": "anubias", "seed": 877, "x": 1.38, "z": 0.22, "off": 0.04, "scale": 0.76, "ry": 2.2, "opts": {}},
+	{"kind": "bucephalandra", "seed": 881, "x": -1.50, "z": 0.26, "off": 0.04, "scale": 0.76, "ry": 0.4, "opts": {}},
+	{"kind": "bucephalandra", "seed": 883, "x": 0.02, "z": 0.28, "off": 0.04, "scale": 0.74, "ry": 1.2, "opts": {}},
+	{"kind": "bucephalandra", "seed": 887, "x": 1.52, "z": 0.26, "off": 0.04, "scale": 0.76, "ry": 2.1, "opts": {}}
+]
+const DUTCH_MONTE := [
+	{"seed": 891, "x": 0.00, "z": 0.80, "opts": {"radiusX": 2.02, "radiusZ": 0.40, "count": 1050, "scale": 1.18, "rect": true}},
+	{"seed": 893, "x": 0.00, "z": 0.36, "opts": {"radiusX": 1.82, "radiusZ": 0.20, "count": 500, "scale": 1.12, "rect": true}}
+]
+
+# River biotope: low-tech driftwood + rounded stones with crypts, ferns,
+# vallisneria and floating frogbit; less ordered than Dutch/Jungle.
+const BIOTOPE_ROCKS := [
+	{"type": "ryuo", "seed": 901, "x": -1.20, "z": 0.12, "sy": 0.40, "sx": 0.42, "sz": 0.34, "ry": 0.5},
+	{"type": "ryuo", "seed": 903, "x": 0.85, "z": 0.20, "sy": 0.34, "sx": 0.36, "sz": 0.30, "ry": 1.6},
+	{"type": "dragon", "seed": 907, "x": 0.12, "z": -0.30, "sy": 0.30, "sx": 0.34, "sz": 0.28, "ry": 2.0},
+	{"type": "manten", "seed": 911, "x": -1.60, "z": 0.48, "sy": 0.24, "sx": 0.26, "sz": 0.23, "ry": 0.9},
+	{"type": "lava", "seed": 913, "x": 1.48, "z": 0.44, "sy": 0.20, "sx": 0.22, "sz": 0.20, "ry": 2.4},
+	{"type": "manten", "seed": 917, "x": -0.40, "z": 0.38, "sy": 0.18, "sx": 0.20, "sz": 0.18, "ry": 1.3}
+]
+const BIOTOPE_WOODS := [
+	{"type": "driftwood", "seed": 921, "x": -1.35, "z": 0.02, "scale": 0.95, "ry": 0.4},
+	{"type": "spiderwood", "seed": 923, "x": 1.25, "z": 0.00, "scale": 0.90, "ry": 1.8},
+	{"type": "driftwood", "seed": 927, "x": 0.10, "z": -0.25, "scale": 0.72, "ry": 0.9},
+	{"type": "cholla", "seed": 929, "x": 1.68, "z": 0.42, "scale": 0.64, "ry": 0.3},
+	{"type": "malaysian", "seed": 931, "x": -1.68, "z": 0.50, "scale": 0.56, "ry": 2.0}
+]
+const BIOTOPE_PLANTS := [
+	{"kind": "vallisneria", "seed": 941, "x": -1.35, "z": -0.62, "off": 0.0, "scale": 0.86, "ry": 0.3, "opts": {"height": 2.05, "leaves": 7}},
+	{"kind": "vallisneria", "seed": 943, "x": -0.25, "z": -0.70, "off": 0.0, "scale": 0.82, "ry": 1.8, "opts": {"height": 1.90, "leaves": 6}},
+	{"kind": "vallisneria", "seed": 947, "x": 1.00, "z": -0.60, "off": 0.0, "scale": 0.84, "ry": 0.7, "opts": {"height": 1.95, "leaves": 6}},
+	{"kind": "egeria", "seed": 953, "x": -0.85, "z": -0.40, "off": 0.0, "scale": 0.86, "ry": 0.5, "opts": {"height": 1.65, "stems": 3}},
+	{"kind": "egeria", "seed": 957, "x": 1.55, "z": -0.25, "off": 0.0, "scale": 0.78, "ry": 1.9, "opts": {"height": 1.45, "stems": 3}},
+	{"kind": "javafern", "seed": 959, "x": -1.35, "z": 0.04, "off": 0.42, "scale": 0.82, "ry": 0.3, "opts": {}},
+	{"kind": "javafern", "seed": 961, "x": 1.25, "z": 0.02, "off": 0.40, "scale": 0.80, "ry": 1.7, "opts": {}},
+	{"kind": "javafern", "seed": 967, "x": 0.10, "z": -0.22, "off": 0.34, "scale": 0.74, "ry": 0.9, "opts": {}},
+	{"kind": "anubias", "seed": 971, "x": -1.58, "z": 0.40, "off": 0.14, "scale": 0.74, "ry": 0.5, "opts": {}},
+	{"kind": "anubias", "seed": 977, "x": 1.55, "z": 0.36, "off": 0.14, "scale": 0.70, "ry": 1.8, "opts": {}},
+	{"kind": "anubias", "seed": 983, "x": 0.55, "z": 0.28, "off": 0.12, "scale": 0.68, "ry": 2.2, "opts": {}},
+	{"kind": "cryptocoryne", "seed": 991, "x": -0.90, "z": 0.48, "off": 0.015, "scale": 0.88, "ry": 0.4, "opts": {}},
+	{"kind": "cryptocoryne", "seed": 997, "x": 0.88, "z": 0.48, "off": 0.015, "scale": 0.86, "ry": 1.9, "opts": {}},
+	{"kind": "cryptocoryne", "seed": 1003, "x": 0.02, "z": 0.55, "off": 0.015, "scale": 0.78, "ry": 1.1, "opts": {}},
+	{"kind": "rotala", "seed": 1009, "x": -0.30, "z": -0.18, "off": 0.0, "scale": 0.80, "ry": 0.3, "opts": {"height": 1.00, "stems": 3}},
+	{"kind": "rotala", "seed": 1013, "x": 0.85, "z": -0.12, "off": 0.0, "scale": 0.78, "ry": 1.4, "opts": {"height": 0.95, "stems": 3}},
+	{"kind": "bucephalandra", "seed": 1019, "x": -0.40, "z": 0.30, "off": 0.14, "scale": 0.70, "ry": 0.8, "opts": {}},
+	{"kind": "bucephalandra", "seed": 1021, "x": 1.10, "z": 0.26, "off": 0.16, "scale": 0.68, "ry": 2.0, "opts": {}}
+]
+const BIOTOPE_MONTE := [
+	{"seed": 1031, "x": -1.25, "z": 0.78, "opts": {"radiusX": 0.38, "radiusZ": 0.17, "count": 170}}
+]
+const BIOTOPE_MOSS := [
+	{"seed": 1033, "x": -1.35, "z": 0.04, "off": 0.34, "opts": {"radiusX": 0.18, "radiusY": 0.09, "radiusZ": 0.15, "count": 200}},
+	{"seed": 1039, "x": 1.25, "z": 0.02, "off": 0.32, "opts": {"radiusX": 0.17, "radiusY": 0.09, "radiusZ": 0.14, "count": 180}}
+]
+const BIOTOPE_FROG := [
+	{"seed": 1049, "x": -1.10, "z": 0.18, "scale": 0.80, "ry": 0.4},
+	{"seed": 1051, "x": 0.05, "z": -0.22, "scale": 0.74, "ry": 2.1},
+	{"seed": 1053, "x": 1.15, "z": 0.16, "scale": 0.78, "ry": 1.3}
+]
+
 const LEAF_COLORS := {
 	"vallisneria": [Color(0.17, 0.33, 0.12), Color(0.36, 0.56, 0.22)],
 	"egeria": [Color(0.20, 0.39, 0.14), Color(0.41, 0.64, 0.26)],
@@ -92,6 +282,9 @@ const LEAF_COLORS := {
 	"cryptocoryne": [Color(0.23, 0.31, 0.12), Color(0.40, 0.42, 0.19)],
 	"rotala_green": [Color(0.23, 0.39, 0.15), Color(0.40, 0.60, 0.25)],
 	"rotala_pink": [Color(0.55, 0.28, 0.30), Color(0.79, 0.49, 0.52)],
+	"rotala_red": [Color(0.42, 0.12, 0.08), Color(0.82, 0.28, 0.12)],
+	"rotala_orange": [Color(0.56, 0.22, 0.07), Color(0.92, 0.46, 0.12)],
+	"rotala_lime": [Color(0.28, 0.45, 0.12), Color(0.58, 0.72, 0.22)],
 	"frogbit": [Color(0.21, 0.41, 0.16), Color(0.43, 0.66, 0.32)],
 	"montecarlo": [Color(0.24, 0.44, 0.19), Color(0.44, 0.67, 0.31)],
 	"javamoss": [Color(0.18, 0.33, 0.13), Color(0.31, 0.50, 0.20)]
@@ -464,7 +657,80 @@ func _wood_material(type: String) -> StandardMaterial3D:
 	wood_materials[type] = m
 	return m
 
+func _stone_mid(verts: Array, cache: Dictionary, a: int, b: int) -> int:
+	var lo: int = mini(a, b)
+	var hi: int = maxi(a, b)
+	var key := "%d_%d" % [lo, hi]
+	if cache.has(key):
+		return int(cache[key])
+	var m: Vector3 = ((verts[lo] as Vector3) + (verts[hi] as Vector3)).normalized()
+	verts.append(m)
+	var idx := verts.size() - 1
+	cache[key] = idx
+	return idx
+
+func _make_faceted_stone_mesh(seed_value: int) -> ArrayMesh:
+	# Low-poly subdivided icosahedron with radial jitter + per-face (flat)
+	# normals. Gives the angular, cragged silhouette of an Iwagumi seiryu stone
+	# instead of the round sphere boulders used by the classic layout.
+	var rr := _new_rng(seed_value * 29 + 3)
+	var t := (1.0 + sqrt(5.0)) * 0.5
+	var verts: Array = [
+		Vector3(-1, t, 0), Vector3(1, t, 0), Vector3(-1, -t, 0), Vector3(1, -t, 0),
+		Vector3(0, -1, t), Vector3(0, 1, t), Vector3(0, -1, -t), Vector3(0, 1, -t),
+		Vector3(t, 0, -1), Vector3(t, 0, 1), Vector3(-t, 0, -1), Vector3(-t, 0, 1)
+	]
+	for i in range(verts.size()):
+		verts[i] = (verts[i] as Vector3).normalized()
+	var faces: Array = [
+		[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11],
+		[1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8],
+		[3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9],
+		[4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]
+	]
+	var cache := {}
+	for fi in range(20):
+		var f: Array = faces[fi]
+		var a: int = int(f[0])
+		var b: int = int(f[1])
+		var c: int = int(f[2])
+		var ab := _stone_mid(verts, cache, a, b)
+		var bc := _stone_mid(verts, cache, b, c)
+		var ca := _stone_mid(verts, cache, c, a)
+		faces.append([a, ab, ca])
+		faces.append([b, bc, ab])
+		faces.append([c, ca, bc])
+		faces.append([ab, bc, ca])
+	var shaped: Array = []
+	for v in verts:
+		var p: Vector3 = v as Vector3
+		shaped.append(Vector3(
+			p.x * rr.randf_range(0.82, 1.16) * 0.72,
+			p.y * rr.randf_range(0.78, 1.12) * 0.68,
+			p.z * rr.randf_range(0.82, 1.16) * 0.72))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for f in faces:
+		for idx in f:
+			st.add_vertex(shaped[int(idx)] as Vector3)
+	st.generate_normals()
+	return st.commit()
+
 func _make_rock(type: String, seed_value: int) -> Node3D:
+	if type == "seiryu_iwa":
+		var jag := Node3D.new()
+		var mat_j := _rock_material(type)
+		var main_j := MeshInstance3D.new()
+		main_j.mesh = _make_faceted_stone_mesh(seed_value)
+		main_j.material_override = mat_j
+		jag.add_child(main_j)
+		var lobe_j := MeshInstance3D.new()
+		lobe_j.mesh = _make_faceted_stone_mesh(seed_value + 77)
+		lobe_j.material_override = mat_j
+		lobe_j.position = Vector3(0.42, 0.08, 0.08)
+		lobe_j.scale = Vector3(0.64, 0.58, 0.62)
+		jag.add_child(lobe_j)
+		return jag
 	var root := Node3D.new()
 	var mat := _rock_material(type)
 	var r := _new_rng(seed_value * 13 + 7)
@@ -551,13 +817,27 @@ func _make_wood(type: String, seed_value: int) -> Node3D:
 		_grow_wood(root, mat, base, dir, trunk_len, base_r, max_depth, r, spread, child_min, child_max, decay)
 	return root
 
+func _aquascape_layout(style: String) -> Dictionary:
+	match style:
+		"iwagumi":
+			return {"rocks": IWAGUMI_ROCKS, "woods": [], "plants": IWAGUMI_PLANTS, "monte": IWAGUMI_MONTE, "moss": IWAGUMI_MOSS, "frog": IWAGUMI_FROG}
+		"jungle":
+			return {"rocks": JUNGLE_ROCKS, "woods": JUNGLE_WOODS, "plants": JUNGLE_PLANTS, "monte": JUNGLE_MONTE, "moss": JUNGLE_MOSS, "frog": JUNGLE_FROG}
+		"dutch":
+			return {"rocks": DUTCH_ROCKS, "woods": [], "plants": DUTCH_PLANTS, "monte": DUTCH_MONTE, "moss": [], "frog": []}
+		"biotope":
+			return {"rocks": BIOTOPE_ROCKS, "woods": BIOTOPE_WOODS, "plants": BIOTOPE_PLANTS, "monte": BIOTOPE_MONTE, "moss": BIOTOPE_MOSS, "frog": BIOTOPE_FROG}
+		_:
+			return {"rocks": ROCK_LAYOUT, "woods": WOOD_LAYOUT, "plants": PLANT_LAYOUT, "monte": MONTE_CARLO_LAYOUT, "moss": JAVA_MOSS_LAYOUT, "frog": FROGBIT_LAYOUT}
+
 func _build_aquascape() -> void:
 	aquascape_root = Node3D.new()
 	aquascape_root.name = "aquascape"
 	aquascape_root.scale = s_design
 	add_child(aquascape_root)
+	var layout := _aquascape_layout(str(record.get("aquascape", "classic")))
 
-	for rock in ROCK_LAYOUT:
+	for rock in layout["rocks"]:
 		var node := _make_rock(str(rock["type"]), int(rock["seed"]))
 		var x: float = float(rock["x"])
 		var z: float = float(rock["z"])
@@ -567,7 +847,7 @@ func _build_aquascape() -> void:
 		node.rotation.y = float(rock["ry"])
 		aquascape_root.add_child(node)
 
-	for wood in WOOD_LAYOUT:
+	for wood in layout["woods"]:
 		var node := _make_wood(str(wood["type"]), int(wood["seed"]))
 		var x: float = float(wood["x"])
 		var z: float = float(wood["z"])
@@ -576,24 +856,24 @@ func _build_aquascape() -> void:
 		node.rotation.y = float(wood["ry"])
 		aquascape_root.add_child(node)
 
-	for pl in PLANT_LAYOUT:
+	for pl in layout["plants"]:
 		var x: float = float(pl["x"])
 		var z: float = float(pl["z"])
 		var abs_y: float = height_design(x, z) + float(pl["off"])
 		_add_plant_abs(str(pl["kind"]), int(pl["seed"]), x, abs_y, z, float(pl["scale"]), float(pl["ry"]), pl["opts"])
 
-	for mc in MONTE_CARLO_LAYOUT:
+	for mc in layout["monte"]:
 		var x: float = float(mc["x"])
 		var z: float = float(mc["z"])
-		_add_plant_abs("montecarlo", int(mc["seed"]), x, height_design(x, z) + 0.012, z, 1.0, 0.0, mc["opts"])
+		_add_plant_abs("montecarlo", int(mc["seed"]), x, height_design(x, z) + 0.012, z, float(mc.get("scale", 1.0)), 0.0, mc["opts"])
 
-	for moss in JAVA_MOSS_LAYOUT:
+	for moss in layout["moss"]:
 		var x: float = float(moss["x"])
 		var z: float = float(moss["z"])
 		_add_plant_abs("javamoss", int(moss["seed"]), x, height_design(x, z) + float(moss["off"]), z, 1.0, 0.0, moss["opts"])
 
 	var surface_y: float = (dims.y / 2.0 - 0.22) / s_design.y
-	for fb in FROGBIT_LAYOUT:
+	for fb in layout["frog"]:
 		_add_plant_abs("frogbit", int(fb["seed"]), float(fb["x"]), surface_y, float(fb["z"]), float(fb["scale"]), float(fb["ry"]), {"floating": true})
 
 func _ensure_plant_material(kind: String) -> StandardMaterial3D:
@@ -789,21 +1069,35 @@ func _mesh_rotala(seed_value: int, opts: Dictionary) -> ArrayMesh:
 	var height: float = float(opts.get("height", 1.0))
 	var green := _leaf_pair("rotala_green")
 	var pink := _leaf_pair("rotala_pink")
+	var tint: String = str(opts.get("tint", "mix"))
+	var leaf_size: float = float(opts.get("leaf_size", 1.0))
+	var chosen: Array = []
+	if tint == "red":
+		chosen = _leaf_pair("rotala_red")
+	elif tint == "orange":
+		chosen = _leaf_pair("rotala_orange")
+	elif tint == "lime":
+		chosen = _leaf_pair("rotala_lime")
+	elif tint == "green":
+		chosen = green
+	elif tint == "pink":
+		chosen = pink
 	for s in range(stems):
 		var ang := r.randf() * TAU
 		var base := Vector3(cos(ang) * r.randf() * 0.14, 0.0, sin(ang) * r.randf() * 0.14)
 		var dir := Vector3(cos(ang) * 0.14, 1.0, sin(ang) * 0.14).normalized()
-		_leaf_ribbon(st, base, dir, Vector3(cos(ang + 1.57), 0.0, sin(ang + 1.57)), height, 0.022, green[0] * 0.8, green[1] * 0.85, 4, Vector3.ZERO)
+		var stem_pair: Array = chosen if not chosen.is_empty() else green
+		_leaf_ribbon(st, base, dir, Vector3(cos(ang + 1.57), 0.0, sin(ang + 1.57)), height, 0.022, stem_pair[0] * 0.8, stem_pair[1] * 0.85, 4, Vector3.ZERO)
 		var nodes := 9
 		for j in range(nodes):
 			var t := float(j + 1) / float(nodes + 1)
 			var center := base + dir * height * t
 			for k in range(2):
 				var lyaw := ang + float(j) * 1.4 + float(k) * PI
-				var pair := pink if ((j + s + k) % 3 == 0) else green
+				var pair: Array = chosen if not chosen.is_empty() else (pink if ((j + s + k) % 3 == 0) else green)
 				var ldir := Vector3(cos(lyaw) * 0.72, 0.55, sin(lyaw) * 0.72).normalized()
 				var lside := Vector3(-sin(lyaw), 0.0, cos(lyaw))
-				_leaf_ribbon(st, center, ldir, lside, 0.12 * (1.0 - 0.25 * t), 0.045, pair[0], pair[1], 2, Vector3.ZERO)
+				_leaf_ribbon(st, center, ldir, lside, 0.12 * leaf_size * (1.0 - 0.25 * t), 0.045 * leaf_size, pair[0], pair[1], 2, Vector3.ZERO)
 	return _commit_plant(st)
 
 func _mesh_frogbit(seed_value: int, opts: Dictionary) -> ArrayMesh:
@@ -834,11 +1128,18 @@ func _mesh_montecarlo(seed_value: int, opts: Dictionary) -> ArrayMesh:
 	var rx: float = float(opts.get("radiusX", 0.5))
 	var rz: float = float(opts.get("radiusZ", 0.2))
 	var count: int = int(opts.get("count", 220))
+	var rect: bool = bool(opts.get("rect", false))
 	for i in range(count):
-		var ang := r.randf() * TAU
-		var rad := sqrt(r.randf())
-		var bx := cos(ang) * rad * rx
-		var bz := sin(ang) * rad * rz
+		var bx: float
+		var bz: float
+		if rect:
+			bx = r.randf_range(-rx, rx)
+			bz = r.randf_range(-rz, rz)
+		else:
+			var ang := r.randf() * TAU
+			var rad := sqrt(r.randf())
+			bx = cos(ang) * rad * rx
+			bz = sin(ang) * rad * rz
 		var yaw := r.randf() * TAU
 		var dir := Vector3(sin(yaw) * 0.25, 0.9, cos(yaw) * 0.25).normalized()
 		var side := Vector3(cos(yaw), 0.0, -sin(yaw))

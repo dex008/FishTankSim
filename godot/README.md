@@ -632,3 +632,9 @@ These are visual/scope differences, not missing simulator logic:
   open-top rim so lamps no longer appear to shine through a cover. Tests
   11 suites green (lighting 37/0). See
   [stage24_ui_lighting_physics.md](docs/stage24_ui_lighting_physics.md).
+- Stage 25 (2026-12-22): added four default aquascape tanks—**Iwagumi 60 cm,
+  Jungle 60 L, Dutch 60 L, River biotope 45 L**—with per-tank `aquascape`
+  style records, faceted Iwagumi stones, full rectangular Monte Carlo lawns
+  and red/orange/green Dutch rotala bush groups. Preview:
+  [molly_aquascape_presets_stage25.png](<../docs/previews/molly_aquascape_presets_stage25.png>).
+  Details/future editor hook: [aquascape_presets_stage25.md](docs/aquascape_presets_stage25.md).

@@ -22,8 +22,16 @@ const FISH_ORDER := ["angel", "platy", "tetra"]
 
 const TANK_PRESET_ORDER := [
 	"nano", "mini", "stream", "standard30", "standard40", "standard45",
-	"standard60", "standard90"
+	"standard60", "standard90", "iwagumi60", "jungle60", "dutch60", "biotope45"
 ]
+const AQUASCAPE_ORDER := ["classic", "iwagumi", "jungle", "dutch", "biotope"]
+const AQUASCAPE_STYLES := {
+	"classic": {"label": "Classic planted", "note": "Original mixed stone + wood community layout."},
+	"iwagumi": {"label": "Iwagumi", "note": "Seiryu stone grouping, open negative space and a Monte Carlo carpet."},
+	"jungle": {"label": "Jungle", "note": "Dense wood tangles, tall background stems and lots of Java fern/moss."},
+	"dutch": {"label": "Dutch", "note": "Stem-plant colour groups in rows and terraces, minimal hardscape."},
+	"biotope": {"label": "River biotope", "note": "Driftwood, rounded river stones, crypts and floating frogbit."}
+}
 
 const TANK_PRESETS := {
 	"nano": {
@@ -89,6 +97,42 @@ const TANK_PRESETS := {
 		"filterType": "canister", "co2System": "pressurized",
 		"fish": {"tetra": 12, "platy": 4, "angel": 2},
 		"note": "60 × 40 × 38 cm larger community tank."
+	},
+	"iwagumi60": {
+		"label": "Iwagumi 60 cm", "category": "Aquascape",
+		"dims": Vector3(6.0, 3.0, 3.0),
+		"lightModel": "fullSpectrum", "lightDim": 88, "substrate": "natural",
+		"filterType": "canister", "co2System": "pressurized",
+		"fish": {"tetra": 10, "platy": 0, "angel": 0},
+		"aquascape": "iwagumi",
+		"note": "Open seiryu-stone composition with a Monte Carlo carpet; high light and CO2."
+	},
+	"jungle60": {
+		"label": "Jungle 60 L", "category": "Aquascape",
+		"dims": Vector3(6.0, 3.5, 3.0),
+		"lightModel": "pendant", "lightDim": 76, "substrate": "soil",
+		"filterType": "canister", "co2System": "pressurized",
+		"fish": {"tetra": 12, "platy": 4, "angel": 2},
+		"aquascape": "jungle",
+		"note": "Dense wood tangle, tall vallisneria/egeria backdrop and moss-covered branches."
+	},
+	"dutch60": {
+		"label": "Dutch 60 L", "category": "Aquascape",
+		"dims": Vector3(6.0, 3.5, 3.0),
+		"lightModel": "twinBar", "lightDim": 78, "substrate": "soil",
+		"filterType": "canister", "co2System": "pressurized",
+		"fish": {"tetra": 12, "platy": 3, "angel": 1},
+		"aquascape": "dutch",
+		"note": "Rows and terraces of contrasting stem plants with minimal stone accents."
+	},
+	"biotope45": {
+		"label": "River biotope 45 L", "category": "Aquascape",
+		"dims": Vector3(5.0, 3.0, 3.0),
+		"lightModel": "fullSpectrum", "lightDim": 78, "substrate": "natural",
+		"filterType": "hobCanister", "co2System": "none",
+		"fish": {"tetra": 10, "platy": 3, "angel": 0},
+		"aquascape": "biotope",
+		"note": "Low-tech riverbank: driftwood, river stones, crypts, ferns and floating frogbit."
 	}
 }
 
@@ -195,6 +239,7 @@ const PLANT_CARE := {
 
 const STONES := {
 	"seiryu": {"label": "Seiryu stone", "color": Color(0.34, 0.39, 0.41)},
+	"seiryu_iwa": {"label": "Seiryu stone (cragged)", "color": Color(0.27, 0.31, 0.32)},
 	"dragon": {"label": "Dragon stone (Ohko)", "color": Color(0.47, 0.36, 0.23)},
 	"lava": {"label": "Lava rock", "color": Color(0.20, 0.15, 0.13)},
 	"manten": {"label": "Manten stone", "color": Color(0.30, 0.33, 0.35)},
