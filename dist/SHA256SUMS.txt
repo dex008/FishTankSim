@@ -1,2 +1,2 @@
-fcd21dea0e7ed0d801e28cf1b1cb1cc1832475ef89b6a32fa8628aaf12de0e1c  TankSimGodot-0.2.3-windows-x64.zip
-45b53b926a4655c9c47ab2de2270601de6266ed9cd21bdf4cac1b2e3a67571a7  TankSimGodot-0.2.3-debug.apk
+19f7beeb25e2bee826ca6882af78c3b8c7303613b3d0b7a3265c45542e546dab  TankSimGodot-0.2.3-windows-x64.zip
+5caeb7db0f075f222c1bf088008ce82d9e10cb71eefb26f965c373188649793f  TankSimGodot-0.2.3-debug.apk

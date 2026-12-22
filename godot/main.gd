@@ -1275,7 +1275,6 @@ func _build_setup_panel() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 3)
 	setup_panel.add_child(v)
-	setup_body = v
 	var shead := HBoxContainer.new()
 	v.add_child(shead)
 	var ttl := _make_label("TANK SETUP  ⋮⋮", 11, Color(0.66, 0.89, 0.96))
@@ -1295,6 +1294,11 @@ func _build_setup_panel() -> void:
 	setup_toggle_btn.add_theme_stylebox_override("pressed", btn_flat_hover)
 	setup_toggle_btn.pressed.connect(_toggle_setup_collapsed)
 	shead.add_child(setup_toggle_btn)
+	# Header stays visible; only this content body collapses.
+	var body := VBoxContainer.new()
+	body.add_theme_constant_override("separation", 3)
+	v.add_child(body)
+	setup_body = body
 	var fields := [
 		["substrate", "Substrate", TSData.SUBSTRATE_ORDER],
 		["filter", "Filter", TSData.FILTER_ORDER],
@@ -1305,7 +1309,7 @@ func _build_setup_panel() -> void:
 		var field: String = str(fdef[0])
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 5)
-		v.add_child(row)
+		body.add_child(row)
 		var l := _make_label(str(fdef[1]), 11, MUTED_COLOR)
 		l.custom_minimum_size.x = 68
 		row.add_child(l)
@@ -1323,7 +1327,7 @@ func _build_setup_panel() -> void:
 		opt.item_selected.connect(_on_setup_selected.bind(field))
 	var dim_row := HBoxContainer.new()
 	dim_row.add_theme_constant_override("separation", 5)
-	v.add_child(dim_row)
+	body.add_child(dim_row)
 	var dl := _make_label("Dimmer", 11, MUTED_COLOR)
 	dl.custom_minimum_size.x = 50
 	dim_row.add_child(dl)
@@ -1342,7 +1346,7 @@ func _build_setup_panel() -> void:
 	dim_slider.value_changed.connect(_on_dimmer_changed)
 	var food_row := HBoxContainer.new()
 	food_row.add_theme_constant_override("separation", 5)
-	v.add_child(food_row)
+	body.add_child(food_row)
 	var flabel := _make_label("Food", 11, MUTED_COLOR)
 	flabel.custom_minimum_size.x = 68
 	food_row.add_child(flabel)
@@ -1362,7 +1366,7 @@ func _build_setup_panel() -> void:
 	food_opt.item_selected.connect(_on_food_selected)
 	var wrow := HBoxContainer.new()
 	wrow.add_theme_constant_override("separation", 5)
-	v.add_child(wrow)
+	body.add_child(wrow)
 	var wl := _make_label("Water %", 11, MUTED_COLOR)
 	wl.custom_minimum_size.x = 68
 	wrow.add_child(wl)
@@ -1379,10 +1383,10 @@ func _build_setup_panel() -> void:
 	water_opt.item_selected.connect(_on_water_pct_selected)
 	var sep := HSeparator.new()
 	sep.modulate = Color(0.55, 0.86, 1.0, 0.18)
-	v.add_child(sep)
+	body.add_child(sep)
 	equip_info_label = _make_label("", 10, MUTED_COLOR)
 	equip_info_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	v.add_child(equip_info_label)
+	body.add_child(equip_info_label)
 
 func _build_fish_chooser() -> void:
 	fish_chooser = PanelContainer.new()

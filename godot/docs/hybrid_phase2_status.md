@@ -73,6 +73,7 @@ Previews:
 - [Stage-34 longer time ratios (default 1 real minute = 1 sim day) + satiety/starvation](slow_time_starvation_stage34.md)
 - [Stage-35 movable/collapsible HUD panels, fish-image chooser, graphics settings](floating_ui_graphics_stage35.md)
 - [Stage-36 mobile-friendly icon toolbar, safe graphics presets, reopenable collapsed panels](mobile_ui_graphics_fix_stage36.md)
+- [Stage-37 fix TANK SETUP collapse hiding its own header/expand button](setup_panel_reopen_fix_stage37.md)
 
 ### Reference-led colour pass (after the first Phase 2 commit)
 

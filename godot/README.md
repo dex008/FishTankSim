@@ -698,3 +698,8 @@ These are visual/scope differences, not missing simulator logic:
   in a compact 4-column toolbar; larger Android theme text/scale. UI suite
   extended; all 14 suites green. Details:
   [mobile_ui_graphics_fix_stage36.md](docs/mobile_ui_graphics_fix_stage36.md).
+- Stage 37 (2026-12-22): fixed TANK SETUP staying hidden after collapse—its
+  `setup_body` wrongly included the header, so hiding the body hid the ▸
+  expand button too. Header is now outside the collapsible body; UI test
+  clicks the real header button and verifies full size restores. Details:
+  [setup_panel_reopen_fix_stage37.md](docs/setup_panel_reopen_fix_stage37.md).
