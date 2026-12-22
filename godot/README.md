@@ -741,3 +741,7 @@ These are visual/scope differences, not missing simulator logic:
   new title (Novice→Tender→Aquascaper→Breeder→Master Aquarist), care title in
   stats badge, live **TANK GRADE** from water/plants/fish health. Details:
   [care_rewards_celebration_stage48.md](docs/care_rewards_celebration_stage48.md).
+- Stage 49 (2026-12-22): **Fish Card**—tap a fish in the tank to inspect its
+  thumbnail, health/satiety/generation/parents/breeding mood; rename fish;
+  billboard mood bubbles above fish (STARVING/hungry/sick/GRAVID/crowded).
+  Details: [fish_card_mood_stage49.md](docs/fish_card_mood_stage49.md).

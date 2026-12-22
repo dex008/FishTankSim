@@ -84,6 +84,7 @@ Previews:
 - [Stage-45 FIRST AQUARIUM guided onboarding missions](onboarding_missions_stage45.md)
 - [Stage-46 completed guide next goals + Close guide + FRY WATCH who will give fry](missions_complete_frywatch_stage46.md)
 - [Stage-48 Care XP rewards: LEVEL UP overlay, care titles, live TANK GRADE](care_rewards_celebration_stage48.md)
+- [Stage-49 Fish Card (tap fish), rename/naming, 3D mood bubbles](fish_card_mood_stage49.md)
 
 ### Reference-led colour pass (after the first Phase 2 commit)
 

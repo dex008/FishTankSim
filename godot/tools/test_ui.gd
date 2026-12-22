@@ -140,6 +140,16 @@ func _run() -> void:
 	main._hide_care_level_up()
 	check(not main.care_level_overlay.visible, "Continue closes LEVEL UP overlay")
 	check(main.tank_grade_label.text.contains("TANK GRADE") and main.care_badge.text.contains("Aquascaper"), "stats show care title and live TANK GRADE")
+	var card_ind: Dictionary = main.active_record["individuals"][0]
+	var card_id: String = str(card_ind["id"])
+	main._open_fish_card(card_id)
+	check(main.fish_card.visible and main.fish_card_info.text.contains("Satiety") and main.fish_card_info.text.contains("Mood / breeding"), "tap/open fish card shows profile, satiety and mood")
+	check(main.active_world.fish_list[0].mood_label != null, "fish have 3D mood bubble labels")
+	main.fish_card_name_edit.text = "Molly Test"
+	main._rename_fish_from_card()
+	check(str(main._find_ind_by_id(card_id).get("name", "")) == "Molly Test", "Rename fish updates individual name")
+	main._close_fish_card()
+	check(not main.fish_card.visible, "Close fish card hides it")
 	check(main.food_opt != null and main.food_opt.item_count == 9, "food selector lists Mixed variety + 8 foods")
 	main._on_food_selected(7)
 	check(main.food_choice == "daphnia" and str(main.food_ids[7]) == "daphnia", "selecting daphnia sets the next feed type")

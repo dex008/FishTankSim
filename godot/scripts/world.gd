@@ -32,6 +32,7 @@ class Fish:
 	var individual_id: String = ""
 	var template_index: int = 0
 	var age_days: float = 0.0
+	var mood_label: Label3D
 
 const FISH_SHADER := preload("res://shaders/molly_fish.gdshader")
 const CAUSTICS_SHADER := preload("res://shaders/caustics.gdshader")
@@ -305,6 +306,7 @@ var dims: Vector3 = TSData.REF_TANK
 var water_l: int = 36
 var rng := RandomNumberGenerator.new()
 var elapsed := 0.0
+var _mood_accum := 0.0
 
 # scale design space (4.5 x 3 x 3) to the actual tank
 var s_design := Vector3.ONE
@@ -2031,6 +2033,19 @@ func _make_hybrid_fish(item: Dictionary, index: int) -> void:
 	f.throttle = 0.4
 	f.solo = false
 	f.solo_t = rng.randf() * 5.0
+	var mood := Label3D.new()
+	mood.name = "MoodBubble"
+	mood.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	mood.font_size = 40
+	mood.pixel_size = 0.0017
+	mood.outline_size = 10
+	mood.outline_modulate = Color(0.02, 0.06, 0.08, 0.9)
+	mood.modulate = Color(1.0, 0.90, 0.48)
+	mood.no_depth_test = true
+	mood.position = Vector3(0.0, 0.42, 0.0)
+	mood.text = ""
+	visual.add_child(mood)
+	f.mood_label = mood
 	visual.position = _spawn_point()
 	_face_heading(f)
 	fish_list.append(f)
@@ -2478,6 +2493,35 @@ func _update_light_effects(t: float) -> void:
 		var col: Color = rm.albedo_color
 		rm.albedo_color = Color(col.r, col.g, col.b, alpha)
 
+func _update_fish_mood_bubbles() -> void:
+	var by_id := {}
+	for ind in record.get("individuals", []):
+		if ind is Dictionary:
+			by_id[str(ind.get("id", ""))] = ind
+	var over: bool = bool(TSModel.stocking_status(record)["over"]) if record.has("sim") else false
+	for f in fish_list:
+		if f.mood_label == null:
+			continue
+		var ind = by_id.get(f.individual_id, {})
+		var text := ""
+		var col := Color(1.0, 0.90, 0.48)
+		if ind is Dictionary and not ind.is_empty():
+			var sat: float = float(ind.get("satiety", 1.0))
+			var hp: float = float(ind.get("health", 1.0))
+			if sat < 0.25:
+				text = "STARVING"; col = Color(1.0, 0.38, 0.35)
+			elif sat < 0.50:
+				text = "hungry"; col = Color(1.0, 0.76, 0.36)
+			elif hp < 0.45:
+				text = "sick"; col = Color(1.0, 0.42, 0.38)
+			elif str(ind.get("sex", "F")) == "F" and str(ind.get("stage", "")) == "adult" and float(ind.get("gravid_days", 0.0)) > 0.0:
+				text = "GRAVID"; col = Color(1.0, 0.72, 0.86)
+			elif over:
+				text = "crowded"; col = Color(1.0, 0.76, 0.36)
+		f.mood_label.text = text
+		f.mood_label.modulate = col
+		f.mood_label.visible = text != ""
+
 func _process(delta: float) -> void:
 	if not visible or record.is_empty():
 		return
@@ -2486,6 +2530,10 @@ func _process(delta: float) -> void:
 	_update_plants_anim(elapsed, delta)
 	_update_food(delta)
 	_update_fish(delta, elapsed)
+	_mood_accum += delta
+	if _mood_accum >= 0.35:
+		_mood_accum = 0.0
+		_update_fish_mood_bubbles()
 	_update_light_effects(elapsed)
 	if aerator_bubbles != null:
 		var air_on := bool(record["sim"].get("air", true))

@@ -166,6 +166,15 @@ var care_level_reward_label: Label
 var care_level_serial := 0
 var _last_care_level := 1
 var tank_grade_label: Label
+var fish_card: PanelContainer
+var fish_card_title: Label
+var fish_card_thumb: TextureRect
+var fish_card_name_edit: LineEdit
+var fish_card_info: Label
+var fish_card_id := ""
+var _tap_pos := Vector2.ZERO
+var _tap_moved := false
+var _tap_candidate := false
 
 var care_panel: PanelContainer
 var care_list_vbox: VBoxContainer
@@ -420,6 +429,7 @@ func _tick_active(step: bool) -> void:
 	if float(plant_summary.get("avg", 0.0)) >= 0.80:
 		_complete_mission("plants")
 	_update_stats_ui()
+	_refresh_fish_card()
 	if care_open:
 		_render_care_panel()
 	if step:
@@ -1009,9 +1019,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			if event.pressed:
 				dragging = true
 				auto_orbit = false
+				_tap_candidate = true
+				_tap_pos = event.position
+				_tap_moved = false
 				wake()
 			else:
 				dragging = false
+				if _tap_candidate and not _tap_moved:
+					_pick_fish_at(event.position)
+				_tap_candidate = false
 		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			wake()
 			_zoom_by(0.9)
@@ -1020,22 +1036,35 @@ func _unhandled_input(event: InputEvent) -> void:
 			_zoom_by(1.1)
 	elif event is InputEventMouseMotion:
 		if dragging:
+			if event.position.distance_to(_tap_pos) > 8.0:
+				_tap_moved = true
 			yaw -= event.relative.x * 0.005
 			pitch = clampf(pitch + event.relative.y * 0.003, 0.05, 1.1)
 			wake()
 	elif event is InputEventScreenTouch:
 		if event.pressed:
 			touches[int(event.index)] = event.position
+			if touches.size() == 1:
+				_tap_candidate = true
+				_tap_pos = event.position
+				_tap_moved = false
+			else:
+				_tap_candidate = false
 			auto_orbit = false
 			wake()
 			if touches.size() == 2:
 				pinch_dist = _pair_distance()
 		else:
 			touches.erase(int(event.index))
+			if _tap_candidate and not _tap_moved and touches.is_empty():
+				_pick_fish_at(event.position)
+			_tap_candidate = false
 			pinch_dist = 0.0
 	elif event is InputEventScreenDrag:
 		if touches.has(int(event.index)):
 			touches[int(event.index)] = event.position
+			if event.position.distance_to(_tap_pos) > 10.0:
+				_tap_moved = true
 			if touches.size() >= 2:
 				var nd := _pair_distance()
 				if pinch_dist > 0.0 and nd > 0.0:
@@ -1604,6 +1633,174 @@ func _build_setup_panel() -> void:
 	equip_info_label = _make_label("", 10, MUTED_COLOR)
 	equip_info_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	body.add_child(equip_info_label)
+
+func _pick_fish_at(screen_pos: Vector2) -> void:
+	if active_world == null or camera == null or active_record.is_empty():
+		return
+	var vp_size := get_viewport().get_visible_rect().size
+	var max_r: float = maxf(30.0, minf(vp_size.x, vp_size.y) * 0.055)
+	var best_id := ""
+	var best_d := 1.0e9
+	for f in active_world.fish_list:
+		if f.node == null or f.individual_id.is_empty():
+			continue
+		var wp: Vector3 = f.node.global_position + Vector3(0.0, 0.04, 0.0)
+		if camera.is_position_behind(wp):
+			continue
+		var sp: Vector2 = camera.unproject_position(wp)
+		var d: float = sp.distance_to(screen_pos)
+		if d <= max_r and d < best_d:
+			best_d = d
+			best_id = f.individual_id
+	if not best_id.is_empty():
+		_open_fish_card(best_id)
+
+func _find_ind_by_id(ind_id: String) -> Dictionary:
+	for ind in active_record.get("individuals", []):
+		if ind is Dictionary and str(ind.get("id", "")) == ind_id:
+			return ind
+	return {}
+
+func _ensure_fish_card() -> void:
+	if fish_card != null:
+		return
+	fish_card = PanelContainer.new()
+	fish_card.visible = false
+	fish_card.mouse_filter = Control.MOUSE_FILTER_STOP
+	fish_card.add_theme_stylebox_override("panel", _sb(Color(0.016, 0.078, 0.11, 0.98), Color(0.47, 0.86, 1.0, 0.55), 12, 1, Vector4(14, 14, 12, 12)))
+	hud_root.add_child(fish_card)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 7)
+	fish_card.add_child(v)
+	var head := HBoxContainer.new()
+	v.add_child(head)
+	fish_card_title = _make_label("FISH CARD", 17, Color(0.875, 0.965, 1.0))
+	fish_card_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fish_card_title.mouse_filter = Control.MOUSE_FILTER_STOP
+	fish_card_title.mouse_default_cursor_shape = Control.CURSOR_MOVE
+	fish_card_title.tooltip_text = "Drag to move this fish card"
+	fish_card_title.gui_input.connect(_on_drag_header_gui_input.bind(fish_card))
+	head.add_child(fish_card_title)
+	var x := Button.new(); x.text = "Close"; x.custom_minimum_size = Vector2(70, 34); x.pressed.connect(_close_fish_card); head.add_child(x)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 10)
+	v.add_child(top)
+	fish_card_thumb = TextureRect.new()
+	fish_card_thumb.custom_minimum_size = Vector2(130, 88)
+	fish_card_thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	fish_card_thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	top.add_child(fish_card_thumb)
+	var right := VBoxContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(right)
+	var nl := _make_label("Name", 10, MUTED_COLOR); right.add_child(nl)
+	fish_card_name_edit = LineEdit.new()
+	fish_card_name_edit.custom_minimum_size.y = 34
+	fish_card_name_edit.max_length = 28
+	fish_card_name_edit.placeholder_text = "Fish name"
+	fish_card_name_edit.text_submitted.connect(func(_t): _rename_fish_from_card())
+	right.add_child(fish_card_name_edit)
+	var rename := Button.new(); rename.text = "Rename fish"; rename.custom_minimum_size.y = 32
+	rename.pressed.connect(_rename_fish_from_card)
+	right.add_child(rename)
+	fish_card_info = _make_label("", 12, Color(0.82, 0.94, 0.96))
+	fish_card_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	fish_card_info.custom_minimum_size = Vector2(400, 330)
+	v.add_child(fish_card_info)
+	var hint := _make_label("Tap another fish in the tank to inspect it. Mood bubbles above fish show hunger, illness, crowding or pregnancy.", 10, MUTED_COLOR)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(hint)
+
+func _open_fish_card(ind_id: String) -> void:
+	if active_record.is_empty():
+		return
+	var ind := _find_ind_by_id(ind_id)
+	if ind.is_empty():
+		return
+	_ensure_fish_card()
+	fish_card_id = ind_id
+	fish_card.size = Vector2(minf(500.0, get_viewport().get_visible_rect().size.x - 24.0), 560.0)
+	fish_card.reset_size()
+	var vp := get_viewport().get_visible_rect().size
+	var actual: Vector2 = fish_card.size
+	fish_card.position = Vector2(maxf(4.0, (vp.x - actual.x) * 0.5), maxf(4.0, (vp.y - actual.y) * 0.5))
+	fish_card.visible = true
+	_refresh_fish_card(true)
+	wake()
+
+func _close_fish_card() -> void:
+	fish_card_id = ""
+	if fish_card != null:
+		fish_card.visible = false
+
+func _refresh_fish_card(force_name := false) -> void:
+	if fish_card == null or not fish_card.visible or fish_card_id.is_empty():
+		return
+	var ind := _find_ind_by_id(fish_card_id)
+	if ind.is_empty():
+		_close_fish_card()
+		return
+	var fname: String = str(ind.get("name", "Molly"))
+	fish_card_title.text = "FISH CARD  ·  " + fname
+	if fish_card_name_edit != null and (force_name or not fish_card_name_edit.has_focus()):
+		fish_card_name_edit.text = fname
+	var icon_path: String = "res://assets/ui/fish_icons/fish_%02d.png" % (int(ind.get("template", 0)) + 1)
+	if fish_card_thumb != null and ResourceLoader.exists(icon_path):
+		fish_card_thumb.texture = load(icon_path)
+	if fish_card_info == null:
+		return
+	var parents: Array = ind.get("parents", [])
+	var parent_names: Array = []
+	for pid in parents:
+		var p := _find_ind_by_id(str(pid))
+		parent_names.append(str(p.get("name", str(pid))) if not p.is_empty() else str(pid))
+	var parent_txt := "unknown (starter fish)" if parent_names.is_empty() else ", ".join(parent_names)
+	var sat: float = float(ind.get("satiety", 1.0))
+	var hp: float = float(ind.get("health", 1.0))
+	var mood: String = _mood_for_ind(ind)
+	fish_card_info.text = "%s %s  ·  %s  ·  %.1f days  ·  %.1f cm\nHealth %d%%  ·  Satiety %d%%  ·  Generation %d\nDiet colour boost %d%%  ·  Growth boost %d%%\nParents: %s\nMood / breeding: %s\nID: %s" % [
+		str(ind.get("sex", "F")), str(ind.get("stage", "adult")), str(ind.get("template", "")), float(ind.get("age_days", 0.0)), float(ind.get("length", 0.0)) * 10.0,
+		int(round(hp * 100.0)), int(round(sat * 100.0)), int(ind.get("generation", 0)),
+		int(round(float(ind.get("color_boost", 0.0)) * 100.0)), int(round(float(ind.get("growth_boost", 0.0)) * 100.0)),
+		parent_txt, mood, fish_card_id]
+
+func _mood_for_ind(ind: Dictionary) -> String:
+	var sat: float = float(ind.get("satiety", 1.0))
+	var hp: float = float(ind.get("health", 1.0))
+	if sat < 0.25:
+		return "STARVING — feed now!"
+	if sat < 0.50:
+		return "hungry — feed soon"
+	if hp < 0.45:
+		return "sick — check water and stress"
+	if str(ind.get("sex", "F")) == "F" and str(ind.get("stage", "")) == "adult" and float(ind.get("gravid_days", 0.0)) > 0.0:
+		var sire := str(ind.get("gravid_sire", ""))
+		var s := _find_ind_by_id(sire)
+		var due: float = maxf(0.0, 3.0 - float(ind.get("gravid_days", 0.0)))
+		return "GRAVID — fry due ~%.1f days%s" % [due, (", sire " + str(s.get("name", "male"))) if not s.is_empty() else ""]
+	var st := TSModel.stocking_status(active_record)
+	if bool(st.get("over", false)):
+		return "crowded — water is fouling from overstocking"
+	if str(ind.get("stage", "")) == "adult":
+		return "content — ready for community life" if hp >= 0.8 else "recovering — keep water clean and feed well"
+	return "growing — eating well" if sat >= 0.6 else "peckish — try a small feed"
+
+func _rename_fish_from_card() -> void:
+	if fish_card_id.is_empty() or active_record.is_empty():
+		return
+	var ind := _find_ind_by_id(fish_card_id)
+	if ind.is_empty():
+		return
+	var nm: String = fish_card_name_edit.text.strip_edges()
+	if nm.is_empty():
+		fish_card_name_edit.text = str(ind.get("name", "Molly"))
+		_set_msg("Fish name cannot be empty.")
+		return
+	ind["name"] = nm.left(28)
+	_set_msg("Renamed fish to %s." % ind["name"])
+	_refresh_fish_card(true)
+	_refresh_missions_panel()
+	_persist(true)
 
 func _build_care_level_overlay() -> void:
 	care_level_overlay = PanelContainer.new()
