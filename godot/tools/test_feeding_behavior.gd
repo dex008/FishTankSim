@@ -38,7 +38,14 @@ func _run() -> void:
 	for item in world.food_items:
 		var k: String = str(item["kind"])
 		counts[k] = int(counts.get(k, 0)) + 1
-	_check(int(counts.get("flake", 0)) == 4 and int(counts.get("pellet", 0)) == 3 and int(counts.get("bloodworm", 0)) == 2 and int(counts.get("wafer", 0)) == 1, "pinch has 4 flakes / 3 pellets / 2 bloodworms / 1 wafer")
+	_check(int(counts.get("flake", 0)) == 2 and int(counts.get("pellet", 0)) == 2 and int(counts.get("wafer", 0)) == 1 and int(counts.get("bloodworm", 0)) == 1 and int(counts.get("earthworm", 0)) == 1 and int(counts.get("mosquito", 0)) == 1 and int(counts.get("daphnia", 0)) == 1 and int(counts.get("brine_shrimp", 0)) == 1, "mixed pinch has all 8 foods: 2 flakes, 2 pellets, wafer, bloodworm, earthworm, mosquito larvae, daphnia, brine shrimp")
+	_clear_food(world)
+	world.add_food("daphnia")
+	var all_daphnia := world.food_items.size() == 10
+	for item in world.food_items:
+		if str(item["kind"]) != "daphnia":
+			all_daphnia = false
+	_check(all_daphnia, "single-food Feed spawns 10 daphnia")
 
 	var f := _only_fish(world)
 	# ---- pellet: two bites, shrink, fully eaten ----

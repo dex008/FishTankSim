@@ -19,12 +19,16 @@ const MOLLY_CATALOG := [
 const MOLLY_SIZE_MIN := 0.50
 const MOLLY_SIZE_MAX := 0.70
 const FISH_ORDER := ["angel", "platy", "tetra"]
-const FOOD_ORDER := ["flake", "pellet", "wafer", "bloodworm"]
+const FOOD_ORDER := ["flake", "pellet", "wafer", "bloodworm", "earthworm", "mosquito", "daphnia", "brine_shrimp"]
 const FOODS := {
 	"flake": {"label": "Tropical flakes", "color": Color(0.92, 0.42, 0.16), "bites": 1, "eat_time": 0.36, "sink": 0.055, "life": 14.0},
 	"pellet": {"label": "Sinking pellets", "color": Color(0.64, 0.42, 0.18), "bites": 2, "eat_time": 0.64, "sink": 0.22, "life": 18.0},
 	"wafer": {"label": "Algae wafer", "color": Color(0.32, 0.43, 0.16), "bites": 4, "eat_time": 1.70, "sink": 0.075, "life": 28.0},
-	"bloodworm": {"label": "Bloodworms", "color": Color(0.68, 0.12, 0.10), "bites": 1, "eat_time": 0.46, "sink": 0.085, "life": 14.0}
+	"bloodworm": {"label": "Bloodworms", "color": Color(0.68, 0.12, 0.10), "bites": 1, "eat_time": 0.46, "sink": 0.085, "life": 14.0},
+	"earthworm": {"label": "Chopped earthworm", "color": Color(0.56, 0.28, 0.20), "bites": 2, "eat_time": 0.78, "sink": 0.13, "life": 16.0},
+	"mosquito": {"label": "Mosquito larvae", "color": Color(0.24, 0.18, 0.10), "bites": 1, "eat_time": 0.34, "sink": 0.070, "life": 12.0},
+	"daphnia": {"label": "Daphnia", "color": Color(0.82, 0.56, 0.24), "bites": 1, "eat_time": 0.30, "sink": 0.060, "life": 10.0},
+	"brine_shrimp": {"label": "Brine shrimp", "color": Color(0.90, 0.55, 0.38), "bites": 1, "eat_time": 0.30, "sink": 0.075, "life": 10.0}
 }
 
 const TANK_PRESET_ORDER := [

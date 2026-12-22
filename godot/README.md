@@ -658,3 +658,9 @@ These are visual/scope differences, not missing simulator logic:
   bite, chew and visibly shrink food until consumed (previously food just sank
   through the floor). New `test_feeding_behavior.gd` 12/0; all 13 suites
   green. Details: [feeding_stage29.md](docs/feeding_stage29.md).
+- Stage 30 (2026-12-22): food catalog expanded to **8**: flakes, pellets,
+  algae wafer, bloodworms, chopped earthworm, mosquito larvae, daphnia and
+  brine shrimp. TANK SETUP now has a **Food** selector: Mixed variety (all 8
+  in each pinch) or 10 pieces of one selected food. New shapes/motions;
+  feeding suite 13/0, UI selector checks pass. Details:
+  [feeding_variety_stage30.md](docs/feeding_variety_stage30.md).

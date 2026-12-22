@@ -44,6 +44,11 @@ func _run() -> void:
 	main._on_feed_pressed()
 	check(float(sim["nh3"]) > nh3_before and main.active_world.food_items.size() == 10, "feed adds ammonia and 10 food items")
 	check(main.msg_label.text.begins_with("Fed!"), "feed message shown")
+	check(main.food_opt != null and main.food_opt.item_count == 9, "food selector lists Mixed variety + 8 foods")
+	main._on_food_selected(7)
+	check(main.food_choice == "daphnia" and str(main.food_ids[7]) == "daphnia", "selecting daphnia sets the next feed type")
+	main._on_food_selected(0)
+	check(main.food_choice == "mix", "food selector can return to mixed variety")
 
 	# Power buttons
 	main._on_light_pressed()

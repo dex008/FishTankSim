@@ -100,6 +100,9 @@ var setup_ids: Dictionary = {}
 var dim_slider: HSlider
 var dim_value_label: Label
 var equip_info_label: Label
+var food_opt: OptionButton
+var food_ids: Array = ["mix"]
+var food_choice := "mix"
 
 var care_panel: PanelContainer
 var care_list_vbox: VBoxContainer
@@ -336,10 +339,15 @@ func _on_feed_pressed() -> void:
 		return
 	wake()
 	var ws := TSModel.feed(active_record)
-	active_world.add_food()
-	_set_msg("Fed! Mixed pinch: flakes, pellets, bloodworms and an algae wafer. Watch NH₃ — %d L of water means a bigger or smaller spike." % TSModel.water_liters(active_record))
+	active_world.add_food(food_choice)
+	var fname: String = "Mixed variety (8 foods)" if food_choice == "mix" else str(TSData.FOODS.get(food_choice, {}).get("label", food_choice))
+	_set_msg("Fed! %s — watch NH₃. %d L of water means a bigger or smaller spike." % [fname, TSModel.water_liters(active_record)])
 	_tick_active(false)
 	_persist(true)
+
+func _on_food_selected(index: int) -> void:
+	if index >= 0 and index < food_ids.size():
+		food_choice = str(food_ids[index])
 
 func _on_light_pressed() -> void:
 	if active_record.is_empty():
@@ -1141,6 +1149,26 @@ func _build_setup_panel() -> void:
 	dim_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	dim_row.add_child(dim_value_label)
 	dim_slider.value_changed.connect(_on_dimmer_changed)
+	var food_row := HBoxContainer.new()
+	food_row.add_theme_constant_override("separation", 5)
+	v.add_child(food_row)
+	var flabel := _make_label("Food", 11, MUTED_COLOR)
+	flabel.custom_minimum_size.x = 68
+	food_row.add_child(flabel)
+	food_opt = OptionButton.new()
+	food_opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	food_opt.custom_minimum_size.y = 24
+	food_opt.fit_to_longest_item = false
+	food_opt.clip_text = true
+	food_opt.add_theme_font_size_override("font_size", 11)
+	food_row.add_child(food_opt)
+	food_ids = ["mix"]
+	var food_labels: Array = ["Mixed variety"]
+	for fk in TSData.FOOD_ORDER:
+		food_ids.append(fk)
+		food_labels.append(str(TSData.FOODS[fk]["label"]))
+	_fill_option(food_opt, food_ids, food_labels, food_choice)
+	food_opt.item_selected.connect(_on_food_selected)
 	var sep := HSeparator.new()
 	sep.modulate = Color(0.55, 0.86, 1.0, 0.18)
 	v.add_child(sep)

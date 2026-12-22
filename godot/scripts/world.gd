@@ -1621,14 +1621,27 @@ func _build_effects() -> void:
 	wafer.top_radius = 0.055; wafer.bottom_radius = 0.055; wafer.height = 0.014; wafer.radial_segments = 14; wafer.rings = 1
 	var worm := CapsuleMesh.new()
 	worm.radius = 0.013; worm.height = 0.076; worm.radial_segments = 6; worm.rings = 2
-	_food_meshes = {"flake": flake, "pellet": pellet, "wafer": wafer, "bloodworm": worm}
+	var earthworm := CapsuleMesh.new()
+	earthworm.radius = 0.018; earthworm.height = 0.118; earthworm.radial_segments = 7; earthworm.rings = 3
+	var mosquito := CapsuleMesh.new()
+	mosquito.radius = 0.007; mosquito.height = 0.054; mosquito.radial_segments = 5; mosquito.rings = 2
+	var daphnia := SphereMesh.new()
+	daphnia.radius = 0.016; daphnia.height = 0.024; daphnia.radial_segments = 7; daphnia.rings = 3
+	var brine := CapsuleMesh.new()
+	brine.radius = 0.007; brine.height = 0.036; brine.radial_segments = 5; brine.rings = 2
+	_food_meshes = {"flake": flake, "pellet": pellet, "wafer": wafer, "bloodworm": worm,
+		"earthworm": earthworm, "mosquito": mosquito, "daphnia": daphnia, "brine_shrimp": brine}
 	_food_mats.clear()
 	for fk in TSData.FOOD_ORDER:
 		_food_mats[fk] = _unshaded(TSData.FOODS[fk]["color"])
 
-func add_food() -> void:
-	# A pinch of mixed food: 4 flakes, 3 pellets, 2 bloodworms, 1 wafer.
-	var pinch := ["flake", "pellet", "flake", "bloodworm", "pellet", "wafer", "flake", "pellet", "bloodworm", "flake"]
+func add_food(kind: String = "mix") -> void:
+	# Mixed pinch: all 8 foods, 10 pieces (2 flakes + 2 pellets + 6 others).
+	var pinch := ["flake", "pellet", "flake", "pellet", "bloodworm", "earthworm", "mosquito", "daphnia", "brine_shrimp", "wafer"]
+	if TSData.FOODS.has(kind):
+		pinch = []
+		for i in range(10):
+			pinch.append(kind)
 	for i in range(pinch.size()):
 		var fk: String = pinch[i]
 		var spec: Dictionary = TSData.FOODS[fk]
@@ -1645,6 +1658,10 @@ func add_food() -> void:
 		mi.rotation = Vector3(rng.randf_range(-0.5, 0.5), rng.randf() * TAU, rng.randf_range(-0.5, 0.5))
 		if fk == "bloodworm":
 			mi.scale = Vector3(1.0, 0.8, 1.0)
+		elif fk == "daphnia":
+			mi.scale = Vector3(1.0, 0.72, 1.0)
+		elif fk == "earthworm":
+			mi.scale = Vector3(1.0, 1.15, 1.0)
 		add_child(mi)
 		food_items.append({
 			"id": _next_food_id, "kind": fk, "node": mi, "age": 0.0, "phase": rng.randf() * TAU,
@@ -2185,9 +2202,14 @@ func _update_food(delta: float) -> void:
 			node.position.y -= rate * delta
 			node.position.x += sin(age * 2.4 + phase) * (0.035 if kind == "bloodworm" else 0.022) * delta
 			node.position.z += cos(age * 2.0 + phase) * 0.018 * delta
-			if kind == "bloodworm":
-				node.rotation.z = float((item["base_rot"] as Vector3).z) + sin(age * 7.0 + phase) * 0.55
-				node.rotation.x = float((item["base_rot"] as Vector3).x) + cos(age * 6.0 + phase) * 0.30
+			if kind in ["bloodworm", "earthworm", "mosquito", "brine_shrimp"]:
+				var wspeed: float = 7.0 if kind == "bloodworm" else (5.2 if kind == "earthworm" else 11.0)
+				var wamp: float = 0.55 if kind != "earthworm" else 0.38
+				node.rotation.z = float((item["base_rot"] as Vector3).z) + sin(age * wspeed + phase) * wamp
+				node.rotation.x = float((item["base_rot"] as Vector3).x) + cos(age * (wspeed - 1.0) + phase) * 0.30
+			elif kind == "daphnia":
+				node.rotation.y += delta * (1.8 + sin(age * 13.0 + phase) * 1.4)
+				node.rotation.z = float((item["base_rot"] as Vector3).z) + sin(age * 16.0 + phase) * 0.42
 			else:
 				node.rotation.x = float((item["base_rot"] as Vector3).x) + sin(age * 1.9 + phase) * 0.35
 				node.rotation.z = float((item["base_rot"] as Vector3).z) + cos(age * 1.6 + phase) * 0.30
