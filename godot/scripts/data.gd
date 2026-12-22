@@ -304,6 +304,15 @@ const WOODS := {
 	"cholla": {"label": "Cholla wood", "color": Color(0.72, 0.64, 0.48)}
 }
 
+const ORNAMENT_ORDER := ["amphora", "lantern", "bridge", "crystal", "chest"]
+const ORNAMENTS := {
+	"amphora": {"label": "Sunken Amphora", "price": 110, "desc": "Terracotta amphora with blue enamel band."},
+	"lantern": {"label": "Stone Lantern", "price": 140, "desc": "Small pagoda-style stone lantern."},
+	"bridge": {"label": "Stone Bridge", "price": 165, "desc": "Weathered two-pier ornamental bridge."},
+	"crystal": {"label": "Crystal Cluster", "price": 190, "desc": "Glowing teal and violet crystal spires."},
+	"chest": {"label": "Sunken Treasure Chest", "price": 220, "desc": "Barnacled chest with warm gold bands."}
+}
+
 static func dims(preset_id: String) -> Vector3:
 	var p: Dictionary = TANK_PRESETS.get(preset_id, TANK_PRESETS[DEFAULT_PRESET])
 	return p["dims"]

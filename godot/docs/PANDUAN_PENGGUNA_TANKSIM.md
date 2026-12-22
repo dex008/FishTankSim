@@ -160,9 +160,13 @@ mengapung/tenggelam sesuai jenisnya, tidak menembus dasar.
   `overstocked — water fouling`; ikan bisa mati.
 - Health pulih +0.012/hari saat tidak overstock; menurun saat overstock,
   kelaparan, atau usia melewati lifespan (sekitar 80–100 hari, tergantung ikan).
-- Add fish membuka panel 13 jenis bergambar + slider umur 0–60 hari. Umur
-  menentukan stage, panjang, dan bobot kapasitas; ada preview load/capacity dan
-  peringatan CAUTION (>85%) / WARNING OVERSTOCK (>100%).
+- **Add fish = Fish Shop**: 13 jenis bergambar dengan harga masing-masing,
+  pilihan sex (default/random, Male, Female), dan slider umur 0–60 hari. Umur
+  menentukan stage, panjang, bobot kapasitas, dan harga (0 hari ≈60%, 30 hari
+  =100%, 60 hari ≈140% dari harga dasar). Panel menampilkan preview
+  load/capacity, peringatan CAUTION (>85%) / WARNING OVERSTOCK (>100%), baris
+  `Price: N coins · you have K`, dan tombol **Buy** yang disabled bila koin
+  kurang. Membeli memotong koin; starter roster awal tetap gratis.
 
 ---
 
@@ -181,7 +185,7 @@ mengapung/tenggelam sesuai jenisnya, tidak menembus dasar.
   bisa muncul lagi. Sex fry 50/50; size QTL memengaruhi panjang dewasa.
 - Starter pairs adalah carrier heterozigot (lihat tabel §2; detail alel per
   lokus di `genetics_v2_stage56.md`).
-- Add fish membuat lokus homozigot dari template pilihan.
+- Membeli ikan di Fish Shop membuat lokus homozigot dari template pilihan.
 - **Forecast** kini menampilkan **persentase** tiap kemungkinan tipe fry
   (total 100%) dan label potensi ukuran small/medium/large.
 
@@ -508,7 +512,9 @@ cocok, pilih satu, dan ikan langsung diserahkan.
 - **Orders** di title bar membuka panel lengkap: REPUTATION, title, progress
   bar, 4 baris order (slot terkunci bila REP belum cukup), reward per ikan,
   dan tombol deliver.
-- Deliver memberi **koin + reputasi**. Reputasi naik mengikuti threshold:
+- Deliver memberi **koin + reputasi**; saat order selesai penuh pemain juga
+  mendapat **customer gift berupa ornamen** (bila sudah dimiliki → bonus +35
+  koin). Reputasi naik mengikuti threshold:
   0 New Keeper → 40 Local Supplier → 100 Trusted Breeder → 180 Aquascape Star
   → 300 Master Hatchery.
 - Unlock: Level 1 = 2 slot order; Level 2 = 3 slot + diskon Care Shop/medicine
@@ -518,7 +524,40 @@ cocok, pilih satu, dan ikan langsung diserahkan.
 - Goal Card bisa di-drag; tombol `–` menyembunyikannya (tekan Orders atau
   selesaikan order untuk menampilkannya lagi).
 
-## 18. Tips bermain
+## 18. Fish Shop, Ornament Shop & ekonomi koin
+
+**Sumber koin:** misi harian + streak, achievement, reward customer order,
+bonus +35 jika gift ornamen sudah dimiliki. **Penggunaan koin:** membeli ikan,
+membeli ornamen, boost Care Shop (water polish, health tonic, colour/growth
+feed), dan medicine (15 koin; diskon reputasi berlaku).
+
+### Fish Shop (Add fish)
+- Tombol ikon **Add fish** membuka **FISH SHOP — choose type, sex & age**.
+- Harga dewasa (30 hari) per tipe: silver 30; gold 40; sakura 60; sunkist 70;
+  platinum 85; blue 90; silver dalmatian 90; calico 130; silver lyre+sail 150;
+  platinum dalmatian veil+sail 160 (harga umur muda lebih murah, dewasa tua
+  lebih mahal).
+- Pilih tipe, sex, umur → cek harga & kapasitas → **Buy this fish — N coins**.
+  Bila koin kurang, tombol disabled dan label merah `NOT ENOUGH COINS`.
+
+### Ornament Shop (Decor)
+Tombol **Decor** di title bar membuka **ORNAMENT SHOP**. Lima ornamen
+prosedural 3D:
+
+| Ornamen | Harga | Tampilan |
+|---|---:|---|
+| Sunken Amphora | 110 | Amphora terakota dengan pita enamel biru |
+| Stone Lantern | 140 | Lentera batu bergaya pagoda dengan jendela menyala |
+| Stone Bridge | 165 | Jembatan batu dua pilar dengan pagar |
+| Crystal Cluster | 190 | Kristal teal & violet yang bercahaya |
+| Sunken Treasure Chest | 220 | Peti kayu dengan pita emas & koin |
+
+- Ornamen yang sudah dibeli muncul sebagai item **★** di palet Aquascape
+  Editor; tempatkan/drag/rotate/scale/delete seperti objek lain.
+- Order pelanggan yang selesai penuh memberi ornamen gift; bila sudah punya,
+  diganti +35 koin. Goal Card & Orders menampilkan gift yang akan didapat.
+
+## 19. Tips bermain
 
 1. Mulai default 1m=1d; beri pakan tiap 1–2 hari simulasi. Jangan biarkan
    satiety di bawah 25%.
@@ -530,10 +569,12 @@ cocok, pilih satu, dan ikan langsung diserahkan.
 5. Tap ikan untuk Fish Card; rename dan lihat genome/pedigree sebelum memilih
    breeder.
 6. Gunakan **Missions** untuk FRY WATCH dan target berikutnya.
+7. Selesaikan **Order** untuk koin + REP + gift ornamen, lalu belanjakan koin
+   di **Add fish (Fish Shop)** atau **Decor (Ornament Shop)**.
 
 ---
 
-## 19. Batasan yang diketahui (jujur)
+## 20. Batasan yang diketahui (jujur)
 
 - Genetika v2 memakai 5 lokus + QTL ukuran dan forecast persentase; visual
   tetap template terdekat dari 13 tipe (belum model pigmen kontinu), belum ada

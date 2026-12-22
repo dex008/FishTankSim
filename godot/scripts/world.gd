@@ -784,6 +784,119 @@ func _make_rock(type: String, seed_value: int) -> Node3D:
 		root.add_child(lobe2)
 	return root
 
+func _ornament_add(parent: Node3D, mesh: PrimitiveMesh, mat: Material, pos: Vector3, rot: Vector3 = Vector3.ZERO, scl: Vector3 = Vector3.ONE) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.position = pos
+	mi.rotation = rot
+	mi.scale = scl
+	parent.add_child(mi)
+	return mi
+
+func _ornament_box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material, rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var m := BoxMesh.new(); m.size = size
+	return _ornament_add(parent, m, mat, pos, rot)
+
+func _ornament_cyl(parent: Node3D, r_top: float, r_bottom: float, height: float, pos: Vector3, mat: Material, rot: Vector3 = Vector3.ZERO, segments: int = 16) -> MeshInstance3D:
+	var m := CylinderMesh.new()
+	m.top_radius = r_top; m.bottom_radius = r_bottom; m.height = height
+	m.radial_segments = segments; m.rings = 1
+	return _ornament_add(parent, m, mat, pos, rot)
+
+func _ornament_sphere(parent: Node3D, radius: float, height: float, pos: Vector3, mat: Material, scl: Vector3 = Vector3.ONE) -> MeshInstance3D:
+	var m := SphereMesh.new()
+	m.radius = radius; m.height = height; m.radial_segments = 16; m.rings = 8
+	return _ornament_add(parent, m, mat, pos, Vector3.ZERO, scl)
+
+func _make_ornament(type: String, seed_value: int) -> Node3D:
+	var root := Node3D.new()
+	if type == "amphora":
+		var terra := _mat(Color(0.64, 0.32, 0.18), 0.82)
+		var terra_dark := _mat(Color(0.42, 0.20, 0.11), 0.88)
+		var band := _mat(Color(0.13, 0.46, 0.55), 0.42, 0.25)
+		var holder := Node3D.new(); holder.rotation.z = 0.24; root.add_child(holder)
+		_ornament_sphere(holder, 0.25, 0.56, Vector3(0.0, 0.35, 0.0), terra, Vector3(1.0, 1.12, 1.0))
+		_ornament_cyl(holder, 0.115, 0.17, 0.19, Vector3(0.0, 0.68, 0.0), terra)
+		_ornament_cyl(holder, 0.242, 0.242, 0.035, Vector3(0.0, 0.36, 0.0), band)
+		_ornament_cyl(holder, 0.165, 0.13, 0.055, Vector3(0.0, 0.795, 0.0), band)
+		_ornament_cyl(holder, 0.075, 0.12, 0.05, Vector3(0.0, 0.835, 0.0), terra_dark)
+		_ornament_cyl(holder, 0.205, 0.18, 0.055, Vector3(0.0, 0.505, 0.0), terra_dark)
+	elif type == "lantern":
+		var stone := _mat(Color(0.43, 0.46, 0.44), 0.94)
+		var dark := _mat(Color(0.25, 0.29, 0.29), 0.9)
+		var warm := _mat(Color(1.0, 0.72, 0.30), 0.35)
+		warm.emission_enabled = true
+		warm.emission = Color(1.0, 0.55, 0.18)
+		warm.emission_energy_multiplier = 1.5
+		_ornament_box(root, Vector3(0.48, 0.08, 0.48), Vector3(0.0, 0.04, 0.0), dark)
+		_ornament_box(root, Vector3(0.16, 0.48, 0.16), Vector3(0.0, 0.32, 0.0), stone)
+		_ornament_cyl(root, 0.23, 0.19, 0.07, Vector3(0.0, 0.585, 0.0), stone)
+		_ornament_box(root, Vector3(0.32, 0.26, 0.32), Vector3(0.0, 0.75, 0.0), dark)
+		_ornament_box(root, Vector3(0.36, 0.15, 0.20), Vector3(0.0, 0.75, 0.0), warm)
+		_ornament_box(root, Vector3(0.20, 0.15, 0.36), Vector3(0.0, 0.75, 0.0), warm)
+		_ornament_box(root, Vector3(0.48, 0.07, 0.48), Vector3(0.0, 0.915, 0.0), stone)
+		_ornament_box(root, Vector3(0.34, 0.06, 0.34), Vector3(0.0, 0.98, 0.0), stone)
+		_ornament_sphere(root, 0.07, 0.12, Vector3(0.0, 1.055, 0.0), stone)
+	elif type == "bridge":
+		var stone := _mat(Color(0.56, 0.57, 0.52), 0.92)
+		var dark := _mat(Color(0.39, 0.41, 0.38), 0.94)
+		_ornament_box(root, Vector3(0.20, 0.36, 0.34), Vector3(-0.34, 0.18, 0.0), dark)
+		_ornament_box(root, Vector3(0.20, 0.36, 0.34), Vector3(0.34, 0.18, 0.0), dark)
+		_ornament_box(root, Vector3(0.42, 0.10, 0.36), Vector3(0.0, 0.43, 0.0), stone)
+		_ornament_box(root, Vector3(0.34, 0.09, 0.36), Vector3(-0.37, 0.39, 0.0), stone, Vector3(0.0, 0.0, -0.16))
+		_ornament_box(root, Vector3(0.34, 0.09, 0.36), Vector3(0.37, 0.39, 0.0), stone, Vector3(0.0, 0.0, 0.16))
+		_ornament_cyl(root, 0.12, 0.12, 0.34, Vector3(0.0, 0.27, 0.0), dark, Vector3(0.0, 0.0, PI * 0.5), 12)
+		for x in [-0.44, -0.22, 0.0, 0.22, 0.44]:
+			for z in [-0.155, 0.155]:
+				_ornament_box(root, Vector3(0.05, 0.20, 0.05), Vector3(x, 0.57, z), stone)
+		_ornament_box(root, Vector3(0.96, 0.05, 0.055), Vector3(0.0, 0.67, -0.155), stone)
+		_ornament_box(root, Vector3(0.96, 0.05, 0.055), Vector3(0.0, 0.67, 0.155), stone)
+	elif type == "crystal":
+		var base := _mat(Color(0.19, 0.24, 0.27), 0.9)
+		_ornament_sphere(root, 0.25, 0.20, Vector3(0.0, 0.06, 0.0), base, Vector3(1.25, 0.7, 1.0))
+		var mats: Array = []
+		for spec in [[Color(0.18, 0.78, 0.74), 0.25], [Color(0.58, 0.38, 0.92), 0.20], [Color(0.34, 0.88, 0.92), 0.18]]:
+			var cm := _mat(spec[0], 0.22, float(spec[1]))
+			cm.emission_enabled = true
+			cm.emission = spec[0]
+			cm.emission_energy_multiplier = 0.8
+			mats.append(cm)
+		var specs: Array = [
+			[Vector3(-0.12, 0.0, 0.02), 0.64, 0.10, Vector3(0.08, 0.0, 0.22)],
+			[Vector3(0.12, 0.0, -0.02), 0.54, 0.085, Vector3(-0.08, 0.0, -0.26)],
+			[Vector3(-0.03, 0.0, -0.13), 0.40, 0.07, Vector3(0.22, 0.0, 0.05)],
+			[Vector3(0.04, 0.0, 0.13), 0.35, 0.06, Vector3(-0.24, 0.0, -0.06)],
+			[Vector3(-0.22, 0.0, -0.08), 0.30, 0.055, Vector3(0.18, 0.0, 0.35)],
+			[Vector3(0.22, 0.0, 0.08), 0.26, 0.05, Vector3(-0.20, 0.0, -0.38)]
+		]
+		for i in range(specs.size()):
+			var sp: Array = specs[i]
+			var base_pos: Vector3 = sp[0]
+			var h: float = float(sp[1])
+			var m: Material = mats[i % mats.size()]
+			_ornament_cyl(root, 0.012, float(sp[2]), h, base_pos + Vector3(0.0, h * 0.44, 0.0), m, sp[3], 5)
+	elif type == "chest":
+		var wood := _mat(Color(0.30, 0.16, 0.075), 0.88)
+		var wood2 := _mat(Color(0.21, 0.105, 0.05), 0.92)
+		var gold := _mat(Color(0.88, 0.64, 0.22), 0.32, 0.72)
+		_ornament_box(root, Vector3(0.78, 0.07, 0.50), Vector3(0.0, 0.035, 0.0), wood2)
+		_ornament_box(root, Vector3(0.74, 0.35, 0.46), Vector3(0.0, 0.19, 0.0), wood)
+		_ornament_cyl(root, 0.23, 0.23, 0.74, Vector3(0.0, 0.36, 0.0), wood, Vector3(0.0, 0.0, PI * 0.5), 14)
+		for x in [-0.27, 0.27]:
+			_ornament_box(root, Vector3(0.06, 0.36, 0.48), Vector3(x, 0.19, 0.0), gold)
+		for x in [-0.24, 0.24]:
+			_ornament_cyl(root, 0.238, 0.238, 0.055, Vector3(x, 0.36, 0.0), gold, Vector3(0.0, 0.0, PI * 0.5), 14)
+		_ornament_box(root, Vector3(0.13, 0.15, 0.04), Vector3(0.0, 0.36, 0.245), gold)
+		_ornament_box(root, Vector3(0.03, 0.055, 0.018), Vector3(0.0, 0.36, 0.268), wood2)
+		_ornament_cyl(root, 0.07, 0.07, 0.02, Vector3(-0.15, 0.68, -0.06), gold, Vector3(0.18, 0.0, 0.08), 12)
+		_ornament_cyl(root, 0.055, 0.055, 0.018, Vector3(0.48, 0.012, 0.19), gold, Vector3.ZERO, 12)
+		_ornament_cyl(root, 0.055, 0.055, 0.018, Vector3(0.57, 0.012, 0.05), gold, Vector3.ZERO, 12)
+		_ornament_cyl(root, 0.045, 0.045, 0.016, Vector3(0.42, 0.012, -0.23), gold, Vector3.ZERO, 12)
+	else:
+		_ornament_sphere(root, 0.2, 0.3, Vector3(0.0, 0.15, 0.0), _mat(Color(0.4, 0.42, 0.4), 0.9))
+	return root
+
 func _grow_wood(parent: Node3D, mat: Material, base: Vector3, dir: Vector3, length: float, radius: float, depth: int, r: RandomNumberGenerator, spread: float, child_min: int, child_max: int, decay: float) -> void:
 	var tip := base + dir.normalized() * length
 	_add_cyl_between(parent, base, tip, radius, radius * 0.62, mat, 8)
@@ -951,6 +1064,12 @@ func _build_custom_aquascape(items: Array) -> void:
 			})
 		elif kind == "wood":
 			node = _make_wood(type, seed_value)
+			node.position = Vector3(x, height_design(x, z), z)
+			node.scale = Vector3.ONE * sc
+			node.rotation.y = yaw
+			aquascape_root.add_child(node)
+		elif kind == "ornament":
+			node = _make_ornament(type, seed_value)
 			node.position = Vector3(x, height_design(x, z), z)
 			node.scale = Vector3.ONE * sc
 			node.rotation.y = yaw

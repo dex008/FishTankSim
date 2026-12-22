@@ -374,6 +374,39 @@ func _run() -> void:
 	main._refresh_orders_panel()
 	check(TSModel.order_slots(main.active_record) == 3 and main.orders_summary_label.text.contains("Local Supplier"), "reputation 40 unlocks third slot and Local Supplier title")
 	main._close_orders_panel()
+	# Economy: Fish Shop uses coins; Ornament Shop sells decor that appears in the Editor.
+	main.active_record["sim"]["coins"] = 500
+	main._on_add_fish_pressed()
+	main._on_add_fish_type_selected(11)
+	main.add_fish_age_slider.value = 30.0
+	main._refresh_add_fish_preview()
+	var shop_price: int = TSModel.fish_price(11, 30.0)
+	var count_before_buy: int = (main.active_record["individuals"] as Array).size()
+	check(main.add_fish_price_label.text.contains("Price") and not main.add_fish_confirm_btn.disabled, "Fish Shop shows price and enables Buy when coins are enough")
+	main._confirm_add_fish()
+	check((main.active_record["individuals"] as Array).size() == count_before_buy + 1 and int(main.active_record["sim"]["coins"]) == 500 - shop_price, "buying fish in UI deducts coins and adds fish")
+	main.active_record["sim"]["coins"] = 0
+	main._on_add_fish_pressed()
+	main._on_add_fish_type_selected(0)
+	main._refresh_add_fish_preview()
+	check(main.add_fish_confirm_btn.disabled and main.add_fish_price_label.text.contains("NOT ENOUGH COINS"), "Fish Shop disables Buy when coins are insufficient")
+	main.add_fish_panel.visible = false
+	main.active_record["sim"]["coins"] = 500
+	main._open_ornament_shop()
+	var orn_cost: int = int(TSData.ORNAMENTS["amphora"]["price"])
+	check(main.ornament_panel.visible and main.ornament_summary_label.text.contains("Coins: 500"), "Ornament Shop opens with coin balance")
+	main._on_buy_ornament("amphora")
+	check(TSModel.owns_ornament(main.active_record, "amphora") and int(main.active_record["sim"]["coins"]) == 500 - orn_cost, "buying ornament deducts coins and records ownership")
+	main.ornament_panel.visible = false
+	main._open_editor()
+	check(main.editor_palette_buttons.size() >= 20, "Editor palette includes newly owned ornament")
+	var orn_item: String = main._editor_add_item("ornament", "amphora", 0.0, 0.0)
+	var orn_world := false
+	for cn in main.active_world.custom_nodes:
+		if str(cn.get("kind", "")) == "ornament" and str(cn.get("type", "")) == "amphora": orn_world = true
+	check(not orn_item.is_empty() and orn_world, "placing owned ornament builds a 3D ornament node")
+	main._editor_action("clear")
+	main._close_editor()
 
 	# Backup / restore UI flow
 	main._open_library()

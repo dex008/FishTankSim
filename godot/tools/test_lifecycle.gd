@@ -210,10 +210,28 @@ func _run() -> void:
 	_check(not ord_fish_id.is_empty() and TSModel.order_matches_count(ord, first_order) >= 1, "first order is fulfillable by a starter fish")
 	var dres := TSModel.deliver_order(ord, 0, ord_fish_id)
 	_check(bool(dres.get("ok", false)) and int(ord["sim"]["reputation"]) >= 15 and int(ord["sim"]["coins"]) >= 45, "delivering matching fish pays coins and reputation")
+	_check(str(dres.get("bonus_ornament", "")) != "" and TSModel.owns_ornament(ord, str(dres["bonus_ornament"])) and (ord["sim"]["ownedOrnaments"] as Array).size() == 1, "completed order grants customer-gift ornament in addition to coins and REP")
 	var locked_res := TSModel.deliver_order(ord, 2, str((ord["individuals"] as Array)[0]["id"]))
 	_check(not bool(locked_res.get("ok", false)), "third order slot is locked below reputation 40")
 	ord["sim"]["reputation"] = 40
 	_check(int(TSModel.reputation_level(ord)["level"]) == 2 and TSModel.order_slots(ord) == 3 and TSModel.discounted_cost(ord, 30) < 30, "reputation 40 unlocks slot 3 and Care Shop discount")
+	var shopper := TSModel.create_tank_record("standard40")
+	shopper["sim"]["coins"] = 250
+	var before_fish := (shopper["individuals"] as Array).size()
+	var fcost := TSModel.fish_price(11, 30.0)
+	var fres := TSModel.buy_fish(shopper, 11, 30.0, "F")
+	_check(bool(fres.get("ok", false)) and (shopper["individuals"] as Array).size() == before_fish + 1 and int(shopper["sim"]["coins"]) == 250 - fcost, "buy_fish deducts the fish price and adds the fish")
+	var poor := TSModel.create_tank_record("standard40")
+	poor["sim"]["coins"] = 0
+	var psize := (poor["individuals"] as Array).size()
+	var pres := TSModel.buy_fish(poor, 0, 30.0)
+	_check(not bool(pres.get("ok", false)) and (poor["individuals"] as Array).size() == psize and int(poor["sim"]["coins"]) == 0, "fish purchase is blocked when coins are insufficient")
+	shopper["sim"]["coins"] = 300
+	var ornprice := int(TSData.ORNAMENTS["amphora"]["price"])
+	var ores := TSModel.buy_ornament(shopper, "amphora")
+	_check(bool(ores.get("ok", false)) and TSModel.owns_ornament(shopper, "amphora") and int(shopper["sim"]["coins"]) == 300 - ornprice, "buy_ornament deducts coins and adds the ornament to ownership")
+	var odouble := TSModel.buy_ornament(shopper, "amphora")
+	_check(not bool(odouble.get("ok", false)) and int(shopper["sim"]["coins"]) == 300 - ornprice, "already owned ornament cannot be bought twice")
 
 	print("[test_lifecycle] checks=%d fails=%d" % [checks, fails])
 	quit(1 if fails > 0 else 0)

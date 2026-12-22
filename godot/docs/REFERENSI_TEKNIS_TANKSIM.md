@@ -257,6 +257,37 @@ substep; mode 1s=6h adalah perkiraan.
     `_open_fish_chooser` memfilter `order_matches`; `_on_fish_chosen` mode
     deliver memanggil `deliver_order`, sync world, refresh UI, cek achievement.
 
+### 5.10 Tank Economy (Stage 62)
+- **Fish Shop**: `FISH_BASE_PRICES[13]` (per template) + `fish_price(template,
+  age) = round(base*(0.60+0.80*clamp(age/60,0,1)))`. `buy_fish(record,ti,age,
+  sex_override)` cek koin → potong → `add_fish` → rename `Bought ...` →
+  `stats.bought_fish++` + journal; return `{ok,ind,cost,coins}` atau gagal.
+  UI Add Fish (`_ensure_add_fish_panel` / `_refresh_add_fish_preview` /
+  `_confirm_add_fish`): daftar tipe + harga, `add_fish_sex_opt`,
+  `add_fish_price_label`, tombol disabled bila koin kurang; sukses memotong
+  koin dan memicu progress `add`.
+- **Ornament Shop**: `TSData.ORNAMENT_ORDER` + `TSData.ORNAMENTS` (label,
+  price, desc); `sim.ownedOrnaments`; `owns_ornament`, `buy_ornament(record,
+  id)` validasi + potong koin + append + `stats.bought_ornaments++` + journal.
+  UI `_open_ornament_shop` / `_ensure_ornament_shop_panel` /
+  `_refresh_ornament_shop` / `_on_buy_ornament`; title button `Decor`.
+- **Editor**: `_populate_editor_palette` membangun ulang palet 19 item dasar +
+  item kind `ornament` milik pemain (label ★); `_open_editor` memanggilnya.
+  `_sanitize_custom_layout` mengizinkan kind `ornament` dengan whitelist
+  `TSData.ORNAMENTS`.
+- **World**: `_build_custom_aquascape` cabang `kind=="ornament"` →
+  `_make_ornament(type,seed)` (helper `_ornament_add/_ornament_box/
+  _ornament_cyl/_ornament_sphere`), mesh prosedural 3D untuk amphora, lantern,
+  bridge, crystal, chest; posisi y=`height_design(x,z)`, yaw & scale layout.
+- **Order gifts**: `_make_order` menambah `bonus_ornament` deterministik;
+  `deliver_order` saat `delivered` penuh: jika belum punya → append ke
+  `ownedOrnaments` + journal + return `bonus_ornament/bonus_ornament_label`;
+  jika sudah punya → +35 coins + journal + return `bonus_extra_coins`.
+  Goal Card & Orders menampilkan gift; `_on_fish_chosen` mode deliver
+  menambahkan teks gift pada message.
+- QA `GODOT_UI_STATE`: `fishshop`, `ornaments`, `ornamentdemo` (5 ornamen
+  ditempatkan via customLayout) untuk screenshot desktop.
+
 ## 6. World 3D (`scripts/world.gd`)
 
 - `TSWorld.build(record)` membangun tank: kaca, substrat ber-height map

@@ -808,3 +808,9 @@ These are visual/scope differences, not missing simulator logic:
   slots. Deliver matching fish via filtered chooser for coins + REP; reputation
   unlocks slots and 15–35% Care Shop/medicine discounts. Lifecycle 43/0.
   Details: [cozy_breeder_orders_stage61.md](docs/cozy_breeder_orders_stage61.md).
+- Stage 62 (2026-12-22): **Tank Economy**—Add fish is now a paid Fish Shop
+  (price per type + age, M/F selection, coins required); new Ornament Shop
+  sells 5 procedural 3D ornaments that appear in the Aquascape Editor; fully
+  completed orders now also grant a customer-gift ornament (or +35 coins if
+  already owned). Lifecycle 48/0. Details:
+  [tank_economy_stage62.md](docs/tank_economy_stage62.md).

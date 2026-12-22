@@ -16,6 +16,7 @@ const DISEASES := {
 	"dropsy": {"label": "Dropsy", "penalty": 0.065, "treat_days": 3.0}
 }
 const TREATMENT_COST := 15
+const FISH_BASE_PRICES := [85, 90, 70, 160, 40, 60, 130, 150, 90, 40, 60, 30, 40]
 const ACHIEVEMENTS := [
 	{"id": "first_feed", "title": "First Meal", "desc": "Feed the fish once", "reward": 10},
 	{"id": "first_water", "title": "Fresh Water", "desc": "Do your first water change", "reward": 10},
@@ -497,13 +498,15 @@ static func _sanitize_custom_layout(raw: Variant) -> Array:
 			continue
 		var kind: String = str((it as Dictionary).get("kind", ""))
 		var type: String = str((it as Dictionary).get("type", ""))
-		if not kind in ["rock", "wood", "plant"]:
+		if not kind in ["rock", "wood", "plant", "ornament"]:
 			continue
 		if kind == "rock" and not TSData.STONES.has(type):
 			continue
 		if kind == "wood" and not TSData.WOODS.has(type):
 			continue
 		if kind == "plant" and not TSData.PLANT_CARE.has(type):
+			continue
+		if kind == "ornament" and not TSData.ORNAMENTS.has(type):
 			continue
 		out.append({
 			"id": str((it as Dictionary).get("id", "item_%d" % n)).left(24),
@@ -967,6 +970,46 @@ static func add_fish(record: Dictionary, template_index: int = -1, sex_override:
 	journal_add(record, "Added %s (%s, %.0f days)" % [str(ind["name"]), str(ind["stage"]), float(age)])
 	return ind
 
+static func fish_price(template_index: int, age_days: float = 30.0) -> int:
+	var ti: int = clampi(template_index, 0, FISH_BASE_PRICES.size() - 1)
+	var age_factor: float = 0.60 + 0.80 * clampf(age_days / 60.0, 0.0, 1.0)
+	return maxi(8, int(round(float(FISH_BASE_PRICES[ti]) * age_factor)))
+
+static func buy_fish(record: Dictionary, template_index: int, age_days: float = 30.0, sex_override: String = "") -> Dictionary:
+	if template_index < 0 or template_index >= FISH_BASE_PRICES.size():
+		return {"ok": false, "reason": "Unknown fish type."}
+	var cost: int = fish_price(template_index, age_days)
+	var sim: Dictionary = record["sim"]
+	if int(sim.get("coins", 0)) < cost:
+		return {"ok": false, "reason": "Not enough coins (need %d)." % cost, "cost": cost, "coins": int(sim.get("coins", 0))}
+	sim["coins"] = int(sim.get("coins", 0)) - cost
+	var ind: Dictionary = add_fish(record, template_index, sex_override, age_days)
+	ind["name"] = "Bought %s %02d" % [str(TSData.STARTER_ARCHETYPES[template_index].get("label", "Molly")), int(sim.get("stats", {}).get("bought_fish", 0)) + 1]
+	bump_stat(record, "bought_fish", 1)
+	journal_add(record, "Bought %s (%d days) for %d coins" % [str(ind["name"]), int(round(age_days)), cost])
+	return {"ok": true, "ind": ind, "cost": cost, "coins": int(sim["coins"])}
+
+static func owns_ornament(record: Dictionary, ornament_id: String) -> bool:
+	var owned: Array = record["sim"].get("ownedOrnaments", []) if record["sim"].get("ownedOrnaments", null) is Array else []
+	return owned.has(ornament_id)
+
+static func buy_ornament(record: Dictionary, ornament_id: String) -> Dictionary:
+	if not TSData.ORNAMENTS.has(ornament_id):
+		return {"ok": false, "reason": "Unknown ornament."}
+	var sim: Dictionary = record["sim"]
+	if owns_ornament(record, ornament_id):
+		return {"ok": false, "reason": "You already own this ornament."}
+	var cost: int = int(TSData.ORNAMENTS[ornament_id].get("price", 100))
+	if int(sim.get("coins", 0)) < cost:
+		return {"ok": false, "reason": "Not enough coins (need %d)." % cost, "cost": cost}
+	sim["coins"] = int(sim.get("coins", 0)) - cost
+	var owned: Array = sim.get("ownedOrnaments", []) if sim.get("ownedOrnaments", null) is Array else []
+	owned.append(ornament_id)
+	sim["ownedOrnaments"] = owned
+	bump_stat(record, "bought_ornaments", 1)
+	journal_add(record, "Bought ornament: %s (%d coins)" % [str(TSData.ORNAMENTS[ornament_id]["label"]), cost])
+	return {"ok": true, "cost": cost, "coins": int(sim["coins"]), "label": str(TSData.ORNAMENTS[ornament_id]["label"])}
+
 static func advance_life(record: Dictionary, days: float) -> Dictionary:
 	var events := {"births": 0, "deaths": 0, "stage_ups": 0, "changed": false, "over": 0.0, "birth_details": []}
 	if days <= 0.0:
@@ -1322,6 +1365,7 @@ static func _make_order(record: Dictionary, index: int, target_ti: int, seed_val
 		"id": "ord_%d_%d" % [seed_val % 100000, index],
 		"customer": str(ORDER_CUSTOMERS[(seed_val + index * 2) % ORDER_CUSTOMERS.size()]),
 		"template": target_ti, "req": req, "reward_coins": coins, "reward_rep": rep,
+		"bonus_ornament": str(TSData.ORNAMENT_ORDER[(seed_val + index * 2) % TSData.ORNAMENT_ORDER.size()]),
 		"delivered": false, "delivered_count": 0, "date": str(record["sim"].get("ordersDate", ""))
 	}
 
@@ -1400,7 +1444,22 @@ static func deliver_order(record: Dictionary, order_index: int, ind_id: String) 
 	sim["ordersCompleted"] = int(sim.get("ordersCompleted", 0)) + 1
 	bump_stat(record, "delivered", 1)
 	journal_add(record, "Delivered %s to %s (+%d coins, +%d rep)" % [str(ind.get("name", "fish")), str(order.get("customer", "customer")), rc, rr])
-	return {"ok": true, "coins": int(sim["coins"]), "reputation": int(sim["reputation"]), "reward_coins": rc, "reward_rep": rr, "customer": str(order.get("customer", "customer")), "name": str(ind.get("name", "fish")), "all_done": order_matches_count(record, order) >= 0 and _unlocked_orders_all_done(record)}
+	var bonus_orn: String = ""
+	var bonus_extra: int = 0
+	if bool(order.get("delivered", false)):
+		var bo: String = str(order.get("bonus_ornament", ""))
+		if TSData.ORNAMENTS.has(bo):
+			if not owns_ornament(record, bo):
+				var owned: Array = sim.get("ownedOrnaments", []) if sim.get("ownedOrnaments", null) is Array else []
+				owned.append(bo)
+				sim["ownedOrnaments"] = owned
+				bonus_orn = bo
+				journal_add(record, "Customer gift: %s ornament unlocked" % str(TSData.ORNAMENTS[bo]["label"]))
+			else:
+				bonus_extra = 35
+				sim["coins"] = int(sim.get("coins", 0)) + bonus_extra
+				journal_add(record, "Customer thank-you: +35 coins (ornament already owned)")
+	return {"ok": true, "coins": int(sim["coins"]), "reputation": int(sim["reputation"]), "reward_coins": rc, "reward_rep": rr, "customer": str(order.get("customer", "customer")), "name": str(ind.get("name", "fish")), "bonus_ornament": bonus_orn, "bonus_ornament_label": str(TSData.ORNAMENTS[bonus_orn]["label"]) if TSData.ORNAMENTS.has(bonus_orn) else "", "bonus_extra_coins": bonus_extra, "all_done": order_matches_count(record, order) >= 0 and _unlocked_orders_all_done(record)}
 
 static func _unlocked_orders_all_done(record: Dictionary) -> bool:
 	var orders: Array = record["sim"].get("orders", [])

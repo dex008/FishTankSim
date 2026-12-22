@@ -141,6 +141,8 @@ var add_fish_age_slider: HSlider
 var add_fish_age_label: Label
 var add_fish_capacity_label: Label
 var add_fish_confirm_btn: Button
+var add_fish_price_label: Label
+var add_fish_sex_opt: OptionButton
 var add_fish_type_group: ButtonGroup
 var add_fish_close_btn: Button
 var missions_panel: PanelContainer
@@ -233,6 +235,9 @@ var btn_orders: Button
 var goal_hidden := false
 var goal_user_moved := false
 var orders_rep_bar: ProgressBar
+var ornament_panel: PanelContainer
+var ornament_list_box: VBoxContainer
+var ornament_summary_label: Label
 
 var care_panel: PanelContainer
 var care_list_vbox: VBoxContainer
@@ -581,7 +586,7 @@ func _ensure_add_fish_panel() -> void:
 	add_fish_panel.add_child(rootv)
 	var head := HBoxContainer.new()
 	rootv.add_child(head)
-	var title := _make_label("ADD FISH — choose type & age", 17, Color(0.875, 0.965, 1.0))
+	var title := _make_label("FISH SHOP — choose type, sex & age", 17, Color(0.875, 0.965, 1.0))
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.mouse_filter = Control.MOUSE_FILTER_STOP
 	title.mouse_default_cursor_shape = Control.CURSOR_MOVE
@@ -624,7 +629,7 @@ func _ensure_add_fish_panel() -> void:
 		var ip := "res://assets/ui/fish_icons/fish_%02d.png" % (i + 1)
 		if ResourceLoader.exists(ip):
 			b.icon = load(ip)
-		b.text = "%02d  ·  %s" % [i + 1, str(item.get("label", "Molly"))]
+		b.text = "%02d  ·  %s  ·  %d coins" % [i + 1, str(item.get("label", "Molly")), TSModel.fish_price(i, 30.0)]
 		b.pressed.connect(_on_add_fish_type_selected.bind(i))
 		add_fish_type_list.add_child(b)
 		if i == add_fish_template_index:
@@ -648,11 +653,20 @@ func _ensure_add_fish_panel() -> void:
 	age_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	age_note.custom_minimum_size = Vector2(230, 86) if mobile_ui else Vector2(230, 52)
 	side.add_child(age_note)
+	add_fish_sex_opt = OptionButton.new()
+	add_fish_sex_opt.add_item("Sex: default / random")
+	add_fish_sex_opt.add_item("Male")
+	add_fish_sex_opt.add_item("Female")
+	add_fish_sex_opt.custom_minimum_size.y = 30
+	add_fish_sex_opt.add_theme_font_size_override("font_size", 11)
+	side.add_child(add_fish_sex_opt)
 	add_fish_capacity_label = _make_label("", 12, Color(0.78, 0.94, 1.0))
 	add_fish_capacity_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_fish_capacity_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_fish_capacity_label.custom_minimum_size = Vector2(230, 240) if mobile_ui else Vector2(230, 170)
 	side.add_child(add_fish_capacity_label)
+	add_fish_price_label = _make_label("", 12, Color(1.0, 0.86, 0.50))
+	side.add_child(add_fish_price_label)
 	add_fish_confirm_btn = Button.new()
 	add_fish_confirm_btn.custom_minimum_size.y = 42
 	add_fish_confirm_btn.pressed.connect(_confirm_add_fish)
@@ -691,8 +705,15 @@ func _refresh_add_fish_preview() -> void:
 			float(st["load"]), float(st["capacity"]), str(st["label"]), stage, "adult" if stage == "adult" else "immature", w,
 			float(st["load"]) + w, float(st["capacity"]), ratio * 100.0, warning]
 		add_fish_capacity_label.add_theme_color_override("font_color", Color(1.0, 0.48, 0.48) if ratio > 1.0 else (Color(1.0, 0.82, 0.48) if ratio > 0.85 else Color(0.78, 0.94, 1.0)))
+	var price: int = TSModel.fish_price(add_fish_template_index, age)
+	var coins: int = int(active_record["sim"].get("coins", 0))
+	var can_buy: bool = coins >= price
+	if add_fish_price_label != null:
+		add_fish_price_label.text = "Price: %d coins · you have %d%s" % [price, coins, "" if can_buy else " · NOT ENOUGH COINS"]
+		add_fish_price_label.add_theme_color_override("font_color", Color(1.0, 0.86, 0.50) if can_buy else Color(1.0, 0.46, 0.46))
 	if add_fish_confirm_btn != null:
-		add_fish_confirm_btn.text = "Add fish anyway (overstock warning)" if ratio > 1.0 else "Add this fish"
+		add_fish_confirm_btn.text = ("Buy anyway (overstock) — %d coins" if ratio > 1.0 else "Buy this fish — %d coins") % price
+		add_fish_confirm_btn.disabled = not can_buy
 
 func _avg_plant_health() -> float:
 	var total := 0.0
@@ -705,12 +726,19 @@ func _confirm_add_fish() -> void:
 		return
 	var ti: int = add_fish_template_index
 	var age: float = add_fish_age_slider.value if add_fish_age_slider != null else 30.0
-	TSModel.add_fish(active_record, ti, "", age)
+	var sex_sel: int = add_fish_sex_opt.selected if add_fish_sex_opt != null else 0
+	var sex_override: String = "M" if sex_sel == 1 else ("F" if sex_sel == 2 else "")
+	var bought := TSModel.buy_fish(active_record, ti, age, sex_override)
+	if not bool(bought.get("ok", false)):
+		_set_msg("Fish shop: " + str(bought.get("reason", "Cannot buy this fish.")))
+		_refresh_add_fish_preview()
+		return
 	active_world.sync_individuals(true)
 	_tick_active(false)
 	var st := TSModel.stocking_status(active_record)
 	var label: String = str(add_fish_templates[ti].get("label", "Molly")) if ti < add_fish_templates.size() else "Molly"
-	_set_msg("Added %s at %d days (%s). Stocking %.1f / %.1f — %s." % [label, int(round(age)), TSModel.stage_for_age(age), float(st["load"]), float(st["capacity"]), str(st["label"])])
+	_set_msg("Bought %s at %d days (%s) for %d coins. Stocking %.1f / %.1f — %s." % [label, int(round(age)), TSModel.stage_for_age(age), int(bought.get("cost", 0)), float(st["load"]), float(st["capacity"]), str(st["label"])])
+	if sound != null: sound.play("ui_click")
 	_complete_mission("add")
 	TSModel.daily_progress(active_record, "add")
 	_daily_after_action()
@@ -1282,6 +1310,22 @@ func _apply_ui_state() -> void:
 		"photo":
 			_open_photo_mode()
 			_take_photo.call_deferred()
+		"fishshop":
+			active_record["sim"]["coins"] = maxi(150, int(active_record["sim"].get("coins", 0)))
+			_on_add_fish_pressed()
+		"ornaments":
+			active_record["sim"]["coins"] = maxi(300, int(active_record["sim"].get("coins", 0)))
+			_open_ornament_shop()
+		"ornamentdemo":
+			active_record["sim"]["ownedOrnaments"] = TSData.ORNAMENT_ORDER.duplicate()
+			active_record["customLayout"] = [
+				{"id": "demo_amphora", "kind": "ornament", "type": "amphora", "x": -1.05, "z": 0.32, "yaw": 0.45, "scale": 0.78, "seed": 137},
+				{"id": "demo_lantern", "kind": "ornament", "type": "lantern", "x": -0.42, "z": 0.08, "yaw": -0.3, "scale": 0.72, "seed": 142},
+				{"id": "demo_bridge", "kind": "ornament", "type": "bridge", "x": 0.34, "z": 0.25, "yaw": 0.35, "scale": 0.74, "seed": 149},
+				{"id": "demo_crystal", "kind": "ornament", "type": "crystal", "x": 1.0, "z": 0.12, "yaw": 0.2, "scale": 0.70, "seed": 153},
+				{"id": "demo_chest", "kind": "ornament", "type": "chest", "x": 0.55, "z": -0.55, "yaw": -0.55, "scale": 0.66, "seed": 157}
+			]
+			active_world.rebuild_custom_aquascape()
 
 # ------------------------------------------------------------------ UI helpers / theme
 
@@ -1482,6 +1526,12 @@ func _build_title() -> void:
 	btn_orders.add_theme_font_size_override("font_size", 12)
 	btn_orders.pressed.connect(_open_orders_panel)
 	tools.add_child(btn_orders)
+	var btn_decor := Button.new()
+	btn_decor.text = "Decor"
+	btn_decor.custom_minimum_size = Vector2(62, 28)
+	btn_decor.add_theme_font_size_override("font_size", 12)
+	btn_decor.pressed.connect(_open_ornament_shop)
+	tools.add_child(btn_decor)
 	var help := _make_label("Drag to look · Scroll / pinch or ± to zoom · F fullscreen · S screensaver · idle 60s auto-hides", 11, MUTED_COLOR)
 	help.modulate.a = 0.85
 	title_block.add_child(help)
@@ -2387,6 +2437,7 @@ func _open_editor() -> void:
 		_close_editor()
 		return
 	_ensure_editor_panel()
+	_populate_editor_palette()
 	editor_active = true
 	editor_drag_id = ""
 	editor_selected_id = ""
@@ -2443,17 +2494,7 @@ func _ensure_editor_panel() -> void:
 	pal_wrap.add_child(sc); sc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	editor_grid = GridContainer.new(); editor_grid.columns = 2; editor_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL; editor_grid.add_theme_constant_override("h_separation", 5); editor_grid.add_theme_constant_override("v_separation", 4)
 	sc.add_child(editor_grid)
-	var entries: Array = []
-	for st in [["seiryu_iwa", "Seiryu stone"], ["dragon", "Dragon stone"], ["lava", "Lava rock"], ["manten", "Manten stone"], ["ryuo", "Ryuoh stone"]]:
-		entries.append(["rock", st[0], st[1]])
-	for wd in [["driftwood", "Driftwood"], ["spiderwood", "Spider wood"], ["manzanita", "Manzanita"], ["malaysian", "Malaysian wood"]]:
-		entries.append(["wood", wd[0], wd[1]])
-	for kind in TSData.PLANT_ORDER:
-		entries.append(["plant", str(kind), str(TSData.PLANT_CARE[kind]["label"])])
-	for e in entries:
-		var b := Button.new(); b.text = str(e[2]); b.custom_minimum_size = Vector2(150, 30); b.add_theme_font_size_override("font_size", 9)
-		b.pressed.connect(_editor_pick_palette.bind(str(e[0]), str(e[1])))
-		editor_grid.add_child(b); editor_palette_buttons.append(b)
+	_populate_editor_palette()
 	editor_selection_label = _make_label("Selected: none", 10, Color(0.86, 0.96, 1.0))
 	v.add_child(editor_selection_label)
 	var ctl := GridContainer.new(); ctl.columns = 3; ctl.add_theme_constant_override("h_separation", 4); ctl.add_theme_constant_override("v_separation", 4)
@@ -2467,6 +2508,30 @@ func _ensure_editor_panel() -> void:
 	hint.autowrap_mode = TextServer.AUTOWRAP_OFF
 	v.add_child(hint)
 	_scale_ui_fonts(editor_panel)
+
+func _populate_editor_palette() -> void:
+	if editor_grid == null:
+		return
+	for ch in editor_grid.get_children():
+		editor_grid.remove_child(ch); ch.queue_free()
+	editor_palette_buttons.clear()
+	var entries: Array = []
+	for st in [["seiryu_iwa", "Seiryu stone"], ["dragon", "Dragon stone"], ["lava", "Lava rock"], ["manten", "Manten stone"], ["ryuo", "Ryuoh stone"]]:
+		entries.append(["rock", st[0], st[1]])
+	for wd in [["driftwood", "Driftwood"], ["spiderwood", "Spider wood"], ["manzanita", "Manzanita"], ["malaysian", "Malaysian wood"]]:
+		entries.append(["wood", wd[0], wd[1]])
+	for kind in TSData.PLANT_ORDER:
+		entries.append(["plant", str(kind), str(TSData.PLANT_CARE[kind]["label"])])
+	var owned: Array = active_record["sim"].get("ownedOrnaments", []) if not active_record.is_empty() and active_record["sim"].get("ownedOrnaments", null) is Array else []
+	for ornament_id in TSData.ORNAMENT_ORDER:
+		if owned.has(ornament_id) and TSData.ORNAMENTS.has(ornament_id):
+			entries.append(["ornament", str(ornament_id), "★ " + str(TSData.ORNAMENTS[ornament_id]["label"])])
+	for e in entries:
+		var b := Button.new(); b.text = str(e[2]); b.custom_minimum_size = Vector2(150, 30); b.add_theme_font_size_override("font_size", 9)
+		b.pressed.connect(_editor_pick_palette.bind(str(e[0]), str(e[1])))
+		editor_grid.add_child(b); editor_palette_buttons.append(b)
+	if not editor_active:
+		_scale_ui_fonts(editor_panel)
 
 func _editor_pick_palette(kind: String, type_name: String) -> void:
 	editor_selected_kind = kind
@@ -3049,7 +3114,8 @@ func _refresh_goal_card() -> void:
 	var remaining: int = maxi(0, need - done_n)
 	var lvl := TSModel.reputation_level(active_record)
 	goal_title_label.text = _wrap_card_text(_order_title_text(order), 48 if not mobile_ui else 60)
-	goal_detail_label.text = _wrap_card_text("%s\nReward +%d coins · +%d rep each · eligible fish %d/%d · REP %d (%s)" % [_order_req_text(order), int(order.get("reward_coins", 50)), int(order.get("reward_rep", 15)), eligible, remaining, int(lvl["rep"]), str(lvl["title"])], 52 if not mobile_ui else 62)
+	var gift_txt: String = str(TSData.ORNAMENTS.get(str(order.get("bonus_ornament", "")), {}).get("label", "ornament"))
+	goal_detail_label.text = _wrap_card_text("%s\nReward +%d coins · +%d rep each · eligible fish %d/%d · REP %d (%s)\nCustomer gift: %s ornament" % [_order_req_text(order), int(order.get("reward_coins", 50)), int(order.get("reward_rep", 15)), eligible, remaining, int(lvl["rep"]), str(lvl["title"]), gift_txt], 52 if not mobile_ui else 62)
 	goal_deliver_btn.disabled = eligible < remaining
 	goal_deliver_btn.text = "Choose fish to deliver (%d/%d)" % [done_n, need] if eligible >= remaining else "Need %d more matching fish" % maxi(0, remaining - eligible)
 	goal_deliver_btn.set_meta("order_index", pick)
@@ -3143,7 +3209,8 @@ func _refresh_orders_panel() -> void:
 		info.add_child(_make_label(_order_title_text(order) + done_txt, 12, Color(1.0, 0.93, 0.72) if not _order_done(order) else Color(0.62, 0.95, 0.70)))
 		info.add_child(_make_label(_order_req_text(order), 10, Color(0.86, 0.95, 1.0)))
 		var discount_txt: String = "  (after −%d%% rep discount)" % disc if disc > 0 else ""
-		info.add_child(_make_label("Reward per fish: +%d coins · +%d REP  ·  matching fish: %d%s" % [int(order.get("reward_coins", 50)), int(order.get("reward_rep", 15)), eligible, discount_txt], 9, MUTED_COLOR))
+		var gift_lab: String = str(TSData.ORNAMENTS.get(str(order.get("bonus_ornament", "")), {}).get("label", "ornament"))
+		info.add_child(_make_label("Reward per fish: +%d coins · +%d REP · matching fish: %d%s · gift: %s" % [int(order.get("reward_coins", 50)), int(order.get("reward_rep", 15)), eligible, discount_txt, gift_lab], 9, MUTED_COLOR))
 		var b := Button.new(); b.custom_minimum_size = Vector2(128, 42)
 		if _order_done(order):
 			b.text = "Delivered ✓"; b.disabled = true
@@ -3165,6 +3232,80 @@ func _start_order_delivery(index: int) -> void:
 	order_deliver_index = index
 	_close_orders_panel()
 	_open_fish_chooser("deliver")
+
+func _open_ornament_shop() -> void:
+	if active_record.is_empty():
+		return
+	_ensure_ornament_shop_panel()
+	_refresh_ornament_shop()
+	var vp := get_viewport().get_visible_rect().size
+	ornament_panel.size = Vector2(minf(620.0, vp.x - 24.0), 0.0)
+	ornament_panel.reset_size()
+	ornament_panel.size = ornament_panel.get_combined_minimum_size()
+	ornament_panel.position = Vector2(maxf(4.0, (vp.x - ornament_panel.size.x) * 0.5), maxf(10.0, (vp.y - ornament_panel.size.y) * 0.5))
+	ornament_panel.visible = true
+	wake()
+
+func _ensure_ornament_shop_panel() -> void:
+	if ornament_panel != null:
+		return
+	ornament_panel = PanelContainer.new()
+	ornament_panel.visible = false
+	ornament_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	ornament_panel.add_theme_stylebox_override("panel", _sb(Color(0.045, 0.07, 0.075, 0.985), Color(1.0, 0.80, 0.50, 0.62), 13, 1, Vector4(14, 14, 12, 12)))
+	hud_root.add_child(ornament_panel)
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 6); ornament_panel.add_child(v)
+	var head := HBoxContainer.new(); v.add_child(head)
+	var title := _make_label("ORNAMENT SHOP", 17, Color(1.0, 0.90, 0.66))
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.mouse_filter = Control.MOUSE_FILTER_STOP; title.mouse_default_cursor_shape = Control.CURSOR_MOVE
+	title.gui_input.connect(_on_drag_header_gui_input.bind(ornament_panel)); head.add_child(title)
+	var x := Button.new(); x.text = "Close"; x.custom_minimum_size = Vector2(68, 32); x.pressed.connect(func(): ornament_panel.visible = false); head.add_child(x)
+	ornament_summary_label = _make_label("", 11, Color(1.0, 0.92, 0.76)); v.add_child(ornament_summary_label)
+	ornament_list_box = VBoxContainer.new(); ornament_list_box.add_theme_constant_override("separation", 5); v.add_child(ornament_list_box)
+	v.add_child(_make_label("Owned ornaments appear as ★ items in the Aquascape Editor palette. Customers also gift ornaments when an order is fully delivered.", 9, MUTED_COLOR))
+	_scale_ui_fonts(ornament_panel)
+
+func _refresh_ornament_shop() -> void:
+	if ornament_panel == null or active_record.is_empty():
+		return
+	var sim: Dictionary = active_record["sim"]
+	var owned: Array = sim.get("ownedOrnaments", []) if sim.get("ownedOrnaments", null) is Array else []
+	ornament_summary_label.text = "Coins: %d  ·  Owned ornaments: %d / %d  ·  Fish Shop & Decor are now part of the coin loop." % [int(sim.get("coins", 0)), owned.size(), TSData.ORNAMENT_ORDER.size()]
+	for ch in ornament_list_box.get_children():
+		ornament_list_box.remove_child(ch); ch.queue_free()
+	for oid in TSData.ORNAMENT_ORDER:
+		var od: Dictionary = TSData.ORNAMENTS[oid]
+		var rowp := PanelContainer.new()
+		rowp.add_theme_stylebox_override("panel", _sb(Color(0.07, 0.10, 0.10, 0.92), Color(0.45, 0.56, 0.56, 0.35), 8, 1, Vector4(9, 9, 6, 6)))
+		ornament_list_box.add_child(rowp)
+		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 8); rowp.add_child(h)
+		var info := VBoxContainer.new(); info.size_flags_horizontal = Control.SIZE_EXPAND_FILL; info.add_theme_constant_override("separation", 1); h.add_child(info)
+		var is_owned: bool = owned.has(oid)
+		info.add_child(_make_label("%s  ·  %d coins%s" % [str(od["label"]), int(od["price"]), "  ·  OWNED ✓" if is_owned else ""], 12, Color(0.66, 1.0, 0.72) if is_owned else Color(1.0, 0.92, 0.72)))
+		info.add_child(_make_label(str(od["desc"]), 10, Color(0.80, 0.91, 0.95)))
+		var b := Button.new(); b.custom_minimum_size = Vector2(112, 36)
+		if is_owned:
+			b.text = "Owned ✓"; b.disabled = true
+		else:
+			b.text = "Buy — %d" % int(od["price"]); b.disabled = int(sim.get("coins", 0)) < int(od["price"])
+			b.pressed.connect(_on_buy_ornament.bind(str(oid)))
+		h.add_child(b)
+	_scale_ui_fonts(ornament_panel)
+
+func _on_buy_ornament(oid: String) -> void:
+	if active_record.is_empty():
+		return
+	var res := TSModel.buy_ornament(active_record, oid)
+	if bool(res.get("ok", false)):
+		_set_msg("Bought %s for %d coins — find it in the ★ Aquascape Editor palette." % [str(res.get("label", "ornament")), int(res.get("cost", 0))])
+		if sound != null: sound.play("ui_click")
+		_populate_editor_palette()
+	else:
+		_set_msg("Ornament shop: " + str(res.get("reason", "Cannot buy.")))
+	_refresh_ornament_shop()
+	_check_achievements_now()
+	_persist(true)
 
 func _build_care_level_overlay() -> void:
 	care_level_overlay = PanelContainer.new()
@@ -3749,6 +3890,10 @@ func _on_fish_chosen(ind_id: String) -> void:
 			return
 		active_world.sync_individuals(true)
 		var msg: String = "Delivered %s to %s: +%d coins, +%d REP." % [str(res.get("name", "fish")), str(res.get("customer", "customer")), int(res.get("reward_coins", 0)), int(res.get("reward_rep", 0))]
+		if str(res.get("bonus_ornament", "")) != "":
+			msg += " Customer gift: %s ornament unlocked!" % str(res.get("bonus_ornament_label", "ornament"))
+		elif int(res.get("bonus_extra_coins", 0)) > 0:
+			msg += " Customer thank-you: +%d extra coins!" % int(res["bonus_extra_coins"])
 		if bool(res.get("all_done", false)): msg += " All current orders delivered!"
 		_set_msg(msg)
 		if sound != null: sound.play("level_up" if bool(res.get("all_done", false)) else "feed_plop")

@@ -97,6 +97,7 @@ Previews:
 - [Stage-59 Photo Mode: hide HUD, pause simulation, camera presets, auto orbit, PNG snapshot](photo_mode_stage59.md)
 - [Stage-60 Tank Journal & Achievements: automatic event log, 14 achievements with coin rewards](journal_achievements_stage60.md)
 - [Stage-61 Cozy Breeder Orders: Goal Card, customer orders, genetics matching, reputation unlocks](cozy_breeder_orders_stage61.md)
+- [Stage-62 Tank Economy: Fish Shop (paid fish), Ornament Shop, order gift ornaments](tank_economy_stage62.md)
 
 ## Dokumentasi lengkap
 - [Panduan Pengguna TankSim (Bahasa Indonesia)](PANDUAN_PENGGUNA_TANKSIM.md)
