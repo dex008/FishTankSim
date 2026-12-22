@@ -18,10 +18,10 @@ func _run() -> void:
 	print("[test_lifecycle] individuals + capacity + time + habitat chemistry")
 	var dims := TSData.dims("standard40")
 	var rec := TSModel.create_tank_record("standard40")
-	_check((rec["individuals"] as Array).size() == 13, "standard40 starts with 13 individuals")
-	_check(TSData.fish_count(rec) == 13 and float(rec["simTimeHours"]) == 0.0, "individual count and sim time initialized")
+	_check((rec["individuals"] as Array).size() == 4, "standard40 starts with 4 individuals (2 pairs)")
+	_check(TSData.fish_count(rec) == 4 and float(rec["simTimeHours"]) == 0.0, "individual count and sim time initialized")
 	var st := TSModel.stocking_status(rec)
-	_check(float(st["load"]) > 8.0 and float(st["capacity"]) > 10.0 and not bool(st["over"]), "starter tank load %.1f / capacity %.1f comfortable" % [float(st["load"]), float(st["capacity"])])
+	_check(float(st["load"]) > 2.5 and float(st["capacity"]) > 10.0 and not bool(st["over"]), "starter tank load %.1f / capacity %.1f comfortable" % [float(st["load"]), float(st["capacity"])])
 	var base_ph := float(rec["sim"]["ph"])
 	# Environment chemistry: Seiryu raises pH, wood tannins lower it.
 	var iwa := TSModel.create_tank_record("iwagumi60")
@@ -59,7 +59,7 @@ func _run() -> void:
 	var fam := TSModel.create_tank_record("standard40")
 	var e1 := TSModel.advance_life(fam, 0.5)
 	var e2 := TSModel.advance_life(fam, 4.0)
-	_check(int(e2["births"]) > 0 and (fam["individuals"] as Array).size() > 13, "adult male+female produce live fry (%d births)" % int(e2["births"]))
+	_check(int(e2["births"]) > 0 and (fam["individuals"] as Array).size() > 4, "adult male+female produce live fry (%d births)" % int(e2["births"]))
 	var child: Dictionary = {}
 	for ind in fam["individuals"]:
 		if (ind["parents"] as Array).size() == 2:

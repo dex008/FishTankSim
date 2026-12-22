@@ -752,3 +752,6 @@ These are visual/scope differences, not missing simulator logic:
   overrides), wider mobile panels/layout; fixed fish body holes by replacing
   invalid `textureLod(...,1).a` on non-mipmapped atlas with base texture alpha.
   Details: [android_fonts_body_fix_stage51.md](docs/android_fonts_body_fix_stage51.md).
+- Stage 52 (2026-12-22): new/default tanks start with **2 pairs of adult
+  mollies (4 fish: 2M + 2F)** instead of 13 mixed fish; Add fish 13 types
+  unchanged. Details: [starter_two_pairs_stage52.md](docs/starter_two_pairs_stage52.md).

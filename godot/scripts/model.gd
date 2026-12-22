@@ -78,12 +78,22 @@ static func _base36(value: int) -> String:
 
 static func _make_starter_individuals(total: int) -> Array:
 	var out: Array = []
+	if total <= 0:
+		return out
 	var prefix := "i%s" % _base36(randi() % 46656)
-	for i in range(maxi(0, total)):
-		var a: Dictionary = TSData.STARTER_ARCHETYPES[i % TSData.STARTER_ARCHETYPES.size()]
-		var st: String = str(a["stage"])
+	# Default stocking: two adult pairs (2 males + 2 females) of mollies.
+	# Pair A: platinum female + blue-electric male; Pair B: gold male + sunkist female.
+	var pairs := [
+		{"template": 0, "sex": "F", "length": 0.64},
+		{"template": 1, "sex": "M", "length": 0.60},
+		{"template": 4, "sex": "M", "length": 0.60},
+		{"template": 2, "sex": "F", "length": 0.62}
+	]
+	for i in range(pairs.size()):
+		var a: Dictionary = pairs[i]
+		var st := "adult"
 		out.append({
-			"id": "%s_%d" % [prefix, i], "template": i % TSData.STARTER_ARCHETYPES.size(),
+			"id": "%s_%d" % [prefix, i], "template": int(a["template"]),
 			"name": "Molly %02d" % (i + 1), "sex": str(a["sex"]), "stage": st,
 			"age_days": float(TSData.STAGE_AGE_DAYS[st]), "length": float(a["length"]),
 			"adult_length": 0.62, "health": 1.0, "alive": true, "parents": [],

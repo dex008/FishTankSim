@@ -35,7 +35,7 @@ func _run() -> void:
 
 	check(main.library["tanks"].size() == 1, "starts with one default tank")
 	check(main.active_world != null and main.active_id == main.library["activeTankId"], "active world bound")
-	check(main.active_world.fish_list.size() == 13, "default tank 13 fish")
+	check(main.active_world.fish_list.size() == 4, "default tank starts with 2 pairs = 4 adult mollies")
 	check(main.stats_panel != null and main.tank_select != null, "UI built")
 	check(main.btn_power.has("addfish") and main.btn_power.has("time"), "Add fish and time-speed buttons exist")
 	main._on_time_pressed()
@@ -60,7 +60,7 @@ func _run() -> void:
 	main.add_fish_close_btn.pressed.emit()
 	check(not main.add_fish_panel.visible, "Add fish Close button closes the panel")
 	main._on_remove_fish_pressed()
-	check(main.fish_chooser.visible and main.fish_chooser_list.get_child_count() == 13, "Remove fish opens a chooser listing all 13 living fish")
+	check(main.fish_chooser.visible and main.fish_chooser_list.get_child_count() == 4, "Remove fish opens a chooser listing all 4 living fish")
 	var chosen_id: String = str(main.active_record["individuals"][0]["id"])
 	var before_remove: int = TSData.fish_count(main.active_record)
 	main._on_fish_chosen(chosen_id)
@@ -232,7 +232,7 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	check(main.library["tanks"].size() == 2, "new tank added")
-	check(str(main.active_record["presetId"]) == "nano" and main.active_world.fish_list.size() == 5, "new nano tank active with 5 fish")
+	check(str(main.active_record["presetId"]) == "nano" and main.active_world.fish_list.size() == 4, "new nano tank active with 2 pairs = 4 fish")
 	check(main.title_tank_label.text == "Second tank", "title updates to new tank")
 	check(main.library_open == false, "library closes after create")
 

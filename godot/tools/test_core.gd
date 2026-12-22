@@ -38,7 +38,7 @@ func _initialize() -> void:
 	# Record creation
 	var r := TSModel.create_tank_record("standard40", {"name": "Test tank"})
 	check(r["name"] == "Test tank", "record name")
-	check(TSData.fish_count(r) == 13, "standard40 roster 13 fish")
+	check(TSData.fish_count(r) == 4, "standard40 roster is 2 pairs (4 adult mollies)")
 	check(r["plantHealth"].size() == 10 and approx(float(r["plantHealth"]["rotala"]), 0.85), "default plant health 85%")
 	check(approx(float(r["sim"]["temp"]), 25.2), "default temp")
 	check(r["sim"]["lightModel"] == "fullSpectrum" and int(r["sim"]["lightDim"]) == 80, "preset light defaults")
@@ -70,7 +70,7 @@ func _initialize() -> void:
 
 	# Clone
 	var c := TSModel.clone_tank_record(r)
-	check(c["id"] != r["id"] and c["name"] == "Test tank copy" and TSData.fish_count(c) == 13, "clone record")
+	check(c["id"] != r["id"] and c["name"] == "Test tank copy" and TSData.fish_count(c) == 4, "clone record")
 
 	# Sim first step (matches main.js tickSim formulas)
 	var rec := TSModel.create_tank_record("standard40")
