@@ -638,3 +638,8 @@ These are visual/scope differences, not missing simulator logic:
   and red/orange/green Dutch rotala bush groups. Preview:
   [molly_aquascape_presets_stage25.png](<../docs/previews/molly_aquascape_presets_stage25.png>).
   Details/future editor hook: [aquascape_presets_stage25.md](docs/aquascape_presets_stage25.md).
+- Stage 26 (2026-12-22): fish now steer around and are hard-projected out of
+  all rock ellipsoids (multi-pass for overlapping Iwagumi stones), and tall
+  plant clumps bend away from nearby fish in addition to ambient sway.
+  New `test_aquascape_interactions.gd` 8/0; all 12 suites green. Details:
+  [aquascape_interactions_stage26.md](docs/aquascape_interactions_stage26.md).

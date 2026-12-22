@@ -315,6 +315,7 @@ var _sub_base_y := -1.3
 var aquascape_root: Node3D
 var plant_materials: Dictionary = {}
 var plant_sway: Array = []
+var rock_colliders: Array = []
 var rock_materials: Dictionary = {}
 var wood_materials: Dictionary = {}
 
@@ -836,6 +837,7 @@ func _build_aquascape() -> void:
 	aquascape_root.scale = s_design
 	add_child(aquascape_root)
 	var layout := _aquascape_layout(str(record.get("aquascape", "classic")))
+	rock_colliders.clear()
 
 	for rock in layout["rocks"]:
 		var node := _make_rock(str(rock["type"]), int(rock["seed"]))
@@ -846,6 +848,13 @@ func _build_aquascape() -> void:
 		node.scale = Vector3(float(rock["sx"]), sy, float(rock["sz"]))
 		node.rotation.y = float(rock["ry"])
 		aquascape_root.add_child(node)
+		# World-space ellipsoid used by fish steering + hard position correction.
+		rock_colliders.append({
+			"center": Vector3(x * s_design.x, (height_design(x, z) + sy * 0.65) * s_design.y, z * s_design.z),
+			"rx": float(rock["sx"]) * 0.82 * s_design.x,
+			"ry": sy * 0.80 * s_design.y,
+			"rz": float(rock["sz"]) * 0.82 * s_design.z
+		})
 
 	for wood in layout["woods"]:
 		var node := _make_wood(str(wood["type"]), int(wood["seed"]))
@@ -911,9 +920,13 @@ func _add_plant_abs(kind: String, seed_value: int, x: float, abs_y: float, z: fl
 		amp = 0.012
 	plant_sway.append({
 		"node": holder, "yaw": yaw, "base_y": abs_y,
+		"kind": kind, "world_pos": aquascape_root.to_global(holder.position),
 		"amp": amp, "freq": 0.9 + float(seed_value % 7) * 0.06,
 		"phase": float(seed_value) * 0.37,
-		"bob": 0.016 if kind == "frogbit" else 0.0
+		"bob": 0.016 if kind == "frogbit" else 0.0,
+		"react_radius": (0.62 if kind != "frogbit" else 0.34) * scale_val,
+		"react_height": (maxf(0.45, float(opts.get("height", 0.72))) * scale_val * s_design.y) if kind not in ["montecarlo", "javamoss"] else 0.16,
+		"react_gain": 0.0 if kind in ["montecarlo", "javamoss"] else (0.22 if kind == "frogbit" else 0.36)
 	})
 
 # ------------------------------------------------------------------ plants
@@ -1907,6 +1920,19 @@ func _update_fish(delta: float, t: float) -> void:
 			steer.y -= ((p.y - (by - 0.42)) / 0.42) * 2.4
 		if p.y < fy + 0.38:
 			steer.y += (((fy + 0.38) - p.y) / 0.38) * 2.4
+		# Hardscape avoidance: steer around each rock ellipsoid before feeding.
+		for col in rock_colliders:
+			var rc: Vector3 = col["center"]
+			var erx: float = float(col["rx"]) + 0.16
+			var ery: float = float(col["ry"]) + 0.16
+			var erz: float = float(col["rz"]) + 0.16
+			var rd: Vector3 = p - rc
+			var rq: float = sqrt((rd.x * rd.x) / (erx * erx) + (rd.y * rd.y) / (ery * ery) + (rd.z * rd.z) / (erz * erz))
+			if rq < 1.9:
+				var grad := Vector3(rd.x / (erx * erx), rd.y / (ery * ery), rd.z / (erz * erz))
+				if grad.length_squared() < 0.000001:
+					grad = -f.heading
+				steer += grad.normalized() * ((1.9 - rq) / 0.9) * 4.2
 		# feeding priority
 		var food_boost := 0.0
 		if not food_items.is_empty():
@@ -1984,6 +2010,38 @@ func _update_fish(delta: float, t: float) -> void:
 			clamped = true
 		if clamped:
 			f.heading = f.heading.normalized()
+		# Hard correction: a fish can never end a frame inside a stone, even if
+		# steering was distracted by food or another fish. Project to the
+		# ellipsoid surface and reflect the inward heading component.
+		# Up to 3 passes because adjacent stones can overlap; pushing out of one
+		# must not leave the fish inside its neighbour.
+		for _pass in range(3):
+			var moved := false
+			for col in rock_colliders:
+				var rc: Vector3 = col["center"]
+				var ex := Vector3(float(col["rx"]) + 0.07, float(col["ry"]) + 0.07, float(col["rz"]) + 0.07)
+				var d: Vector3 = p - rc
+				if d.length_squared() < 0.000001:
+					# Degenerate exact-centre case: pop out on top of the stone.
+					p = rc + Vector3(0.0, ex.y * 1.005, 0.0)
+					f.heading = Vector3(f.heading.x, maxf(absf(f.heading.y) + 0.2, 0.25), f.heading.z).normalized()
+					moved = true
+					clamped = true
+					continue
+				var q2: float = (d.x * d.x) / (ex.x * ex.x) + (d.y * d.y) / (ex.y * ex.y) + (d.z * d.z) / (ex.z * ex.z)
+				if q2 < 1.0:
+					var q: float = maxf(sqrt(q2), 0.001)
+					p = rc + d / q * 1.005
+					var n := Vector3(d.x / (ex.x * ex.x), d.y / (ex.y * ex.y), d.z / (ex.z * ex.z)).normalized()
+					var vn: float = f.heading.dot(n)
+					if vn < 0.0:
+						f.heading = (f.heading - n * vn * 1.15).normalized()
+					moved = true
+					clamped = true
+			if not moved:
+				break
+		if clamped:
+			f.heading = f.heading.normalized()
 		f.node.position = p
 		var yaw_rate: float = (old_h.z * f.heading.x - old_h.x * f.heading.z) / maxf(delta, 0.001)
 		var bank_target: float = clampf(-yaw_rate * 0.20, -0.32, 0.32)
@@ -2021,7 +2079,40 @@ func _update_plants_anim(t: float) -> void:
 		var amp: float = float(item["amp"])
 		var freq: float = float(item["freq"])
 		var phase: float = float(item["phase"])
-		holder.rotation = Vector3(sin(t * freq + phase) * amp, float(item["yaw"]), cos(t * freq * 0.8 + phase) * amp * 0.6)
+		var react_x := 0.0
+		var react_z := 0.0
+		var gain: float = float(item.get("react_gain", 0.0))
+		if gain > 0.0 and not fish_list.is_empty():
+			var wp: Vector3 = item["world_pos"]
+			var rr: float = float(item.get("react_radius", 0.5))
+			var rh: float = float(item.get("react_height", 0.8))
+			for f in fish_list:
+				var fp: Vector3 = f.node.position
+				var dy: float = fp.y - wp.y
+				if dy < -0.12 or dy > rh + 0.35:
+					continue
+				var dx: float = fp.x - wp.x
+				var dz: float = fp.z - wp.z
+				var hd: float = sqrt(dx * dx + dz * dz)
+				if hd >= rr:
+					continue
+				if hd < 0.001:
+					dx = f.heading.x
+					dz = f.heading.z
+					hd = maxf(sqrt(dx * dx + dz * dz), 0.001)
+				var strength: float = 1.0 - hd / rr
+				strength *= strength
+				strength *= clampf(1.0 - maxf(dy, 0.0) / (rh + 0.35) * 0.55, 0.45, 1.0)
+				# Bend the stem away from the fish. Rotation around +X moves +Y
+				# toward +Z; rotation around +Z moves +Y toward -X.
+				react_x += dz / hd * strength
+				react_z -= dx / hd * strength
+		react_x = clampf(react_x, -1.2, 1.2) * gain
+		react_z = clampf(react_z, -1.2, 1.2) * gain
+		holder.rotation = Vector3(
+			sin(t * freq + phase) * amp + react_x,
+			float(item["yaw"]),
+			cos(t * freq * 0.8 + phase) * amp * 0.6 + react_z)
 		var bob: float = float(item["bob"])
 		if bob > 0.0:
 			holder.position.y = float(item["base_y"]) + sin(t * freq * 1.3 + phase) * bob
