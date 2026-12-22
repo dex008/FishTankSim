@@ -132,6 +132,7 @@ var graphics_effects := true
 var graphics_status_label: Label
 var graphics_preset_btn: OptionButton
 var graphics_effects_btn: Button
+var mobile_ui := false
 
 var care_panel: PanelContainer
 var care_list_vbox: VBoxContainer
@@ -398,7 +399,7 @@ func _on_time_pressed() -> void:
 	time_scale_index = (time_scale_index + 1) % TSData.TIME_SPEEDS.size()
 	time_scale = float(TSData.TIME_SPEEDS[time_scale_index])
 	if btn_power.has("time"):
-		(btn_power["time"] as Button).text = "Time: " + str(TSData.TIME_SPEED_LABELS[time_scale_index])
+		(btn_power["time"] as Button).tooltip_text = "Time: " + str(TSData.TIME_SPEED_LABELS[time_scale_index])
 	var speed_note: String = str(TSData.TIME_SPEED_NOTES[time_scale_index])
 	_set_msg("Simulation time: %s. Fish need food regularly — fasting too long is fatal." % speed_note)
 
@@ -1017,7 +1018,11 @@ func _build_theme() -> Theme:
 	return t
 
 func _setup_ui() -> void:
+	mobile_ui = OS.get_name() == "Android"
 	theme_res = _build_theme()
+	if mobile_ui:
+		theme_res.default_base_scale = 1.22
+		theme_res.default_font_size = 14
 	btn_on_style = _sb(Color(0.055, 0.42, 0.54, 1.0), Color(0.55, 0.90, 1.0, 0.6), 7, 1, Vector4(8, 8, 4, 4))
 	btn_flat_style = _sb(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 4, 0, Vector4(4, 4, 1, 1))
 	btn_flat_hover = _sb(Color(0.47, 0.86, 1.0, 0.12), Color(0, 0, 0, 0), 4, 0, Vector4(4, 4, 1, 1))
@@ -1109,10 +1114,10 @@ func _build_stats_panel() -> void:
 	stitle.gui_input.connect(_on_drag_header_gui_input.bind(stats_panel))
 	shead.add_child(stitle)
 	stats_toggle_btn = Button.new()
-	stats_toggle_btn.text = "−"
+	stats_toggle_btn.text = "▾"
 	stats_toggle_btn.tooltip_text = "Collapse / expand panel"
-	stats_toggle_btn.custom_minimum_size = Vector2(24, 20)
-	stats_toggle_btn.add_theme_font_size_override("font_size", 12)
+	stats_toggle_btn.custom_minimum_size = Vector2(44, 34)
+	stats_toggle_btn.add_theme_font_size_override("font_size", 17)
 	stats_toggle_btn.add_theme_stylebox_override("normal", btn_flat_style)
 	stats_toggle_btn.add_theme_stylebox_override("hover", btn_flat_hover)
 	stats_toggle_btn.add_theme_stylebox_override("pressed", btn_flat_hover)
@@ -1185,7 +1190,7 @@ func _build_stats_panel() -> void:
 	nutrition_label = _make_label("Diet colour 0% · growth 0%", 10, MUTED_COLOR)
 	v.add_child(nutrition_label)
 	var grid := GridContainer.new()
-	grid.columns = 2
+	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 4)
 	grid.add_theme_constant_override("v_separation", 4)
 	v.add_child(grid)
@@ -1205,9 +1210,14 @@ func _build_stats_panel() -> void:
 	]
 	for spec in specs:
 		var b := Button.new()
-		b.text = str(spec[1])
+		var key: String = str(spec[0])
+		b.text = ""
+		b.tooltip_text = str(spec[1])
+		var icon_path: String = "res://assets/ui/action_icons/%s.png" % key
+		if ResourceLoader.exists(icon_path):
+			b.icon = load(icon_path)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size.y = 22
+		b.custom_minimum_size = Vector2(56, 54 if mobile_ui else 48)
 		b.add_theme_font_size_override("font_size", 10)
 		b.pressed.connect(spec[2] as Callable)
 		grid.add_child(b)
@@ -1276,10 +1286,10 @@ func _build_setup_panel() -> void:
 	ttl.gui_input.connect(_on_drag_header_gui_input.bind(setup_panel))
 	shead.add_child(ttl)
 	setup_toggle_btn = Button.new()
-	setup_toggle_btn.text = "−"
+	setup_toggle_btn.text = "▾"
 	setup_toggle_btn.tooltip_text = "Collapse / expand panel"
-	setup_toggle_btn.custom_minimum_size = Vector2(24, 20)
-	setup_toggle_btn.add_theme_font_size_override("font_size", 12)
+	setup_toggle_btn.custom_minimum_size = Vector2(44, 34)
+	setup_toggle_btn.add_theme_font_size_override("font_size", 17)
 	setup_toggle_btn.add_theme_stylebox_override("normal", btn_flat_style)
 	setup_toggle_btn.add_theme_stylebox_override("hover", btn_flat_hover)
 	setup_toggle_btn.add_theme_stylebox_override("pressed", btn_flat_hover)
@@ -1484,22 +1494,26 @@ func _mark_panel_moved(panel: Control) -> void:
 func _toggle_stats_collapsed() -> void:
 	stats_collapsed = not stats_collapsed
 	stats_body.visible = not stats_collapsed
-	stats_toggle_btn.text = "+" if stats_collapsed else "−"
+	stats_toggle_btn.text = "▸" if stats_collapsed else "▾"
+	stats_panel.size = Vector2.ZERO
 	stats_panel.reset_size()
+	stats_panel.size = stats_panel.get_combined_minimum_size()
 	_layout_ui()
 
 func _toggle_setup_collapsed() -> void:
 	setup_collapsed = not setup_collapsed
 	setup_body.visible = not setup_collapsed
-	setup_toggle_btn.text = "+" if setup_collapsed else "−"
+	setup_toggle_btn.text = "▸" if setup_collapsed else "▾"
+	setup_panel.size = Vector2.ZERO
 	setup_panel.reset_size()
+	setup_panel.size = setup_panel.get_combined_minimum_size()
 	_layout_ui()
 
 func _graphics_presets() -> Array:
 	return [
-		{"name": "Performance", "scale": 0.72, "msaa": Viewport.MSAA_DISABLED, "shadows": false},
-		{"name": "Balanced", "scale": 0.88, "msaa": Viewport.MSAA_2X, "shadows": true},
-		{"name": "High", "scale": 1.0, "msaa": Viewport.MSAA_4X, "shadows": true}
+		{"name": "Performance", "scale": 1.0, "msaa": Viewport.MSAA_DISABLED, "shadows": false, "effects": false},
+		{"name": "Balanced", "scale": 1.0, "msaa": Viewport.MSAA_2X, "shadows": true, "effects": true},
+		{"name": "High", "scale": 1.0, "msaa": Viewport.MSAA_4X, "shadows": true, "effects": true}
 	]
 
 func _open_graphics_settings() -> void:
@@ -1530,7 +1544,7 @@ func _open_graphics_settings() -> void:
 		graphics_status_label = _make_label("", 11, Color(0.72, 0.9, 1.0))
 		graphics_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(graphics_status_label)
-		var note := _make_label("Performance lowers 3D render scale and turns off shadows. High uses 4× MSAA. Light effects toggles caustics, light rays, bubbles and dust. Saved automatically.", 10, MUTED_COLOR)
+		var note := _make_label("Performance turns off shadows and light effects. Balanced uses shadows + effects + 2× MSAA. High adds 4× MSAA on desktop (2× on phone). 3D render scale always stays 100%. Saved automatically.", 10, MUTED_COLOR)
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(note)
 	graphics_preset_btn.select(graphics_preset)
@@ -1544,12 +1558,13 @@ func _refresh_graphics_overlay() -> void:
 		graphics_effects_btn.text = "Light effects & particles: " + ("ON" if graphics_effects else "OFF")
 	if graphics_status_label != null:
 		var p: Dictionary = _graphics_presets()[graphics_preset]
-		graphics_status_label.text = "Active: %s · 3D scale %d%% · MSAA %s · shadows %s · effects %s" % [
-			str(p["name"]), int(round(float(p["scale"]) * 100.0)), ("OFF" if graphics_preset == 0 else ("2×" if graphics_preset == 1 else "4×")),
+		graphics_status_label.text = "Active: %s · 3D scale 100%% · MSAA %s · shadows %s · effects %s" % [
+			str(p["name"]), ("OFF" if graphics_preset == 0 else ("2×" if graphics_preset == 1 or mobile_ui else "4×")),
 			("ON" if bool(p["shadows"]) else "OFF"), ("ON" if graphics_effects else "OFF")]
 
 func _on_graphics_preset_selected(index: int) -> void:
 	graphics_preset = clampi(index, 0, _graphics_presets().size() - 1)
+	graphics_effects = bool(_graphics_presets()[graphics_preset]["effects"])
 	_apply_graphics_settings()
 	_save_graphics_settings()
 
@@ -1564,8 +1579,13 @@ func _apply_graphics_settings() -> void:
 	var p: Dictionary = presets[graphics_preset]
 	var vp := get_viewport()
 	if vp != null:
-		vp.scaling_3d_scale = float(p["scale"])
-		vp.msaa_3d = int(p["msaa"])
+		# Never change 3D scaling at runtime: it made the camera/render look
+		# blurry/broken on phones. Always restore full-resolution 3D.
+		vp.scaling_3d_scale = 1.0
+		var msaa: int = int(p["msaa"])
+		if mobile_ui and msaa > Viewport.MSAA_2X:
+			msaa = Viewport.MSAA_2X
+		vp.msaa_3d = msaa
 	for wid in worlds:
 		var w: TSWorld = worlds[wid]
 		if w.dir_light != null:
@@ -1702,20 +1722,20 @@ func _update_power_buttons() -> void:
 	var b_co2: Button = btn_power.get("co2")
 	var b_screen: Button = btn_power.get("screen")
 	if b_light != null:
-		b_light.text = "Light: " + ("ON" if sim["light"] else "OFF")
+		b_light.tooltip_text = "Light: " + ("ON" if sim["light"] else "OFF")
 		_set_button_on(b_light, bool(sim["light"]))
 	if b_filter != null:
-		b_filter.text = "Filter: " + ("ON" if sim["filter"] else "OFF")
+		b_filter.tooltip_text = "Filter: " + ("ON" if sim["filter"] else "OFF")
 		_set_button_on(b_filter, bool(sim["filter"]))
 	if b_air != null:
-		b_air.text = "Aerator: " + ("ON" if sim["air"] else "OFF")
+		b_air.tooltip_text = "Aerator: " + ("ON" if sim["air"] else "OFF")
 		_set_button_on(b_air, bool(sim["air"]))
 	if b_co2 != null:
-		b_co2.text = "CO₂: " + ("ON" if sim["co2On"] else "OFF")
+		b_co2.tooltip_text = "CO₂: " + ("ON" if sim["co2On"] else "OFF")
 		b_co2.disabled = sim["co2System"] == "none"
 		_set_button_on(b_co2, bool(sim["co2On"]))
 	if b_screen != null:
-		b_screen.text = "Exit screensaver" if screen_mode else "Screensaver"
+		b_screen.tooltip_text = "Exit screensaver" if screen_mode else "Screensaver"
 		_set_button_on(b_screen, screen_mode)
 
 func _set_button_on(btn: Button, on: bool) -> void:
@@ -1865,7 +1885,8 @@ func _layout_ui() -> void:
 		stats_panel.position = Vector2(16, 84)
 	if setup_panel != null and not setup_user_moved:
 		var setup_h: float = setup_panel.get_combined_minimum_size().y
-		var below_y: float = (stats_panel.position.y + stats_panel.size.y + 10.0) if stats_panel != null else 84.0
+		var stats_h: float = maxf(stats_panel.size.y, stats_panel.get_combined_minimum_size().y) if stats_panel != null else 0.0
+		var below_y: float = (stats_panel.position.y + stats_h + 10.0) if stats_panel != null else 84.0
 		if below_y + setup_h <= vp.y - 8.0:
 			setup_panel.position = Vector2(16, below_y)
 		else:

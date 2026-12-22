@@ -72,6 +72,7 @@ Previews:
 - [Stage-33 fish chooser list for exact rehome/remove target](fish_chooser_stage33.md)
 - [Stage-34 longer time ratios (default 1 real minute = 1 sim day) + satiety/starvation](slow_time_starvation_stage34.md)
 - [Stage-35 movable/collapsible HUD panels, fish-image chooser, graphics settings](floating_ui_graphics_stage35.md)
+- [Stage-36 mobile-friendly icon toolbar, safe graphics presets, reopenable collapsed panels](mobile_ui_graphics_fix_stage36.md)
 
 ### Reference-led colour pass (after the first Phase 2 commit)
 

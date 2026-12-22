@@ -692,3 +692,9 @@ These are visual/scope differences, not missing simulator logic:
   (Performance/Balanced/High 3D scale+MSAA+shadows, effects toggle, saved).
   UI tests extended; all 14 suites green. Details:
   [floating_ui_graphics_stage35.md](docs/floating_ui_graphics_stage35.md).
+- Stage 36 (2026-12-22): fix broken graphics settings (3D scale always 100%,
+  safe shadows/effects/MSAA presets, Android caps MSAA 2×); larger 44×34
+  collapse buttons force panel resize so they always reopen; 12 action icons
+  in a compact 4-column toolbar; larger Android theme text/scale. UI suite
+  extended; all 14 suites green. Details:
+  [mobile_ui_graphics_fix_stage36.md](docs/mobile_ui_graphics_fix_stage36.md).
