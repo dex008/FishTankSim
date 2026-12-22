@@ -643,3 +643,8 @@ These are visual/scope differences, not missing simulator logic:
   plant clumps bend away from nearby fish in addition to ambient sway.
   New `test_aquascape_interactions.gd` 8/0; all 12 suites green. Details:
   [aquascape_interactions_stage26.md](docs/aquascape_interactions_stage26.md).
+- Stage 27 (2026-12-22): replaced rigid clump rotation with
+  `shaders/plant_sway.gdshader` — root-fixed, `h^1.8` progressive bending,
+  per-leaf flutter, softer spring gust (18/4.2) with overshoot. Interaction
+  suite now 11/0; all 12 suites green. Details:
+  [plant_flex_stage27.md](docs/plant_flex_stage27.md).

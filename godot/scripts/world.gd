@@ -28,6 +28,7 @@ const FISH_SHADER := preload("res://shaders/molly_fish.gdshader")
 const CAUSTICS_SHADER := preload("res://shaders/caustics.gdshader")
 const HYBRID_MOLLY := preload("res://scripts/molly_hybrid_visual.gd")
 const MOLLY_CASES := preload("res://tools/molly_cases.gd")
+const PLANT_SWAY_SHADER := preload("res://shaders/plant_sway.gdshader")
 
 const ROCK_LAYOUT := [
 	{"type": "seiryu", "seed": 11, "x": -0.25, "z": 0.02, "sy": 0.52, "sx": 0.62, "sz": 0.52, "ry": 0.35},
@@ -907,7 +908,13 @@ func _add_plant_abs(kind: String, seed_value: int, x: float, abs_y: float, z: fl
 	holder.scale = Vector3.ONE * scale_val
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
-	mi.material_override = _ensure_plant_material(kind)
+	var pm := ShaderMaterial.new()
+	pm.shader = PLANT_SWAY_SHADER
+	var local_h: float = maxf(0.10, mesh.get_aabb().end.y)
+	pm.set_shader_parameter("uHeight", local_h)
+	pm.set_shader_parameter("uGust", Vector2.ZERO)
+	pm.set_shader_parameter("uTint", Color.WHITE)
+	mi.material_override = pm
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	holder.add_child(mi)
 	aquascape_root.add_child(holder)
@@ -920,14 +927,18 @@ func _add_plant_abs(kind: String, seed_value: int, x: float, abs_y: float, z: fl
 		amp = 0.012
 	plant_sway.append({
 		"node": holder, "yaw": yaw, "base_y": abs_y,
+		"mat": pm, "height_local": local_h, "gust": Vector2.ZERO, "gust_vel": Vector2.ZERO,
 		"kind": kind, "world_pos": aquascape_root.to_global(holder.position),
 		"amp": amp, "freq": 0.9 + float(seed_value % 7) * 0.06,
 		"phase": float(seed_value) * 0.37,
 		"bob": 0.016 if kind == "frogbit" else 0.0,
 		"react_radius": (0.62 if kind != "frogbit" else 0.34) * scale_val,
 		"react_height": (maxf(0.45, float(opts.get("height", 0.72))) * scale_val * s_design.y) if kind not in ["montecarlo", "javamoss"] else 0.16,
-		"react_gain": 0.0 if kind in ["montecarlo", "javamoss"] else (0.22 if kind == "frogbit" else 0.36)
+		"react_gain": 0.0 if kind in ["montecarlo", "javamoss"] else (0.32 if kind == "frogbit" else 0.55)
 	})
+	pm.set_shader_parameter("uAmp", local_h * amp * 1.55)
+	pm.set_shader_parameter("uFreq", 0.9 + float(seed_value % 7) * 0.06)
+	pm.set_shader_parameter("uPhase", float(seed_value) * 0.37)
 
 # ------------------------------------------------------------------ plants
 
@@ -1458,8 +1469,12 @@ func set_plant_health(health: Dictionary) -> void:
 			continue
 		var hv: float = clampf(float(health[kind]), 0.0, 1.0)
 		var stress: float = 1.0 - hv
-		var m := _ensure_plant_material(kind)
-		m.albedo_color = Color(1.0 - 0.30 * stress, 1.0 - 0.07 * stress, 1.0 - 0.48 * stress, 1.0)
+		var tint := Color(1.0 - 0.30 * stress, 1.0 - 0.07 * stress, 1.0 - 0.48 * stress, 1.0)
+		for item in plant_sway:
+			if str(item.get("kind", "")) == kind:
+				var pm := item.get("mat") as ShaderMaterial
+				if pm != null:
+					pm.set_shader_parameter("uTint", tint)
 
 # ------------------------------------------------------------------ effects
 
@@ -2073,19 +2088,22 @@ func _update_food(delta: float) -> void:
 
 # ------------------------------------------------------------------ frame update / sync
 
-func _update_plants_anim(t: float) -> void:
+func _update_plants_anim(t: float, delta: float = 1.0 / 60.0) -> void:
+	# Ambient + fish-driven deformation is done per vertex by plant_sway.gdshader.
+	# Fish input feeds a soft underdamped spring (stiffness 18, damping 4.2)
+	# in local plant space, so a clump bends smoothly, overshoots slightly
+	# and springs back instead of snapping as a rigid rotation.
+	delta = clampf(delta, 0.0, 0.05)
 	for item in plant_sway:
 		var holder: Node3D = item["node"]
-		var amp: float = float(item["amp"])
-		var freq: float = float(item["freq"])
-		var phase: float = float(item["phase"])
-		var react_x := 0.0
-		var react_z := 0.0
+		var pm := item.get("mat") as ShaderMaterial
 		var gain: float = float(item.get("react_gain", 0.0))
+		var target := Vector2.ZERO
 		if gain > 0.0 and not fish_list.is_empty():
 			var wp: Vector3 = item["world_pos"]
 			var rr: float = float(item.get("react_radius", 0.5))
 			var rh: float = float(item.get("react_height", 0.8))
+			var acc_world := Vector2.ZERO
 			for f in fish_list:
 				var fp: Vector3 = f.node.position
 				var dy: float = fp.y - wp.y
@@ -2103,19 +2121,32 @@ func _update_plants_anim(t: float) -> void:
 				var strength: float = 1.0 - hd / rr
 				strength *= strength
 				strength *= clampf(1.0 - maxf(dy, 0.0) / (rh + 0.35) * 0.55, 0.45, 1.0)
-				# Bend the stem away from the fish. Rotation around +X moves +Y
-				# toward +Z; rotation around +Z moves +Y toward -X.
-				react_x += dz / hd * strength
-				react_z -= dx / hd * strength
-		react_x = clampf(react_x, -1.2, 1.2) * gain
-		react_z = clampf(react_z, -1.2, 1.2) * gain
-		holder.rotation = Vector3(
-			sin(t * freq + phase) * amp + react_x,
-			float(item["yaw"]),
-			cos(t * freq * 0.8 + phase) * amp * 0.6 + react_z)
+				acc_world += Vector2(dx, dz) / hd * strength
+			if acc_world.length() > 1.2:
+				acc_world = acc_world.normalized() * 1.2
+			# Convert world away-direction into the holder's local axes (only
+			# yaw matters here; holder scale is uniform).
+			var local_dir: Vector3 = Basis(Vector3.UP, -float(item["yaw"])) * Vector3(acc_world.x, 0.0, acc_world.y)
+			var hloc: float = maxf(float(item.get("height_local", 1.0)), 0.35)
+			target = Vector2(local_dir.x, local_dir.z) * gain * hloc
+		var gust: Vector2 = item.get("gust", Vector2.ZERO)
+		var gv: Vector2 = item.get("gust_vel", Vector2.ZERO)
+		var accel: Vector2 = (target - gust) * 18.0 - gv * 4.2
+		gv += accel * delta
+		gust += gv * delta
+		# Safety clamp: never fold a stem more than ~45% of its local height.
+		var hmax: float = maxf(float(item.get("height_local", 1.0)), 0.35) * 0.45
+		if gust.length() > hmax:
+			gust = gust.normalized() * hmax
+			gv *= 0.55
+		item["gust"] = gust
+		item["gust_vel"] = gv
+		if pm != null:
+			pm.set_shader_parameter("uTime", t)
+			pm.set_shader_parameter("uGust", gust)
 		var bob: float = float(item["bob"])
 		if bob > 0.0:
-			holder.position.y = float(item["base_y"]) + sin(t * freq * 1.3 + phase) * bob
+			holder.position.y = float(item["base_y"]) + sin(t * float(item["freq"]) * 1.3 + float(item["phase"])) * bob
 
 func _update_light_effects(t: float) -> void:
 	if caustics_mat != null:
@@ -2134,7 +2165,7 @@ func _process(delta: float) -> void:
 		return
 	delta = minf(delta, 0.05)
 	elapsed += delta
-	_update_plants_anim(elapsed)
+	_update_plants_anim(elapsed, delta)
 	_update_food(delta)
 	_update_fish(delta, elapsed)
 	_update_light_effects(elapsed)

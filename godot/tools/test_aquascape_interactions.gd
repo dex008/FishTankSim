@@ -53,8 +53,7 @@ func _run() -> void:
 	_check(worst >= 0.99, "900 frames: no fish ends inside any stone (worst q=%.3f)" % worst)
 
 	# Plant reaction: move a fish into a tall clump at 15% of its reaction
-	# radius and compare the holder rotation with the same ambient phase while
-	# the fish is far away.
+	# radius and check the vertex-shader gust spring (not a rigid holder tilt).
 	var target: Dictionary = {}
 	for item in world.plant_sway:
 		if float(item.get("react_gain", 0.0)) > 0.3:
@@ -66,17 +65,27 @@ func _run() -> void:
 		var wp: Vector3 = target["world_pos"]
 		var rr: float = float(target["react_radius"])
 		var rh: float = float(target["react_height"])
+		var pm := target["mat"] as ShaderMaterial
+		var yaw: float = float(target["yaw"])
 		f0.node.position = wp + Vector3(rr * 0.15, rh * 0.20, 0.0)
-		world._update_plants_anim(0.0)
-		var bent: Vector3 = holder.rotation
+		for i in range(45):
+			world._update_plants_anim(0.0, 1.0 / 60.0)
+		var gust_on: Vector2 = pm.get_shader_parameter("uGust")
+		var wdir: Vector3 = Basis(Vector3.UP, yaw) * Vector3(gust_on.x, 0.0, gust_on.y)
+		_check(gust_on.length() > 0.08, "fish inside a clump bends it away via shader gust (|gust|=%.3f)" % gust_on.length())
+		_check(wdir.x > 0.02, "clump bends away from fish on +X side (world dx=%.3f)" % wdir.x)
+		_check(absf(holder.rotation.x) < 0.001 and absf(holder.rotation.z) < 0.001, "holder stays unrotated; bend is per-vertex not rigid clump tilt")
 		f0.node.position = Vector3(99.0, 99.0, 99.0)
-		world._update_plants_anim(0.0)
-		var rest: Vector3 = holder.rotation
-		var delta := absf(bent.x - rest.x) + absf(bent.z - rest.z)
-		_check(delta > 0.08, "fish inside a clump visibly bends it away (delta=%.3f rad)" % delta)
-		# Bend direction should be away from the fish (+X here): +Z rotation
-		# moves the top toward -X, so z component must be negative.
-		_check((bent.z - rest.z) < -0.02, "clump bends away from the fish on +X side (dz=%.3f)" % (bent.z - rest.z))
+		var rebounded := false
+		for i in range(180):
+			world._update_plants_anim(0.0, 1.0 / 60.0)
+			var gg: Vector2 = pm.get_shader_parameter("uGust")
+			var wd: Vector3 = Basis(Vector3.UP, yaw) * Vector3(gg.x, 0.0, gg.y)
+			if wd.x < -0.01:
+				rebounded = true
+		var gust_rest: Vector2 = pm.get_shader_parameter("uGust")
+		_check(rebounded, "spring overshoots/rebounds slightly when fish leaves")
+		_check(gust_rest.length() < 0.02, "spring settles back near rest after fish leaves (|gust|=%.4f)" % gust_rest.length())
 
 	world.queue_free()
 	await process_frame
