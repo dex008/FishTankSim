@@ -60,6 +60,7 @@ Previews:
 - [Stage-21 five-lamp highlight audit after tuning](../docs/previews/molly_hybrid_lamp_audit_stage21.png)
 - [Stage-22 Android APK rebuild & static verification](android_stage22_verification.md)
 - [Stage-23 release package notes](release_stage23.md)
+- [Stage-24 Plants care touch target, distinct lamp beams, open-top rim](stage24_ui_lighting_physics.md)
 
 ### Reference-led colour pass (after the first Phase 2 commit)
 

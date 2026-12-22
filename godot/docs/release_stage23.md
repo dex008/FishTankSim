@@ -3,6 +3,14 @@
 Date: 2026-12-22 (Asia/Jakarta). Source commit: the Stage-23 packaging commit
 (on top of `e7d73a1`).
 
+**Superseded 2026-12-22 by Stage-24 hotfix** (Plants-care value touch target,
+distinct per-lamp beam profiles, solid lid → open rim). The rebuilt artifacts
+in `dist/` now have these hashes: Windows ZIP
+`b4b091ccfef52fcb5d729cd70f32602d16ff9fd1806900f8f00f45216039af2a`
+(47,655,672 bytes), APK
+`232b11db83799cf8fdf85d6996a0a3a7abdbc5e896ebdc1f5755a0fe2e41f611`
+(41,706,410 bytes). See `stage24_ui_lighting_physics.md`.
+
 ## Deliverables
 
 | File | Size (bytes) | SHA-256 |

@@ -626,3 +626,9 @@ These are visual/scope differences, not missing simulator logic:
   13 hybrid fish and no script/shader errors. See
   [release_stage23.md](docs/release_stage23.md) for contents and remaining
   device-validation/known limits.
+- Stage 24 hotfix (2026-12-22): Plants care value (`needs care`) is now a
+  Button and opens PLANT CARE on phone; each lamp has its own beam
+  width/height/cone count/alpha; solid opaque tank lid replaced by four-rail
+  open-top rim so lamps no longer appear to shine through a cover. Tests
+  11 suites green (lighting 37/0). See
+  [stage24_ui_lighting_physics.md](docs/stage24_ui_lighting_physics.md).

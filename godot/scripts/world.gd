@@ -312,7 +312,16 @@ func _build_shell() -> void:
 			_add_box(self, Vector3(t, t, d), Vector3(sx * w / 2.0, sy * h / 2.0, 0), edge)
 
 	var rim_mat := _mat(Color(0.04, 0.04, 0.04), 0.6)
-	_add_box(self, Vector3(w + 0.15, 0.10, d + 0.15), Vector3(0, top + 0.05, 0), rim_mat)
+	# Open-top rim (four rails), NOT a solid lid. The lamps sit above the tank
+	# and must shine through open water; a solid slab made their beams appear
+	# to pass through an opaque cover. Front/back rails span the full outer
+	# width; side rails fill the remaining depth between them.
+	var rim_t := 0.12
+	var rim_h := 0.10
+	for sz in [-1.0, 1.0]:
+		_add_box(self, Vector3(w + 0.15, rim_h, rim_t), Vector3(0, top + rim_h * 0.5, sz * (d + 0.15 - rim_t) * 0.5), rim_mat)
+	for sx in [-1.0, 1.0]:
+		_add_box(self, Vector3(rim_t, rim_h, d + 0.15 - rim_t * 2.0), Vector3(sx * (w + 0.15 - rim_t) * 0.5, top + rim_h * 0.5, 0), rim_mat)
 
 # ------------------------------------------------------------------ substrate
 
@@ -1090,14 +1099,35 @@ func apply_lighting(sim: Dictionary) -> void:
 		fill_light.light_energy = (0.12 + 0.55 * p) if on else 0.12
 	if caustics_mat != null:
 		caustics_mat.set_shader_parameter("uOn", (0.06 + 1.02 * p) if on else 0.03)
-	for rm in ray_mats:
-		var rm_mat := rm as StandardMaterial3D
+	# Each fixture throws its own visible beam: compact clip = one narrow pencil,
+	# slim bar = medium, planted = broad warm wash, pendant = tall broad pendant
+	# cone, twin tube = widest/strongest cool wash. Geometry lives on each ray's
+	# own CylinderMesh, so changing the lamp updates radius/height as well as
+	# colour and alpha instead of only tinting identical cones.
+	var beam_factor: float = float(light_spec.get("beam_factor", 0.13))
+	var beam_alpha: float = float(light_spec.get("beam_alpha", 0.06))
+	var beam_offset: float = float(light_spec.get("beam_offset", 0.23))
+	var beam_count: int = int(light_spec.get("beam_count", 3))
+	var beam_height: float = float(light_spec.get("beam_height", 1.05))
+	var ray_color: Color = tint.lerp(Color(0.55, 0.85, 1.0), 0.25)
+	for ri in range(rays.size()):
+		var ray: MeshInstance3D = rays[ri] as MeshInstance3D
+		var rm_mat: StandardMaterial3D = null
+		if ri < ray_mats.size():
+			rm_mat = ray_mats[ri] as StandardMaterial3D
+		var cm := ray.mesh as CylinderMesh
+		var h: float = dims.y * beam_height
+		if cm != null:
+			cm.bottom_radius = minf(1.05, dims.x * beam_factor)
+			cm.height = h
+		var top_y: float = dims.y * 0.545
+		ray.position = Vector3(float(ri - 1) * dims.x * beam_offset, top_y - h * 0.5, -dims.z * 0.04)
 		if rm_mat != null:
-			var a: float = rm_mat.albedo_color.a
-			var ry: Color = tint.lerp(Color(0.55, 0.85, 1.0), 0.25)
-			rm_mat.albedo_color = Color(ry.r, ry.g, ry.b, a)
-	for ray in rays:
-		ray.visible = on and bri > 0.02
+			var a: float = beam_alpha * ((0.35 + 0.65 * bri) if on else 0.0)
+			rm_mat.albedo_color = Color(ray_color.r, ray_color.g, ray_color.b, a)
+		# A single centre cone for nanoClip; three cones for the larger fixtures.
+		var beam_on: bool = on and bri > 0.02 and (beam_count >= 3 or ri == 1)
+		ray.visible = beam_on
 
 func set_substrate(kind: String) -> void:
 	if not TSData.SUBSTRATES.has(kind):

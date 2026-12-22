@@ -89,7 +89,7 @@ var btn_my_tanks: Button
 var stats_panel: PanelContainer
 var stat_labels: Dictionary = {}
 var btn_plants: Button
-var val_plants: Label
+var val_plants: Button
 var val_fish: Label
 var btn_power: Dictionary = {}
 var msg_label: Label
@@ -979,7 +979,7 @@ func _build_stats_panel() -> void:
 	prow.custom_minimum_size.y = 20
 	v.add_child(prow)
 	btn_plants = Button.new()
-	btn_plants.text = "Plants  care"
+	btn_plants.text = "Plants care"
 	btn_plants.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	btn_plants.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn_plants.custom_minimum_size.y = 20
@@ -989,9 +989,23 @@ func _build_stats_panel() -> void:
 	btn_plants.add_theme_stylebox_override("hover", btn_flat_hover)
 	btn_plants.add_theme_stylebox_override("pressed", btn_flat_hover)
 	btn_plants.add_theme_stylebox_override("focus", btn_flat_style)
+	btn_plants.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	btn_plants.pressed.connect(_toggle_care)
 	prow.add_child(btn_plants)
-	val_plants = _make_label("growing", 12, STD_COLOR)
+	# The coloured status value ("needs care (3)") is also a flat button: on a
+	# phone users naturally tap that value, not only the label at the left.
+	val_plants = Button.new()
+	val_plants.text = "growing"
+	val_plants.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	val_plants.custom_minimum_size.y = 20
+	val_plants.add_theme_font_size_override("font_size", 12)
+	val_plants.add_theme_color_override("font_color", STD_COLOR)
+	val_plants.add_theme_stylebox_override("normal", btn_flat_style)
+	val_plants.add_theme_stylebox_override("hover", btn_flat_hover)
+	val_plants.add_theme_stylebox_override("pressed", btn_flat_hover)
+	val_plants.add_theme_stylebox_override("focus", btn_flat_style)
+	val_plants.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	val_plants.pressed.connect(_toggle_care)
 	prow.add_child(val_plants)
 	stat_labels["plants"] = val_plants
 	var frow := HBoxContainer.new()

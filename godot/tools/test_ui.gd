@@ -96,6 +96,11 @@ func _run() -> void:
 	main._on_care_light()
 	check(float(sim["lightDim"]) == 100.0, "care Light 100% button works")
 	main._close_care()
+	check(main.val_plants is Button, "Plants care value is a real button")
+	main.val_plants.pressed.emit()
+	await process_frame
+	check(main.care_open and main.care_panel.visible, "tapping the coloured needs-care value opens the care panel")
+	main._close_care()
 
 	# New tank form
 	main._open_library()

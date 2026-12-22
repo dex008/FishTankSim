@@ -2,6 +2,12 @@
 
 Date: 2026-12-22 (Asia/Jakarta)
 
+> Stage-24 hotfix rebuilt the APK afterward (Plants-care touch value, distinct
+> lamp beams, open rim). New APK SHA-256:
+> `232b11db83799cf8fdf85d6996a0a3a7abdbc5e896ebdc1f5755a0fe2e41f611`.
+> The Stage-22 measurements below remain valid for the Stage-22 APK; see
+> `stage24_ui_lighting_physics.md` for the installed hotfix checks.
+
 ## Built artifact
 
 - Source tree: production HEAD `2ef76b2` (Stage 21 lamp audit) plus the Stage-22

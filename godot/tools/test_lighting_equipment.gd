@@ -35,6 +35,9 @@ func _run() -> void:
 	var dir_by_model := {}
 	var glow_by_model := {}
 	var y_by_model := {}
+	var beam_width := {}
+	var beam_alpha := {}
+	var beam_visible := {}
 	for model in TSData.LIGHT_ORDER:
 		sim["lightModel"] = model
 		world.apply_lighting(sim)
@@ -43,6 +46,13 @@ func _run() -> void:
 		dir_by_model[model] = d
 		glow_by_model[model] = g
 		y_by_model[model] = world.glow_light.position.y
+		beam_width[model] = (world.rays[1].mesh as CylinderMesh).bottom_radius
+		beam_alpha[model] = (world.ray_mats[0] as StandardMaterial3D).albedo_color.a
+		var bc := 0
+		for r in world.rays:
+			if r.visible:
+				bc += 1
+		beam_visible[model] = bc
 		signatures.append("%s:%.3f:%.3f:%s" % [model, d, g, str(world.glow_light.light_color)])
 		_check(world.light_fixtures[model].visible, model + " fixture is the visible one")
 		_check(world.light_fixtures.size() == 5, "five lamp fixtures exist")
@@ -55,6 +65,9 @@ func _run() -> void:
 	for s in signatures:
 		uniq[s] = true
 	_check(uniq.size() == 5, "all five lamp profiles are visibly distinct")
+	_check(beam_width["nanoClip"] < beam_width["slimLed"] and beam_width["slimLed"] < beam_width["fullSpectrum"] and beam_width["fullSpectrum"] < beam_width["pendant"] and beam_width["pendant"] < beam_width["twinBar"], "lamp beams have distinct widths nano<slim<full<pendant<twin")
+	_check(beam_visible["nanoClip"] == 1 and beam_visible["fullSpectrum"] == 3 and beam_visible["twinBar"] == 3, "nanoClip casts one narrow cone; larger lamps cast three")
+	_check(beam_alpha["twinBar"] > beam_alpha["fullSpectrum"] and beam_alpha["fullSpectrum"] > beam_alpha["slimLed"] and beam_alpha["slimLed"] > beam_alpha["nanoClip"], "beam alpha rises with lamp output")
 	var cool := TSData.LIGHTS["nanoClip"]["tint"]
 	var warm := TSData.LIGHTS["pendant"]["tint"]
 	_check(cool.b > cool.r and warm.r > warm.b, "nano is cool-blue; pendant is warm-amber")
