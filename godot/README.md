@@ -721,3 +721,7 @@ These are visual/scope differences, not missing simulator logic:
   + UI/feed/water/level-up/fry/hunger SFX, Sound ON/OFF + volume in Settings
   (saved); visible filter-outlet flow particles per filter type, stop when
   filter OFF. Details: [sound_filterflow_stage42.md](docs/sound_filterflow_stage42.md).
+- Stage 43 (2026-12-22): fixed Add fish panel growing to 5300px from autowrap
+  label min heights; constrained side labels + scroll wrapper, panel now fits
+  viewport, header/Close visible and Close verified by UI test. Details:
+  [add_fish_close_fix_stage43.md](docs/add_fish_close_fix_stage43.md).

@@ -55,7 +55,10 @@ func _run() -> void:
 	main.add_fish_age_slider.value = 5.0
 	main._on_add_fish_age_changed(5.0)
 	check(main.add_fish_age_label.text.contains("juvenile") and main.add_fish_capacity_label.text.contains("weight 0.45"), "choosing age 5 days previews juvenile stage and bioload weight")
-	main.add_fish_panel.visible = false
+	var vp_add := main.get_viewport().get_visible_rect().size
+	check(main.add_fish_panel.position.y >= 0.0 and main.add_fish_panel.position.y + main.add_fish_panel.size.y <= vp_add.y + 1.0, "Add fish panel fits inside the screen with header visible")
+	main.add_fish_close_btn.pressed.emit()
+	check(not main.add_fish_panel.visible, "Add fish Close button closes the panel")
 	main._on_remove_fish_pressed()
 	check(main.fish_chooser.visible and main.fish_chooser_list.get_child_count() == 13, "Remove fish opens a chooser listing all 13 living fish")
 	var chosen_id: String = str(main.active_record["individuals"][0]["id"])

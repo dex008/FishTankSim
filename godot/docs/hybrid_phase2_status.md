@@ -79,6 +79,7 @@ Previews:
 - [Stage-40 Add fish panel: choose 13 fish types with thumbnails + age 0–60 days + capacity preview](add_fish_type_age_stage40.md)
 - [Stage-41 cap time speed: 1m=1d / 1s=30m / 1s=60m / 1s=6h max](time_cap_stage41.md)
 - [Stage-42 sound manager (ambient + SFX + volume settings) and visible filter outlet flow](sound_filterflow_stage42.md)
+- [Stage-43 fix Add fish panel header/Close off-screen; fit in viewport with scroll list](add_fish_close_fix_stage43.md)
 
 ### Reference-led colour pass (after the first Phase 2 commit)
 

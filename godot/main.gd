@@ -142,6 +142,7 @@ var add_fish_age_label: Label
 var add_fish_capacity_label: Label
 var add_fish_confirm_btn: Button
 var add_fish_type_group: ButtonGroup
+var add_fish_close_btn: Button
 var sound: TSSound
 var audio_enabled := true
 var audio_volume := 0.7
@@ -444,7 +445,9 @@ func _on_add_fish_pressed() -> void:
 	_ensure_add_fish_panel()
 	var vp := get_viewport().get_visible_rect().size
 	add_fish_panel.size = Vector2(minf(760.0, vp.x - 24.0), minf(610.0, vp.y - 36.0))
-	add_fish_panel.position = Vector2((vp.x - add_fish_panel.size.x) * 0.5, (vp.y - add_fish_panel.size.y) * 0.5)
+	add_fish_panel.reset_size()
+	var actual: Vector2 = add_fish_panel.size
+	add_fish_panel.position = Vector2(maxf(4.0, (vp.x - actual.x) * 0.5), maxf(4.0, (vp.y - actual.y) * 0.5))
 	add_fish_panel.visible = true
 	_refresh_add_fish_preview()
 	wake()
@@ -470,16 +473,26 @@ func _ensure_add_fish_panel() -> void:
 	title.tooltip_text = "Drag to move this panel"
 	title.gui_input.connect(_on_drag_header_gui_input.bind(add_fish_panel))
 	head.add_child(title)
-	var x := Button.new(); x.text = "Close"; x.custom_minimum_size.y = 30; x.pressed.connect(func(): add_fish_panel.visible = false); head.add_child(x)
+	var x := Button.new(); x.text = "Close"; x.custom_minimum_size = Vector2(70, 34); x.pressed.connect(func(): add_fish_panel.visible = false); head.add_child(x)
+	add_fish_close_btn = x
 	var cols := HBoxContainer.new()
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	cols.add_theme_constant_override("separation", 10)
 	rootv.add_child(cols)
+	# Fixed-height wrapper: ScrollContainer must not expand the PanelContainer
+	# to the full 13-row list height (which pushed the header/Close off-screen).
+	var left_wrap := Control.new()
+	left_wrap.custom_minimum_size = Vector2(430, 360)
+	left_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left_wrap.clip_contents = true
+	cols.add_child(left_wrap)
 	var scroll := ScrollContainer.new()
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.position = Vector2.ZERO
+	scroll.size = Vector2(430, 360)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	cols.add_child(scroll)
+	left_wrap.add_child(scroll)
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_fish_type_list = VBoxContainer.new()
 	add_fish_type_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_fish_type_list.add_theme_constant_override("separation", 4)
@@ -503,6 +516,7 @@ func _ensure_add_fish_panel() -> void:
 			b.button_pressed = true
 	var side := VBoxContainer.new()
 	side.custom_minimum_size.x = 250
+	side.custom_minimum_size.y = 360
 	side.add_theme_constant_override("separation", 8)
 	cols.add_child(side)
 	add_fish_age_label = _make_label("Age: 30 days · adult", 14, Color(0.78, 0.94, 1.0))
@@ -517,10 +531,12 @@ func _ensure_add_fish_panel() -> void:
 	side.add_child(add_fish_age_slider)
 	var age_note := _make_label("0–2 d fry · 3–6 d juvenile · 7–11 d subadult · 12+ d adult. Age sets stage, length and bioload weight.", 10, MUTED_COLOR)
 	age_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	age_note.custom_minimum_size = Vector2(230, 52)
 	side.add_child(age_note)
 	add_fish_capacity_label = _make_label("", 12, Color(0.78, 0.94, 1.0))
 	add_fish_capacity_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_fish_capacity_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	add_fish_capacity_label.custom_minimum_size = Vector2(230, 170)
 	side.add_child(add_fish_capacity_label)
 	add_fish_confirm_btn = Button.new()
 	add_fish_confirm_btn.custom_minimum_size.y = 42
