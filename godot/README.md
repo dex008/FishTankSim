@@ -703,3 +703,6 @@ These are visual/scope differences, not missing simulator logic:
   expand button too. Header is now outside the collapsible body; UI test
   clicks the real header button and verifies full size restores. Details:
   [setup_panel_reopen_fix_stage37.md](docs/setup_panel_reopen_fix_stage37.md).
+- Stage 38 (2026-12-22): TIME button is now visibly labelled `TIME / 1m=1d`
+  (updates with selected ratio) instead of a clock-only icon. Details:
+  [time_button_visibility_stage38.md](docs/time_button_visibility_stage38.md).

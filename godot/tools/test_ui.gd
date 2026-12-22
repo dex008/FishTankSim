@@ -48,6 +48,7 @@ func _run() -> void:
 	check(absf(main.time_scale - 8.0) < 0.0001, "time button cycles → 1s=8d")
 	main._on_time_pressed()
 	check(absf(main.time_scale - 1.0 / 60.0) < 0.0001, "time button wraps back to 1 real minute = 1 sim day")
+	check(main.btn_power["time"].text.contains("TIME") and main.btn_power["time"].text.contains("1m=1d"), "TIME button visibly shows its current ratio label")
 	main._on_add_fish_pressed()
 	check(main.add_fish_dialog != null and main.add_fish_dialog.dialog_text.contains("capacity"), "Add fish opens a capacity warning dialog")
 	main.add_fish_dialog.hide()

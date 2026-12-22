@@ -399,7 +399,9 @@ func _on_time_pressed() -> void:
 	time_scale_index = (time_scale_index + 1) % TSData.TIME_SPEEDS.size()
 	time_scale = float(TSData.TIME_SPEEDS[time_scale_index])
 	if btn_power.has("time"):
-		(btn_power["time"] as Button).tooltip_text = "Time: " + str(TSData.TIME_SPEED_LABELS[time_scale_index])
+		var tb: Button = btn_power["time"]
+		tb.text = "TIME\n" + str(TSData.TIME_SPEED_LABELS[time_scale_index])
+		tb.tooltip_text = "Time: " + str(TSData.TIME_SPEED_LABELS[time_scale_index])
 	var speed_note: String = str(TSData.TIME_SPEED_NOTES[time_scale_index])
 	_set_msg("Simulation time: %s. Fish need food regularly — fasting too long is fatal." % speed_note)
 
@@ -1213,9 +1215,13 @@ func _build_stats_panel() -> void:
 		var key: String = str(spec[0])
 		b.text = ""
 		b.tooltip_text = str(spec[1])
-		var icon_path: String = "res://assets/ui/action_icons/%s.png" % key
-		if ResourceLoader.exists(icon_path):
-			b.icon = load(icon_path)
+		if key == "time":
+			b.text = "TIME\n" + str(TSData.TIME_SPEED_LABELS[time_scale_index])
+			b.add_theme_font_size_override("font_size", 9)
+		else:
+			var icon_path: String = "res://assets/ui/action_icons/%s.png" % key
+			if ResourceLoader.exists(icon_path):
+				b.icon = load(icon_path)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size = Vector2(56, 54 if mobile_ui else 48)
 		b.add_theme_font_size_override("font_size", 10)
