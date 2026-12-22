@@ -57,7 +57,8 @@ static func default_sim(preset_id: String, opts: Dictionary = {}) -> Dictionary:
 		"filter": true, "filterType": filter_type, "air": true,
 		"co2On": false, "co2System": co2_system,
 		"fert": 0.0, "rootTabs": 0.3, "foodClock": 0.0,
-		"substrate": substrate
+		"substrate": substrate,
+		"missions": {"feed": false, "water": false, "add": false, "plants": false, "fry": false, "bonus": false}
 	}
 
 static func new_tank_id() -> String:

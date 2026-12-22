@@ -143,6 +143,14 @@ var add_fish_capacity_label: Label
 var add_fish_confirm_btn: Button
 var add_fish_type_group: ButtonGroup
 var add_fish_close_btn: Button
+var missions_panel: PanelContainer
+var missions_body: VBoxContainer
+var missions_list: VBoxContainer
+var missions_progress_label: Label
+var missions_toggle_btn: Button
+var missions_collapsed := false
+var missions_visible := true
+var missions_user_moved := false
 var sound: TSSound
 var audio_enabled := true
 var audio_volume := 0.7
@@ -248,6 +256,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_on_viewport_resized)
 	_layout_ui.call_deferred()
 	_apply_graphics_settings()
+	_refresh_missions_panel()
 	last_active_ms = Time.get_ticks_msec()
 	last_tick_ms = Time.get_ticks_msec()
 
@@ -388,6 +397,8 @@ func _tick_active(step: bool) -> void:
 			if int(life["deaths"]) > 0:
 				bits.append("%d fish died" % int(life["deaths"]))
 			_set_msg("Life cycle: " + ", ".join(bits) + ". %s" % ("Water is foul from overstocking — reduce fish or upgrade filtration." if float(life["over"]) > 0.0 else ""))
+		if int(life["births"]) > 0:
+			_complete_mission("fry")
 	var stxt: String = str(fish_status.get("text", ""))
 	if stxt.contains("hungry") or stxt.contains("STARVING"):
 		if not _hunger_warned and sound != null:
@@ -395,6 +406,8 @@ func _tick_active(step: bool) -> void:
 		_hunger_warned = true
 	else:
 		_hunger_warned = false
+	if float(plant_summary.get("avg", 0.0)) >= 0.80:
+		_complete_mission("plants")
 	_update_stats_ui()
 	if care_open:
 		_render_care_panel()
@@ -422,6 +435,7 @@ func _on_feed_pressed() -> void:
 		sound.play("level_up")
 	var lvl_txt: String = " · LEVEL UP! Lv %d" % int(reward["level"]) if bool(reward["leveled_up"]) else ""
 	_set_msg("Fed! %s — colour +%.0f%%, growth potential +%.0f%% · +%d Care XP%s" % [fname, float(eff["color"]) * 100.0, float(eff["growth"]) * 100.0, 12 if not bool(TSModel.stocking_status(active_record)["over"]) else 2, lvl_txt])
+	_complete_mission("feed")
 	_tick_active(false)
 	_persist(true)
 
@@ -595,6 +609,7 @@ func _confirm_add_fish() -> void:
 	var st := TSModel.stocking_status(active_record)
 	var label: String = str(add_fish_templates[ti].get("label", "Molly")) if ti < add_fish_templates.size() else "Molly"
 	_set_msg("Added %s at %d days (%s). Stocking %.1f / %.1f — %s." % [label, int(round(age)), TSModel.stage_for_age(age), float(st["load"]), float(st["capacity"]), str(st["label"])])
+	_complete_mission("add")
 	if add_fish_panel != null:
 		add_fish_panel.visible = false
 	_persist(true)
@@ -615,6 +630,7 @@ func _on_water_change_pressed() -> void:
 	_tick_active(false)
 	var lvl_txt: String = " · LEVEL UP! Lv %d" % int(reward["level"]) if bool(reward["leveled_up"]) else ""
 	_set_msg("Water change %.0f%%: NH₃ %.3f, NO₃ %.2f · +18 Care XP%s" % [water_pct, float(active_record["sim"]["nh3"]), float(active_record["sim"]["no3"]), lvl_txt])
+	_complete_mission("water")
 	_persist(true)
 
 func _on_rehome_pressed() -> void:
@@ -1203,6 +1219,7 @@ func _setup_ui() -> void:
 	_build_setup_panel()
 	_build_care_panel()
 	_build_fish_chooser()
+	_build_missions_panel()
 	_build_zoom_controls()
 	_build_wake_label()
 	_build_library_overlay()
@@ -1255,6 +1272,12 @@ func _build_title() -> void:
 	btn_gfx.add_theme_font_size_override("font_size", 12)
 	btn_gfx.pressed.connect(_open_graphics_settings)
 	tools.add_child(btn_gfx)
+	var btn_missions := Button.new()
+	btn_missions.text = "Missions"
+	btn_missions.custom_minimum_size = Vector2(80, 28)
+	btn_missions.add_theme_font_size_override("font_size", 12)
+	btn_missions.pressed.connect(_toggle_missions_panel)
+	tools.add_child(btn_missions)
 	var help := _make_label("Drag to look · Scroll / pinch or ± to zoom · F fullscreen · S screensaver · idle 60s auto-hides", 11, MUTED_COLOR)
 	help.modulate.a = 0.85
 	title_block.add_child(help)
@@ -1568,6 +1591,128 @@ func _build_setup_panel() -> void:
 	equip_info_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	body.add_child(equip_info_label)
 
+func _build_missions_panel() -> void:
+	missions_panel = PanelContainer.new()
+	missions_panel.custom_minimum_size = Vector2(310, 0)
+	missions_panel.add_theme_stylebox_override("panel", _sb(Color(0.035, 0.105, 0.10, 0.94), Color(0.55, 0.92, 0.68, 0.42), 12, 1, Vector4(12, 12, 9, 9)))
+	hud_root.add_child(missions_panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 5)
+	missions_panel.add_child(v)
+	var head := HBoxContainer.new()
+	v.add_child(head)
+	var title := _make_label("FIRST AQUARIUM  ⋮⋮", 12, Color(0.74, 1.0, 0.80))
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.mouse_filter = Control.MOUSE_FILTER_STOP
+	title.mouse_default_cursor_shape = Control.CURSOR_MOVE
+	title.tooltip_text = "Drag to move · tap ▾ to collapse missions"
+	title.gui_input.connect(_on_drag_header_gui_input.bind(missions_panel))
+	head.add_child(title)
+	missions_toggle_btn = Button.new()
+	missions_toggle_btn.text = "▾"
+	missions_toggle_btn.custom_minimum_size = Vector2(44, 34)
+	missions_toggle_btn.add_theme_font_size_override("font_size", 17)
+	missions_toggle_btn.add_theme_stylebox_override("normal", btn_flat_style)
+	missions_toggle_btn.add_theme_stylebox_override("hover", btn_flat_hover)
+	missions_toggle_btn.add_theme_stylebox_override("pressed", btn_flat_hover)
+	missions_toggle_btn.pressed.connect(_toggle_missions_collapsed)
+	head.add_child(missions_toggle_btn)
+	var body := VBoxContainer.new()
+	body.add_theme_constant_override("separation", 5)
+	v.add_child(body)
+	missions_body = body
+	var sub := _make_label("A guided first tank. Complete these steps to learn the controls — each gives Care XP.", 10, Color(0.72, 0.88, 0.82))
+	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_child(sub)
+	missions_progress_label = _make_label("0 / 5 complete", 12, Color(0.86, 1.0, 0.78))
+	body.add_child(missions_progress_label)
+	missions_list = VBoxContainer.new()
+	missions_list.add_theme_constant_override("separation", 3)
+	body.add_child(missions_list)
+
+func _missions_state() -> Dictionary:
+	if active_record.is_empty():
+		return {}
+	var sim: Dictionary = active_record["sim"]
+	if not (sim.get("missions", null) is Dictionary):
+		sim["missions"] = {"feed": false, "water": false, "add": false, "plants": false, "fry": false, "bonus": false}
+	for k in ["feed", "water", "add", "plants", "fry", "bonus"]:
+		if not sim["missions"].has(k):
+			sim["missions"][k] = false
+	return sim["missions"]
+
+func _refresh_missions_panel() -> void:
+	if missions_list == null or active_record.is_empty():
+		return
+	var m := _missions_state()
+	var tasks := [
+		["feed", "Feed the fish once"],
+		["water", "Change some water (Water %)"],
+		["add", "Add a new fish to the tank"],
+		["plants", "Get plant health above 80%"],
+		["fry", "Welcome your first fry"]
+	]
+	for ch in missions_list.get_children():
+		missions_list.remove_child(ch)
+		ch.queue_free()
+	var done := 0
+	for t in tasks:
+		var ok: bool = bool(m.get(str(t[0]), false))
+		if ok:
+			done += 1
+		var row := _make_label(("✓  " if ok else "○  ") + str(t[1]), 12, Color(0.62, 1.0, 0.68) if ok else Color(0.80, 0.90, 0.90))
+		row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		row.custom_minimum_size.x = 280
+		missions_list.add_child(row)
+	missions_progress_label.text = "%d / %d complete%s" % [done, tasks.size(), "  ·  COMPLETE!" if done == tasks.size() else ""]
+	missions_progress_label.add_theme_color_override("font_color", Color(0.62, 1.0, 0.68) if done == tasks.size() else Color(0.86, 1.0, 0.78))
+
+func _complete_mission(key: String) -> void:
+	if active_record.is_empty():
+		return
+	var m := _missions_state()
+	if bool(m.get(key, false)):
+		return
+	m[key] = true
+	var reward := TSModel.add_care_xp(active_record, 15.0)
+	if sound != null:
+		if bool(reward["leveled_up"]):
+			sound.play("level_up")
+		else:
+			sound.play("ui_click")
+	_set_msg("Mission complete: %s  ·  +15 Care XP%s" % [_mission_label(key), "  ·  LEVEL UP!" if bool(reward["leveled_up"]) else ""])
+	if not bool(m.get("bonus", false)) and bool(m.get("feed", false)) and bool(m.get("water", false)) and bool(m.get("add", false)) and bool(m.get("plants", false)) and bool(m.get("fry", false)):
+		m["bonus"] = true
+		TSModel.add_care_xp(active_record, 50.0)
+		if sound != null:
+			sound.play("level_up")
+		_set_msg("FIRST AQUARIUM COMPLETE! All 5 missions done · +50 bonus Care XP")
+	_refresh_missions_panel()
+	_update_stats_ui()
+	_persist(true)
+
+func _mission_label(key: String) -> String:
+	return str({"feed": "Feed the fish", "water": "Water change", "add": "Added a fish", "plants": "Thriving plants", "fry": "First fry"}.get(key, key))
+
+func _toggle_missions_panel() -> void:
+	if missions_panel == null:
+		return
+	missions_panel.visible = not missions_panel.visible
+	if missions_panel.visible:
+		_refresh_missions_panel()
+	wake()
+
+func _toggle_missions_collapsed() -> void:
+	if missions_panel == null:
+		return
+	missions_collapsed = not missions_collapsed
+	missions_body.visible = not missions_collapsed
+	missions_toggle_btn.text = "▸" if missions_collapsed else "▾"
+	missions_panel.size = Vector2.ZERO
+	missions_panel.reset_size()
+	missions_panel.size = missions_panel.get_combined_minimum_size()
+	_layout_ui()
+
 func _build_fish_chooser() -> void:
 	fish_chooser = PanelContainer.new()
 	fish_chooser.visible = false
@@ -1674,6 +1819,8 @@ func _mark_panel_moved(panel: Control) -> void:
 		stats_user_moved = true
 	elif panel == setup_panel:
 		setup_user_moved = true
+	elif panel == missions_panel:
+		missions_user_moved = true
 
 func _toggle_stats_collapsed() -> void:
 	stats_collapsed = not stats_collapsed
@@ -2113,6 +2260,8 @@ func _layout_ui() -> void:
 			# Not enough vertical room on a 720p/phone layout: dock the setup
 			# panel to the right of the status panel instead of overlapping it.
 			setup_panel.position = Vector2(286, 84)
+	if missions_panel != null and not missions_user_moved:
+		missions_panel.position = Vector2(maxf(286.0, vp.x - 326.0), 84.0)
 	if care_panel != null:
 		care_panel.position = Vector2(286, 84)
 		care_panel.size = Vector2(336, clampf(vp.y - 100.0, 180.0, 560.0))

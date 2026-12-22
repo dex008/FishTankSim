@@ -729,3 +729,7 @@ These are visual/scope differences, not missing simulator logic:
   per leaf and embed ~1.2 cm; other ground-rooted plants pushed 1.8 cm into
   substrate, so plants no longer float above the sand. Details:
   [plants_rooted_fix_stage44.md](docs/plants_rooted_fix_stage44.md).
+- Stage 45 (2026-12-22): **FIRST AQUARIUM** mission panel with 5 guided tasks
+  (feed, water change, add fish, plant health >80%, first fry), progress
+  checkmarks, +15 Care XP each, +50 completion bonus, persisted per tank.
+  Details: [onboarding_missions_stage45.md](docs/onboarding_missions_stage45.md).
