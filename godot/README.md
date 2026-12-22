@@ -759,3 +759,8 @@ These are visual/scope differences, not missing simulator logic:
   image lists, forecast, explicit pair saved to model, breeding log, strain
   collection count, Pedigree button in Fish Card. Lifecycle 28/0. Details:
   [breeder_mode_v1_stage53.md](docs/breeder_mode_v1_stage53.md).
+- Stage 54 (2026-12-22): **Genetics v1** two-allele inheritance (one from each
+  parent, carrier alleles can reappear), Fish Card genome display, possible
+  fry types in forecast, persistent **Strain Collection Book** (13 entries),
+  and one-time migration/reset of old tanks to 2 pairs + My Tanks Reset fish.
+  Details: [genetics_collection_stage54.md](docs/genetics_collection_stage54.md).

@@ -143,7 +143,7 @@ func _run() -> void:
 	var card_ind: Dictionary = main.active_record["individuals"][0]
 	var card_id: String = str(card_ind["id"])
 	main._open_fish_card(card_id)
-	check(main.fish_card.visible and main.fish_card_info.text.contains("Satiety") and main.fish_card_info.text.contains("Mood / breeding"), "tap/open fish card shows profile, satiety and mood")
+	check(main.fish_card.visible and main.fish_card_info.text.contains("Satiety") and main.fish_card_info.text.contains("Mood / breeding") and main.fish_card_info.text.contains("Genome"), "tap/open fish card shows profile, satiety, genome and mood")
 	check(main.fish_card.size.x <= 380.0 and main.fish_card.size.y <= 430.0, "fish card is compact and fits its content")
 	check(main.active_world.fish_list[0].mood_label != null, "fish have 3D mood bubble labels")
 	main.fish_card_name_edit.text = "Molly Test"
@@ -153,9 +153,12 @@ func _run() -> void:
 	check(not main.fish_card.visible, "Close fish card hides it")
 	main._open_breed_panel()
 	check(main.breed_panel.visible and main.breed_sire_list.get_child_count() >= 1 and main.breed_dam_list.get_child_count() >= 1, "Breed opens panel with adult male and female lists")
-	check(main.breed_forecast_label.text.contains("Forecast") and main.breed_log_label.text.contains("BREEDING LOG") and main.breed_strain_label.text.contains("STRAIN COLLECTION"), "Breeder panel shows forecast, breeding log and strain collection")
+	check(main.breed_forecast_label.text.contains("Forecast") and main.breed_forecast_label.text.contains("Genetics") and main.breed_log_label.text.contains("BREEDING LOG") and main.breed_strain_label.text.contains("STRAIN COLLECTION"), "Breeder panel shows genetic forecast, breeding log and strain collection")
 	main._confirm_breed_pair()
 	check(main.active_record["sim"].get("breedPair", null) is Dictionary and str(main.active_record["sim"]["breedPair"].get("sire", "")) == main.breed_sire_id and main.breed_active_label.text.contains("Active pair"), "Pair these fish saves active sire and dam")
+	main._open_collection_book()
+	check(main.collection_panel.visible and main.collection_list.get_child_count() == 13 and main.collection_summary.text.contains("Discovered"), "Collection book shows 13 strains with discovered state")
+	main.collection_panel.visible = false
 	main.breed_panel.visible = false
 	main._open_fish_card(card_id)
 	main._open_pedigree_for_card()

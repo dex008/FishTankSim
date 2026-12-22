@@ -188,6 +188,9 @@ var breed_confirm_btn: Button
 var breed_strain_label: Label
 var pedigree_panel: PanelContainer
 var pedigree_info_label: Label
+var collection_panel: PanelContainer
+var collection_list: GridContainer
+var collection_summary: Label
 
 var care_panel: PanelContainer
 var care_list_vbox: VBoxContainer
@@ -245,6 +248,8 @@ func _ready() -> void:
 	library = TSModel.load_library(_lib_path)
 	for rec in library["tanks"]:
 		TSModel.sanitize_record(rec)
+	if TSModel.migrate_starter_rosters(library) > 0:
+		TSModel.save_library(library, _lib_path)
 	if not _has_tank(library["activeTankId"]):
 		library["activeTankId"] = library["tanks"][0]["id"]
 
@@ -1804,11 +1809,14 @@ func _refresh_fish_card(force_name := false) -> void:
 	var sat: float = float(ind.get("satiety", 1.0))
 	var hp: float = float(ind.get("health", 1.0))
 	var mood: String = _mood_for_ind(ind)
-	var raw_info: String = "%s %s  ·  %s  ·  %.1f days  ·  %.1f cm\nHealth %d%%  ·  Satiety %d%%  ·  Generation %d\nDiet colour boost %d%%  ·  Growth boost %d%%\nParents: %s\nMood / breeding: %s\nID: %s" % [
-		str(ind.get("sex", "F")), str(ind.get("stage", "adult")), str(ind.get("template", "")), float(ind.get("age_days", 0.0)), float(ind.get("length", 0.0)) * 10.0,
+	var gd: Dictionary = ind.get("genome", {}) if ind.get("genome", null) is Dictionary else {}
+	var ga: Array = gd.get("alleles", [int(ind.get("template", 0)), int(ind.get("template", 0))]) if gd.get("alleles", null) is Array else [int(ind.get("template", 0)), int(ind.get("template", 0))]
+	var genome_txt: String = "%s / %s (expressed: %s)" % [_template_label(int(ga[0])), _template_label(int(ga[1])), _template_label(int(ind.get("template", 0)))]
+	var raw_info: String = "%s %s  ·  %s  ·  %.1f days  ·  %.1f cm\nHealth %d%%  ·  Satiety %d%%  ·  Generation %d\nDiet colour boost %d%%  ·  Growth boost %d%%\nGenome: %s\nParents: %s\nMood / breeding: %s\nID: %s" % [
+		str(ind.get("sex", "F")), str(ind.get("stage", "adult")), _template_label(int(ind.get("template", 0))), float(ind.get("age_days", 0.0)), float(ind.get("length", 0.0)) * 10.0,
 		int(round(hp * 100.0)), int(round(sat * 100.0)), int(ind.get("generation", 0)),
 		int(round(float(ind.get("color_boost", 0.0)) * 100.0)), int(round(float(ind.get("growth_boost", 0.0)) * 100.0)),
-		parent_txt, mood, fish_card_id]
+		genome_txt, parent_txt, mood, fish_card_id]
 	fish_card_info.text = _wrap_card_text(raw_info)
 
 func _wrap_card_text(txt: String, max_chars: int = 46) -> String:
@@ -1825,6 +1833,28 @@ func _wrap_card_text(txt: String, max_chars: int = 46) -> String:
 				cur += " " + word
 		out.append(cur)
 	return "\n".join(out)
+
+func _template_label(ti: int) -> String:
+	if active_world == null:
+		return "Molly %02d" % (ti + 1)
+	var tpls: Array = active_world._hybrid_templates()
+	if ti >= 0 and ti < tpls.size():
+		return str(tpls[ti].get("label", "Molly %02d" % (ti + 1)))
+	return "Molly %02d" % (ti + 1)
+
+func _possible_fry_templates(sire: Dictionary, dam: Dictionary) -> Array:
+	var sg: Dictionary = sire.get("genome", {}) if sire.get("genome", null) is Dictionary else {}
+	var dg: Dictionary = dam.get("genome", {}) if dam.get("genome", null) is Dictionary else {}
+	var sa: Array = sg.get("alleles", [int(sire.get("template", 0)), int(sire.get("template", 0))]) if sg.get("alleles", null) is Array else [int(sire.get("template", 0)), int(sire.get("template", 0))]
+	var da: Array = dg.get("alleles", [int(dam.get("template", 0)), int(dam.get("template", 0))]) if dg.get("alleles", null) is Array else [int(dam.get("template", 0)), int(dam.get("template", 0))]
+	var out: Array = []
+	for a in sa:
+		for b in da:
+			for v in [int(a), int(b)]:
+				if not out.has(v):
+					out.append(v)
+	out.sort()
+	return out
 
 func _mood_for_ind(ind: Dictionary) -> String:
 	var sat: float = float(ind.get("satiety", 1.0))
@@ -1940,6 +1970,9 @@ func _ensure_breed_panel() -> void:
 	var clear_b := Button.new(); clear_b.text = "Clear pair"; clear_b.custom_minimum_size = Vector2(110, 38)
 	clear_b.pressed.connect(_clear_breed_pair)
 	btns.add_child(clear_b)
+	var coll_b := Button.new(); coll_b.text = "Collection book"; coll_b.custom_minimum_size = Vector2(150, 38)
+	coll_b.pressed.connect(_open_collection_book)
+	btns.add_child(coll_b)
 	breed_log_label = _make_label("", 11, Color(0.82, 0.92, 0.92))
 	breed_log_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	breed_log_label.custom_minimum_size = Vector2(760, 128)
@@ -2050,8 +2083,12 @@ func _refresh_breed_forecast() -> void:
 	var tpls: Array = active_world._hybrid_templates() if active_world != null else []
 	var sl := str(tpls[int(s.get("template", 0))].get("label", "sire")) if int(s.get("template", 0)) < tpls.size() else "sire"
 	var dl := str(tpls[int(d.get("template", 0))].get("label", "dam")) if int(d.get("template", 0)) < tpls.size() else "dam"
-	var raw := "Forecast: ~%d fry (litter 1–7) · dam %s\nColour/fin types: placeholder 50/50 between %s and %s; sex 50/50; balloon/fin/body mix from both parent kits.\nHealth %d%% × %d%% · satiety %d%% × %d%% · overstock %s" % [
-		litter, gravid_note, sl, dl, int(round(float(s.get("health", 1.0)) * 100.0)), int(round(float(d.get("health", 1.0)) * 100.0)),
+	var possible: Array = _possible_fry_templates(s, d)
+	var pnames: Array = []
+	for ti in possible:
+		pnames.append(_template_label(int(ti)))
+	var raw := "Forecast: ~%d fry (litter 1–7) · dam %s\nGenetics: 1 allele from sire + 1 from dam; possible expressed types: %s. Sex 50/50.\nHealth %d%% × %d%% · satiety %d%% × %d%% · overstock %s" % [
+		litter, gravid_note, ", ".join(pnames), int(round(float(s.get("health", 1.0)) * 100.0)), int(round(float(d.get("health", 1.0)) * 100.0)),
 		int(round(float(s.get("satiety", 1.0)) * 100.0)), int(round(float(d.get("satiety", 1.0)) * 100.0)), ("YES — fry survival reduced" if over > 0.0 else "no")]
 	breed_forecast_label.text = _wrap_card_text(raw, 94)
 	if breed_confirm_btn != null:
@@ -2090,17 +2127,59 @@ func _refresh_breed_log() -> void:
 			var e: Dictionary = log[i]
 			lines.append("Day %.1f · %s × %s → %d fry (gen %d)" % [float(e.get("day", 0.0)), str(e.get("dam", "?")), str(e.get("sire", "?")), int(e.get("litter", 0)), int(e.get("generation", 1))])
 	breed_log_label.text = "\n".join(lines)
-	var seen := {}
-	for ind in active_record.get("individuals", []):
-		if ind is Dictionary and bool(ind.get("alive", true)):
-			seen[int(ind.get("template", 0))] = true
+	TSModel.update_discoveries(active_record)
+	var seen: Dictionary = active_record["sim"].get("discovered", {}) if active_record["sim"].get("discovered", null) is Dictionary else {}
 	var names: Array = []
-	var tpls: Array = active_world._hybrid_templates() if active_world != null else []
 	for ti in seen.keys():
-		if ti >= 0 and ti < tpls.size():
-			names.append(str(tpls[ti].get("label", "Molly")))
+		names.append(_template_label(int(ti)))
 	names.sort()
 	breed_strain_label.text = _wrap_card_text("STRAIN COLLECTION: %d / 13 discovered — %s" % [seen.size(), ", ".join(names)], 94)
+
+func _open_collection_book() -> void:
+	if active_record.is_empty():
+		return
+	if collection_panel == null:
+		collection_panel = PanelContainer.new()
+		collection_panel.visible = false
+		collection_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+		collection_panel.add_theme_stylebox_override("panel", _sb(Color(0.025, 0.08, 0.09, 0.99), Color(0.65, 0.95, 0.72, 0.6), 12, 1, Vector4(14, 14, 12, 12)))
+		hud_root.add_child(collection_panel)
+		var cv := VBoxContainer.new(); cv.add_theme_constant_override("separation", 6); collection_panel.add_child(cv)
+		var ch := HBoxContainer.new(); cv.add_child(ch)
+		var ct := _make_label("STRAIN COLLECTION BOOK", 17, Color(0.82, 1.0, 0.86)); ct.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ct.mouse_filter = Control.MOUSE_FILTER_STOP; ct.mouse_default_cursor_shape = Control.CURSOR_MOVE
+		ct.gui_input.connect(_on_drag_header_gui_input.bind(collection_panel)); ch.add_child(ct)
+		var cx := Button.new(); cx.text = "Close"; cx.custom_minimum_size = Vector2(68, 32); cx.pressed.connect(func(): collection_panel.visible = false); ch.add_child(cx)
+		collection_summary = _make_label("", 12, Color(0.86, 0.96, 0.88)); cv.add_child(collection_summary)
+		collection_list = GridContainer.new(); collection_list.columns = 2; collection_list.add_theme_constant_override("h_separation", 8); collection_list.add_theme_constant_override("v_separation", 5)
+		cv.add_child(collection_list)
+		_scale_ui_fonts(collection_panel)
+	TSModel.update_discoveries(active_record)
+	var disc: Dictionary = active_record["sim"].get("discovered", {}) if active_record["sim"].get("discovered", null) is Dictionary else {}
+	for ch in collection_list.get_children():
+		collection_list.remove_child(ch); ch.queue_free()
+	var tpls: Array = active_world._hybrid_templates() if active_world != null else []
+	for ti in range(tpls.size()):
+		var got: bool = bool(disc.get(str(ti), false))
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(350, 54)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.add_theme_font_size_override("font_size", 11)
+		var ip := "res://assets/ui/fish_icons/fish_%02d.png" % (ti + 1)
+		if ResourceLoader.exists(ip):
+			b.icon = load(ip)
+		b.text = "%02d  ·  %s\n%s" % [ti + 1, str(tpls[ti].get("label", "Molly")), ("DISCOVERED ✓" if got else "Undiscovered — breed to reveal")]
+		if not got:
+			b.modulate = Color(0.52, 0.62, 0.66, 0.75)
+		b.disabled = true
+		collection_list.add_child(b)
+	collection_summary.text = "Discovered %d / %d strains. Discoveries are saved per tank." % [disc.size(), tpls.size()]
+	_scale_ui_fonts(collection_panel)
+	var vp := get_viewport().get_visible_rect().size
+	collection_panel.size = Vector2(minf(760.0, vp.x - 24.0), 0.0)
+	collection_panel.reset_size(); collection_panel.size = collection_panel.get_combined_minimum_size()
+	collection_panel.position = Vector2((vp.x - collection_panel.size.x) * 0.5, maxf(10.0, (vp.y - collection_panel.size.y) * 0.5))
+	collection_panel.visible = true
 
 func _open_pedigree_for_card() -> void:
 	if fish_card_id.is_empty() or active_record.is_empty():
@@ -3328,7 +3407,25 @@ func _make_tank_card(tank: Dictionary) -> PanelContainer:
 	del_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	del_btn.pressed.connect(func(): _on_delete_pressed(tid, del_btn))
 	act.add_child(del_btn)
+	var reset_fish_btn := _small_button("Reset fish")
+	reset_fish_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	reset_fish_btn.tooltip_text = "Replace all fish in this tank with the default 2 pairs (2M + 2F adult mollies)"
+	reset_fish_btn.pressed.connect(func(): _on_reset_starter_pressed(tid))
+	act.add_child(reset_fish_btn)
 	return card
+
+func _on_reset_starter_pressed(id: String) -> void:
+	var rec := _find_record(id)
+	if rec.is_empty():
+		return
+	TSModel.reset_starter_roster(rec)
+	if id == active_id:
+		active_world.sync_individuals(true)
+		_tick_active(false)
+		_refresh_missions_panel()
+	_show_lib_msg("Fish reset to 2 pairs (2M + 2F adult mollies).")
+	_render_library()
+	_persist(true)
 
 func _view_tank(id: String) -> void:
 	if id != active_id:

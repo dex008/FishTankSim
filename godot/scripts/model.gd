@@ -84,10 +84,10 @@ static func _make_starter_individuals(total: int) -> Array:
 	# Default stocking: two adult pairs (2 males + 2 females) of mollies.
 	# Pair A: platinum female + blue-electric male; Pair B: gold male + sunkist female.
 	var pairs := [
-		{"template": 0, "sex": "F", "length": 0.64},
-		{"template": 1, "sex": "M", "length": 0.60},
-		{"template": 4, "sex": "M", "length": 0.60},
-		{"template": 2, "sex": "F", "length": 0.62}
+		{"template": 0, "sex": "F", "length": 0.64, "alleles": [0, 5]},
+		{"template": 1, "sex": "M", "length": 0.60, "alleles": [1, 4]},
+		{"template": 4, "sex": "M", "length": 0.60, "alleles": [4, 3]},
+		{"template": 2, "sex": "F", "length": 0.62, "alleles": [2, 6]}
 	]
 	for i in range(pairs.size()):
 		var a: Dictionary = pairs[i]
@@ -99,6 +99,7 @@ static func _make_starter_individuals(total: int) -> Array:
 			"adult_length": 0.62, "health": 1.0, "alive": true, "parents": [],
 			"generation": 0, "gravid_days": 0.0, "gravid_sire": "", "breed_cooldown": 0.0,
 			"color_boost": 0.0, "growth_boost": 0.0, "satiety": 1.0,
+			"genome": {"alleles": [int(a["alleles"][0]), int(a["alleles"][1])]},
 			"lifespan_days": 80.0 + float((i * 7) % 20)
 		})
 	return out
@@ -109,6 +110,32 @@ static func _legacy_total(record: Dictionary) -> int:
 	for k in TSData.FISH_ORDER:
 		n += int(f.get(k, 0))
 	return n
+
+static func reset_starter_roster(record: Dictionary) -> bool:
+	record["individuals"] = _make_starter_individuals(4)
+	record["births"] = 0
+	record["deaths"] = 0
+	if record.get("sim", null) is Dictionary:
+		(record["sim"] as Dictionary).erase("breedPair")
+		(record["sim"] as Dictionary).erase("breedingLog")
+		(record["sim"] as Dictionary)["discovered"] = {}
+	update_discoveries(record)
+	record["sim"]["rosterVersion"] = 2
+	return true
+
+static func migrate_starter_rosters(lib: Dictionary) -> int:
+	var changed := 0
+	for rec in lib.get("tanks", []):
+		if not (rec is Dictionary):
+			continue
+		var sim: Dictionary = rec["sim"]
+		if int(sim.get("rosterVersion", 0)) < 2:
+			if TSData.fish_count(rec) > 4:
+				reset_starter_roster(rec)
+			else:
+				sim["rosterVersion"] = 2
+			changed += 1
+	return changed
 
 static func create_tank_record(preset_id: String, opts: Dictionary = {}) -> Dictionary:
 	var pid: String = preset_id if TSData.TANK_PRESETS.has(preset_id) else TSData.DEFAULT_PRESET
@@ -133,7 +160,9 @@ static func create_tank_record(preset_id: String, opts: Dictionary = {}) -> Dict
 	for k in TSData.FISH_ORDER:
 		starter_n += int(preset["fish"].get(k, 0))
 	record["individuals"] = _make_starter_individuals(starter_n)
+	update_discoveries(record)
 	record["simTimeHours"] = 0.0
+	record["sim"]["rosterVersion"] = 2
 	record["births"] = 0
 	record["deaths"] = 0
 	record["careXP"] = 0.0
@@ -258,6 +287,13 @@ static func sanitize_record(record: Dictionary) -> Dictionary:
 				ind["stage"] = "adult"
 			ind["alive"] = bool(ind.get("alive", true))
 			ind["template"] = clampi(int(_num_or(ind.get("template", 0), 0.0)), 0, TSData.STARTER_ARCHETYPES.size() - 1)
+			var gd = ind.get("genome", null)
+			if not (gd is Dictionary) or not ((gd as Dictionary).get("alleles", null) is Array) or ((gd as Dictionary)["alleles"] as Array).size() != 2:
+				ind["genome"] = {"alleles": [int(ind["template"]), int(ind["template"])]}
+			else:
+				var ga0: int = int(_num_or((gd as Dictionary)["alleles"][0], float(ind["template"])))
+				var ga1: int = int(_num_or((gd as Dictionary)["alleles"][1], float(ind["template"])))
+				ind["genome"]["alleles"] = [clampi(ga0, 0, TSData.STARTER_ARCHETYPES.size() - 1), clampi(ga1, 0, TSData.STARTER_ARCHETYPES.size() - 1)]
 			ind["age_days"] = maxf(0.0, _num_or(ind.get("age_days", 0.0), 0.0))
 			ind["length"] = clampf(_num_or(ind.get("length", 0.3), 0.3), 0.10, 1.0)
 			ind["adult_length"] = clampf(_num_or(ind.get("adult_length", 0.62), 0.62), 0.35, 0.95)
@@ -722,6 +758,7 @@ static func add_fish(record: Dictionary, template_index: int = -1, sex_override:
 		"adult_length": 0.62, "health": 0.95, "alive": true, "parents": [],
 		"generation": 0, "gravid_days": 0.0, "gravid_sire": "", "breed_cooldown": 0.0,
 		"color_boost": 0.0, "growth_boost": 0.0, "satiety": 1.0,
+		"genome": {"alleles": [ti, ti]},
 		"lifespan_days": 88.0 + float(randi() % 14)
 	}
 	(record["individuals"] as Array).append(ind)
@@ -827,7 +864,13 @@ static func advance_life(record: Dictionary, days: float) -> Dictionary:
 					var litter: int = clampi(2 + int(health * 4.0) - int(over * 5.0), 1, 7)
 					for b in range(litter):
 						var hb: int = int(absf(float(hash(str(ind["id"]) + str(b) + str(int(record["simTimeHours"]))))))
-						var tmpl: int = int(sire["template"]) if hb % 2 == 0 else int(ind["template"])
+						var sg: Dictionary = sire.get("genome", {}) if sire.get("genome", null) is Dictionary else {}
+						var dg: Dictionary = ind.get("genome", {}) if ind.get("genome", null) is Dictionary else {}
+						var sa: Array = sg.get("alleles", [int(sire["template"]), int(sire["template"])]) if sg.get("alleles", null) is Array else [int(sire["template"]), int(sire["template"])]
+						var da: Array = dg.get("alleles", [int(ind["template"]), int(ind["template"])]) if dg.get("alleles", null) is Array else [int(ind["template"]), int(ind["template"])]
+						var allele_s: int = int(sa[int(absf(float(hb / 3))) % 2])
+						var allele_d: int = int(da[int(absf(float(hb / 11))) % 2])
+						var tmpl: int = allele_s if (hb / 5) % 2 == 0 else allele_d
 						var child := {
 							"id": ("i%s_%d" % [_base36(hb % 46656), inds.size() + new_births.size()]),
 							"template": tmpl, "name": "Fry %d" % (new_births.size() + 1),
@@ -839,6 +882,7 @@ static func advance_life(record: Dictionary, days: float) -> Dictionary:
 							"gravid_days": 0.0, "gravid_sire": "", "breed_cooldown": 0.0,
 							"color_boost": float(ind.get("color_boost", 0.0)) * 0.5, "growth_boost": float(ind.get("growth_boost", 0.0)) * 0.5,
 							"satiety": 1.0,
+							"genome": {"alleles": [allele_s, allele_d]},
 							"lifespan_days": 80.0 + float(hb % 20)
 						}
 						new_births.append(child)
@@ -873,7 +917,17 @@ static func advance_life(record: Dictionary, days: float) -> Dictionary:
 	record["individuals"] = inds
 	record["births"] = int(record.get("births", 0)) + int(events["births"])
 	record["deaths"] = int(record.get("deaths", 0)) + int(events["deaths"])
+	update_discoveries(record)
 	return events
+
+static func update_discoveries(record: Dictionary) -> int:
+	var sim: Dictionary = record["sim"]
+	var disc: Dictionary = sim.get("discovered", {}) if sim.get("discovered", null) is Dictionary else {}
+	for ind in record.get("individuals", []):
+		if ind is Dictionary and bool(ind.get("alive", true)):
+			disc[str(int(ind.get("template", 0)))] = true
+	sim["discovered"] = disc
+	return disc.size()
 
 static func set_breed_pair(record: Dictionary, sire_id: String, dam_id: String) -> Dictionary:
 	var sire := {}
