@@ -82,6 +82,7 @@ Previews:
 - [Stage-43 fix Add fish panel header/Close off-screen; fit in viewport with scroll list](add_fish_close_fix_stage43.md)
 - [Stage-44 root plants into substrate: per-leaf carpet conform + rooted bases](plants_rooted_fix_stage44.md)
 - [Stage-45 FIRST AQUARIUM guided onboarding missions](onboarding_missions_stage45.md)
+- [Stage-46 completed guide next goals + Close guide + FRY WATCH who will give fry](missions_complete_frywatch_stage46.md)
 
 ### Reference-led colour pass (after the first Phase 2 commit)
 

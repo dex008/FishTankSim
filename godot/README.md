@@ -733,3 +733,7 @@ These are visual/scope differences, not missing simulator logic:
   (feed, water change, add fish, plant health >80%, first fry), progress
   checkmarks, +15 Care XP each, +50 completion bonus, persisted per tank.
   Details: [onboarding_missions_stage45.md](docs/onboarding_missions_stage45.md).
+- Stage 46 (2026-12-22): completed guide shows NEXT THINGS TO DO + × Close
+  guide (saved; Missions button reopens). FRY WATCH names gravid females with
+  due days/sire (or ready male/female pairs); chooser rows mark GRAVID.
+  Details: [missions_complete_frywatch_stage46.md](docs/missions_complete_frywatch_stage46.md).

@@ -113,8 +113,25 @@ func _run() -> void:
 	main._on_feed_pressed()
 	check(float(sim["nh3"]) > nh3_before and main.active_world.food_items.size() == 10, "feed adds ammonia and 10 food items")
 	check(main.msg_label.text.contains("Mission complete") or main.msg_label.text.begins_with("Fed!"), "feed / mission completion message shown")
-	check(main.missions_panel != null and main.missions_list.get_child_count() == 5, "FIRST AQUARIUM mission panel lists 5 guided tasks")
+	check(main.missions_panel != null and main.missions_list.get_child_count() >= 5, "FIRST AQUARIUM mission panel lists 5 guided tasks plus FRY WATCH")
 	check(bool(main._missions_state().get("feed", false)), "feeding completes the Feed mission")
+	var gravid_name := ""
+	for ind in main.active_record["individuals"]:
+		if str(ind.get("sex", "")) == "F" and str(ind.get("stage", "")) == "adult":
+			ind["gravid_days"] = 1.5
+			gravid_name = str(ind.get("name", ""))
+			break
+	main._refresh_missions_panel()
+	check(main._breeding_watch_text().contains("GRAVID") and main._breeding_watch_text().contains(gravid_name), "FRY WATCH names the gravid female that will give fry")
+	for mk in ["water", "add", "plants", "fry"]:
+		main._complete_mission(mk)
+	check(main.missions_progress_label.text.contains("COMPLETE") and main.missions_close_btn.visible, "completed guide shows NEXT THINGS TO DO and Close guide")
+	check(main._next_goals_text().size() >= 4, "completed guide lists next goals")
+	main._close_missions_guide()
+	check(not main.missions_panel.visible and bool(main._missions_state().get("guide_closed", false)), "Close guide hides completed mission panel and saves state")
+	main._toggle_missions_panel()
+	check(main.missions_panel.visible, "Missions button reopens the completed guide")
+	main.missions_panel.visible = false
 	check(main.food_opt != null and main.food_opt.item_count == 9, "food selector lists Mixed variety + 8 foods")
 	main._on_food_selected(7)
 	check(main.food_choice == "daphnia" and str(main.food_ids[7]) == "daphnia", "selecting daphnia sets the next feed type")

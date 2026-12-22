@@ -151,6 +151,7 @@ var missions_toggle_btn: Button
 var missions_collapsed := false
 var missions_visible := true
 var missions_user_moved := false
+var missions_close_btn: Button
 var sound: TSSound
 var audio_enabled := true
 var audio_volume := 0.7
@@ -257,6 +258,8 @@ func _ready() -> void:
 	_layout_ui.call_deferred()
 	_apply_graphics_settings()
 	_refresh_missions_panel()
+	if bool(_missions_state().get("guide_closed", false)):
+		missions_panel.visible = false
 	last_active_ms = Time.get_ticks_msec()
 	last_tick_ms = Time.get_ticks_msec()
 
@@ -1617,6 +1620,17 @@ func _build_missions_panel() -> void:
 	missions_toggle_btn.add_theme_stylebox_override("pressed", btn_flat_hover)
 	missions_toggle_btn.pressed.connect(_toggle_missions_collapsed)
 	head.add_child(missions_toggle_btn)
+	missions_close_btn = Button.new()
+	missions_close_btn.text = "×"
+	missions_close_btn.tooltip_text = "Close completed guide (Missions button reopens it)"
+	missions_close_btn.custom_minimum_size = Vector2(36, 34)
+	missions_close_btn.add_theme_font_size_override("font_size", 18)
+	missions_close_btn.add_theme_stylebox_override("normal", btn_flat_style)
+	missions_close_btn.add_theme_stylebox_override("hover", btn_flat_hover)
+	missions_close_btn.add_theme_stylebox_override("pressed", btn_flat_hover)
+	missions_close_btn.visible = false
+	missions_close_btn.pressed.connect(_close_missions_guide)
+	head.add_child(missions_close_btn)
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", 5)
 	v.add_child(body)
@@ -1635,8 +1649,8 @@ func _missions_state() -> Dictionary:
 		return {}
 	var sim: Dictionary = active_record["sim"]
 	if not (sim.get("missions", null) is Dictionary):
-		sim["missions"] = {"feed": false, "water": false, "add": false, "plants": false, "fry": false, "bonus": false}
-	for k in ["feed", "water", "add", "plants", "fry", "bonus"]:
+		sim["missions"] = {"feed": false, "water": false, "add": false, "plants": false, "fry": false, "bonus": false, "guide_closed": false}
+	for k in ["feed", "water", "add", "plants", "fry", "bonus", "guide_closed"]:
 		if not sim["missions"].has(k):
 			sim["missions"][k] = false
 	return sim["missions"]
@@ -1666,6 +1680,83 @@ func _refresh_missions_panel() -> void:
 		missions_list.add_child(row)
 	missions_progress_label.text = "%d / %d complete%s" % [done, tasks.size(), "  ·  COMPLETE!" if done == tasks.size() else ""]
 	missions_progress_label.add_theme_color_override("font_color", Color(0.62, 1.0, 0.68) if done == tasks.size() else Color(0.86, 1.0, 0.78))
+	if done == tasks.size():
+		var sep := HSeparator.new()
+		missions_list.add_child(sep)
+		var next_title := _make_label("NEXT THINGS TO DO", 11, Color(1.0, 0.88, 0.58))
+		missions_list.add_child(next_title)
+		for line in _next_goals_text():
+			var nl := _make_label(str(line), 11, Color(0.82, 0.92, 0.92))
+			nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			nl.custom_minimum_size.x = 280
+			missions_list.add_child(nl)
+	var fw := _make_label("FRY WATCH: " + _breeding_watch_text(), 11, Color(1.0, 0.80, 0.62))
+	fw.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	fw.custom_minimum_size.x = 280
+	missions_list.add_child(fw)
+	if missions_close_btn != null:
+		missions_close_btn.visible = done == tasks.size()
+
+func _next_goals_text() -> Array:
+	var inds: Array = active_record.get("individuals", [])
+	var raised := 0
+	var gen2 := 0
+	var healthy := 0
+	var alive := 0
+	for ind in inds:
+		if ind is Dictionary and bool(ind.get("alive", true)):
+			alive += 1
+			if float(ind.get("health", 1.0)) >= 0.80:
+				healthy += 1
+			if int(ind.get("generation", 0)) > 0 and str(ind.get("stage", "")) == "adult":
+				raised += 1
+			if int(ind.get("generation", 0)) >= 2:
+				gen2 += 1
+	var sim: Dictionary = active_record["sim"]
+	var water_ok: bool = float(sim.get("nh3", 0.0)) < 0.05 and float(sim.get("no2", 0.0)) < 0.05
+	return [
+		("✓ " if raised > 0 else "○ ") + "Raise a fry to adult" + (" (%d)" % raised if raised > 0 else ""),
+		("✓ " if gen2 > 0 else "○ ") + "Breed a second generation" + (" (%d)" % gen2 if gen2 > 0 else ""),
+		("✓ " if healthy == alive and alive > 0 else "○ ") + "Keep every fish above 80%% health (%d/%d)" % [healthy, alive],
+		("✓ " if water_ok else "○ ") + "Keep NH₃ and NO₂ below 0.05 ppm",
+		"Try another aquascape preset or create a new tank from My Tanks"
+	]
+
+func _breeding_watch_text() -> String:
+	var inds: Array = active_record.get("individuals", [])
+	var males: Array = []
+	var gravid: Array = []
+	var ready_f: Array = []
+	for ind in inds:
+		if not (ind is Dictionary) or not bool(ind.get("alive", true)) or str(ind.get("stage", "")) != "adult":
+			continue
+		if str(ind.get("sex", "F")) == "M" and float(ind.get("health", 1.0)) > 0.45:
+			males.append(ind)
+		elif str(ind.get("sex", "F")) == "F" and float(ind.get("health", 1.0)) > 0.55:
+			if float(ind.get("gravid_days", 0.0)) > 0.0:
+				var due: float = maxf(0.0, 3.0 - float(ind.get("gravid_days", 0.0)))
+				var sire := str(ind.get("gravid_sire", ""))
+				var sire_name := ""
+				for mm in males:
+					if str(mm.get("id", "")) == sire:
+						sire_name = str(mm.get("name", "male"))
+				gravid.append("%s (due ~%.1f days%s)" % [str(ind.get("name", "female")), due, (", sire " + sire_name) if not sire_name.is_empty() else ""])
+			elif float(ind.get("breed_cooldown", 0.0)) <= 0.0:
+				ready_f.append(str(ind.get("name", "female")))
+	if not gravid.is_empty():
+		return "GRAVID — will give fry: " + ", ".join(gravid) + "."
+	if not males.is_empty() and not ready_f.is_empty():
+		return "No gravid female yet. Adult male %s + ready females: %s — they pair automatically when healthy." % [str(males[0].get("name", "male")), ", ".join(ready_f)]
+	return "Need a healthy adult male and adult female in the tank to produce fry."
+
+func _close_missions_guide() -> void:
+	if active_record.is_empty():
+		return
+	var m := _missions_state()
+	m["guide_closed"] = true
+	if missions_panel != null:
+		missions_panel.visible = false
+	_persist(true)
 
 func _complete_mission(key: String) -> void:
 	if active_record.is_empty():
@@ -1772,6 +1863,8 @@ func _open_fish_chooser(mode: String) -> void:
 			str(ind.get("name", "Molly")), str(ind.get("sex", "F")), str(ind.get("stage", "adult")),
 			float(ind.get("age_days", 0.0)), float(ind.get("length", 0.0)) * 10.0,
 			int(round(float(ind.get("health", 1.0)) * 100.0)), int(ind.get("generation", 0))]
+		if str(ind.get("sex", "F")) == "F" and str(ind.get("stage", "")) == "adult" and float(ind.get("gravid_days", 0.0)) > 0.0:
+			b.text += "  ·  GRAVID ~%.1f d to fry" % maxf(0.0, 3.0 - float(ind.get("gravid_days", 0.0)))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.custom_minimum_size.y = 62
 		b.add_theme_font_size_override("font_size", 11)
