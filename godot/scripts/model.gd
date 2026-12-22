@@ -10,6 +10,12 @@ const PATTERN_RANK := {"dalmatian": 0, "calico": 1, "solid": 2}
 const TAIL_RANK := {"lyre": 0, "veil": 1, "round": 2}
 const DORSAL_RANK := {"sail": 0, "short": 2}
 const LOCUS_KEYS := ["color", "pattern", "tail", "dorsal", "body", "size"]
+const DISEASES := {
+	"ich": {"label": "Ich (white spot)", "penalty": 0.030, "treat_days": 2.0},
+	"finrot": {"label": "Fin rot", "penalty": 0.045, "treat_days": 2.0},
+	"dropsy": {"label": "Dropsy", "penalty": 0.065, "treat_days": 3.0}
+}
+const TREATMENT_COST := 15
 const TEMPLATE_TRAITS := [
 	{"color": "platinum", "pattern": "solid", "tail": "round", "dorsal": "short", "body": "balloon"},
 	{"color": "blue", "pattern": "solid", "tail": "round", "dorsal": "short", "body": "balloon"},
@@ -236,6 +242,7 @@ static func _make_starter_individuals(total: int) -> Array:
 			"adult_length": 0.62, "health": 1.0, "alive": true, "parents": [],
 			"generation": 0, "gravid_days": 0.0, "gravid_sire": "", "breed_cooldown": 0.0,
 			"color_boost": 0.0, "growth_boost": 0.0, "satiety": 1.0,
+			"condition": "", "disease_days": 0.0, "treatment_days": 0.0,
 			"genome": {"loci": (a["loci"] as Dictionary).duplicate(true)},
 			"lifespan_days": 80.0 + float((i * 7) % 20)
 		})
@@ -438,6 +445,10 @@ static func sanitize_record(record: Dictionary) -> Dictionary:
 			ind["color_boost"] = clampf(_num_or(ind.get("color_boost", 0.0), 0.0), 0.0, 1.0)
 			ind["growth_boost"] = clampf(_num_or(ind.get("growth_boost", 0.0), 0.0), 0.0, 1.0)
 			ind["satiety"] = clampf(_num_or(ind.get("satiety", 1.0), 1.0), 0.0, 1.0)
+			var cond: String = str(ind.get("condition", ""))
+			ind["condition"] = cond if DISEASES.has(cond) else ""
+			ind["disease_days"] = maxf(0.0, _num_or(ind.get("disease_days", 0.0), 0.0))
+			ind["treatment_days"] = maxf(0.0, _num_or(ind.get("treatment_days", 0.0), 0.0))
 			fixed.append(ind)
 		record["individuals"] = fixed if not fixed.is_empty() else _make_starter_individuals(_legacy_total(record))
 	var s: Dictionary = record["sim"]
@@ -922,6 +933,7 @@ static func add_fish(record: Dictionary, template_index: int = -1, sex_override:
 		"adult_length": 0.62, "health": 0.95, "alive": true, "parents": [],
 		"generation": 0, "gravid_days": 0.0, "gravid_sire": "", "breed_cooldown": 0.0,
 		"color_boost": 0.0, "growth_boost": 0.0, "satiety": 1.0,
+		"condition": "", "disease_days": 0.0, "treatment_days": 0.0,
 		"genome": {"loci": _loci_from_template_pair(ti)},
 		"lifespan_days": 88.0 + float(randi() % 14)
 	}
@@ -998,6 +1010,43 @@ static func advance_life(record: Dictionary, days: float) -> Dictionary:
 				avg_below = (0.25 + sat) * 0.5
 			var deficiency: float = clampf(1.0 - avg_below / 0.25, 0.0, 1.0)
 			health -= t_below * 0.28 * deficiency
+		var cond: String = str(ind.get("condition", ""))
+		var trt: float = maxf(0.0, float(ind.get("treatment_days", 0.0)))
+		var ddays: float = maxf(0.0, float(ind.get("disease_days", 0.0)))
+		if DISEASES.has(cond):
+			var dinfo: Dictionary = DISEASES[cond]
+			if trt > 0.0:
+				trt = maxf(0.0, trt - days)
+				health = minf(1.0, health + 0.022 * days)
+				if trt <= 0.0:
+					_log_health(sim, "treated: %s recovered from %s" % [str(ind.get("name", "fish")), str(dinfo["label"])], float(record.get("simTimeHours", 0.0)) / 24.0)
+					cond = ""
+					ddays = 0.0
+			else:
+				ddays += days
+				health -= days * float(dinfo.get("penalty", 0.03))
+		else:
+			cond = ""
+			ddays = 0.0
+			trt = 0.0
+			var risk: float = 0.0
+			if over > 0.0: risk += minf(0.10, 0.02 + 0.05 * over)
+			if health < 0.60: risk += (0.60 - health) * 0.20
+			if sat < 0.25: risk += 0.05
+			if float(sim.get("nh3", 0.0)) > 0.15: risk += 0.08
+			if float(sim.get("no2", 0.0)) > 0.05: risk += 0.05
+			if risk > 0.0:
+				var day_idx: int = int(floor(float(record.get("simTimeHours", 0.0)) / 24.0))
+				var hroll: int = int(absf(float(hash(str(ind.get("id", "")) + "disease" + str(day_idx))))) % 1000
+				if hroll < int(risk * 1000.0):
+					var pool: Array = ["ich", "finrot"]
+					if health < 0.55: pool.append("dropsy")
+					cond = str(pool[hroll % pool.size()])
+					ddays = 0.0; trt = 0.0
+					_log_health(sim, "%s caught %s" % [str(ind.get("name", "fish")), str(DISEASES[cond]["label"])], float(record.get("simTimeHours", 0.0)) / 24.0)
+		ind["condition"] = cond
+		ind["disease_days"] = ddays
+		ind["treatment_days"] = trt
 		if age > float(ind.get("lifespan_days", 90.0)):
 			health -= days * 0.16
 		health = clampf(health, 0.0, 1.0)
@@ -1056,6 +1105,7 @@ static func advance_life(record: Dictionary, days: float) -> Dictionary:
 							"gravid_days": 0.0, "gravid_sire": "", "breed_cooldown": 0.0,
 							"color_boost": float(ind.get("color_boost", 0.0)) * 0.5, "growth_boost": float(ind.get("growth_boost", 0.0)) * 0.5,
 							"satiety": 1.0,
+							"condition": "", "disease_days": 0.0, "treatment_days": 0.0,
 							"genome": {"loci": child_loci},
 							"lifespan_days": 80.0 + float(hb % 20)
 						}
@@ -1141,6 +1191,36 @@ const SHOP_ITEMS := {
 
 static func daily_date() -> String:
 	return Time.get_date_string_from_system()
+
+static func _log_health(sim: Dictionary, text: String, day: float = 0.0) -> void:
+	var log: Array = sim.get("healthLog", []) if sim.get("healthLog", null) is Array else []
+	log.append({"day": day, "text": text})
+	if log.size() > 30:
+		log = log.slice(log.size() - 30)
+	sim["healthLog"] = log
+
+static func treat_fish(record: Dictionary, ind_id: String) -> Dictionary:
+	var ind := {}
+	for it in record.get("individuals", []):
+		if it is Dictionary and str(it.get("id", "")) == ind_id:
+			ind = it
+			break
+	if ind.is_empty() or not bool(ind.get("alive", true)):
+		return {"ok": false, "reason": "Fish not found."}
+	var cond: String = str(ind.get("condition", ""))
+	if not DISEASES.has(cond):
+		return {"ok": false, "reason": "This fish is not sick."}
+	if float(ind.get("treatment_days", 0.0)) > 0.0:
+		return {"ok": false, "reason": "Already being treated (%.1f days left)." % float(ind.get("treatment_days", 0.0))}
+	var sim: Dictionary = record["sim"]
+	if int(sim.get("coins", 0)) < TREATMENT_COST:
+		return {"ok": false, "reason": "Need %d care coins for medicine." % TREATMENT_COST}
+	sim["coins"] = int(sim.get("coins", 0)) - TREATMENT_COST
+	var dinfo: Dictionary = DISEASES[cond]
+	ind["treatment_days"] = float(dinfo.get("treat_days", 2.0))
+	ind["disease_days"] = float(ind.get("disease_days", 0.0))
+	_log_health(sim, "treated %s for %s" % [str(ind.get("name", "fish")), str(dinfo["label"])], float(record.get("simTimeHours", 0.0)) / 24.0)
+	return {"ok": true, "coins": int(sim["coins"]), "cost": TREATMENT_COST, "days": float(ind["treatment_days"]), "label": str(dinfo["label"])}
 
 static func ensure_daily_missions(record: Dictionary, date: String = "") -> bool:
 	var d: String = date if not date.is_empty() else daily_date()

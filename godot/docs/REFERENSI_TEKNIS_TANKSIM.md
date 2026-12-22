@@ -86,6 +86,7 @@ id, template (0..12), name, sex ("M"/"F"), stage (fry/juvenile/subadult/adult),
 age_days, length, adult_length, health, alive, parents [id...],
 generation, gravid_days (0..3), gravid_sire, breed_cooldown, lifespan_days,
 color_boost, growth_boost, satiety (0..1),
+condition (""|ich|finrot|dropsy), disease_days, treatment_days,
 genome {loci:{color:[a,b], pattern:[a,b], tail:[a,b], dorsal:[a,b], body:[a,b], size:[x,y]}}
 ```
 
@@ -192,6 +193,17 @@ substep; mode 1s=6h adalah perkiraan.
   `_refresh_daily_panel` (rebuild baris misi+shop), `_on_daily_claim`,
   `_on_daily_buy`, `_daily_after_action`. Refresh otomatis saat tanggal berubah
   di `_tick_active`.
+
+### 5.6 Fish Health & Treatments (Stage 58)
+- `DISEASES` (ich .03/hari 2h, finrot .045/hari 2h, dropsy .065/hari 3h);
+  `TREATMENT_COST=15`. Individu punya `condition`, `disease_days`,
+  `treatment_days`; `sim.healthLog` menyimpan maks 30 event.
+- `advance_life`: risiko penyakit dari overstock/health/satiety/NH3/NO2 dengan
+  roll hash deterministik per hari; tanpa treatment health turun per hari;
+  treatment menaikkan health .022/hari dan menyembuhkan saat habis.
+- `treat_fish(record,id)` validasi + potong 15 koin + set treatment_days.
+- Fish Card `_treat_fish_from_card` / tombol Treat; mood 3D world menampilkan
+  ICH/FIN ROT/DROPSY/treating; `_mood_for_ind` di kartu.
 
 ## 6. World 3D (`scripts/world.gd`)
 

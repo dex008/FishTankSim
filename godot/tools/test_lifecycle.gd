@@ -183,6 +183,15 @@ func _run() -> void:
 		TSModel.daily_progress(eco, ddk, 2 if ddk == "feed" else 1, "2026-12-21")
 	TSModel.daily_claim(eco, 0, "2026-12-21")
 	_check(int(eco["sim"]["careStreak"]) == 2, "claiming on the next day increments care streak to 2")
+	var sick := TSModel.create_tank_record("standard40")
+	var patient: Dictionary = (sick["individuals"] as Array)[0]
+	patient["condition"] = "finrot"
+	patient["disease_days"] = 1.0
+	sick["sim"]["coins"] = 20
+	var tr := TSModel.treat_fish(sick, str(patient["id"]))
+	_check(bool(tr.get("ok", false)) and int(sick["sim"]["coins"]) == 5 and float(patient["treatment_days"]) > 0.0, "treat_fish charges 15 coins and starts treatment")
+	TSModel.advance_life(sick, 2.1)
+	_check(str(patient["condition"]) == "" and float(patient["health"]) > 0.5 and (sick["sim"].get("healthLog", []) as Array).size() >= 1, "treatment completes and clears the disease with health log")
 
 	print("[test_lifecycle] checks=%d fails=%d" % [checks, fails])
 	quit(1 if fails > 0 else 0)

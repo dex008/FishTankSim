@@ -789,3 +789,7 @@ These are visual/scope differences, not missing simulator logic:
   daily missions, claimable coins, all-mission bonus, care streak, and Care
   Shop (water polish, health tonic, colour/growth feed). Lifecycle 34/0.
   Details: [daily_economy_stage57.md](docs/daily_economy_stage57.md).
+- Stage 58 (2026-12-22): **Fish Health**—ich/fin rot/dropsy risk from stress,
+  overstock, hunger and bad water; Fish Card condition + Treat (15 coins,
+  2–3 day treatment), health log, 3D mood bubbles ICH/FIN ROT/DROPSY/treating.
+  Lifecycle 36/0. Details: [fish_health_stage58.md](docs/fish_health_stage58.md).

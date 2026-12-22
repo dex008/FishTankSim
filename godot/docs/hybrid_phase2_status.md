@@ -93,6 +93,7 @@ Previews:
 - [Stage-55 Aquascape Editor v1: custom batu/kayu/tanaman per tank](aquascape_editor_stage55.md)
 - [Stage-56 Genetics v2: 5 loci + size QTL, phenotype resolver, percentage forecast](genetics_v2_stage56.md)
 - [Stage-57 Daily Care: daily missions, streak, coins, Care Shop](daily_economy_stage57.md)
+- [Stage-58 Fish Health & Treatments: ich/fin rot/dropsy, Treat 15 coins, health log](fish_health_stage58.md)
 
 ## Dokumentasi lengkap
 - [Panduan Pengguna TankSim (Bahasa Indonesia)](PANDUAN_PENGGUNA_TANKSIM.md)

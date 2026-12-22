@@ -208,6 +208,7 @@ var daily_summary_label: Label
 var daily_missions_box: VBoxContainer
 var daily_shop_box: VBoxContainer
 var daily_hint_label: Label
+var fish_card_treat_btn: Button
 
 var care_panel: PanelContainer
 var care_list_vbox: VBoxContainer
@@ -1821,6 +1822,10 @@ func _ensure_fish_card() -> void:
 	var pedigree := Button.new(); pedigree.text = "Pedigree"; pedigree.custom_minimum_size.y = 28
 	pedigree.pressed.connect(_open_pedigree_for_card)
 	right.add_child(pedigree)
+	fish_card_treat_btn = Button.new(); fish_card_treat_btn.custom_minimum_size.y = 28
+	fish_card_treat_btn.pressed.connect(_treat_fish_from_card)
+	fish_card_treat_btn.visible = false
+	right.add_child(fish_card_treat_btn)
 	fish_card_info = _make_label("", 11, Color(0.82, 0.94, 0.96))
 	fish_card_info.autowrap_mode = TextServer.AUTOWRAP_OFF
 	fish_card_info.custom_minimum_size = Vector2(420 if mobile_ui else 300, 0)
@@ -1879,16 +1884,41 @@ func _refresh_fish_card(force_name := false) -> void:
 	var hp: float = float(ind.get("health", 1.0))
 	var mood: String = _mood_for_ind(ind)
 	var lx: Dictionary = TSModel.individual_loci(ind)
+	var cond_id: String = str(ind.get("condition", ""))
+	var cond_txt: String = "healthy"
+	if TSModel.DISEASES.has(cond_id):
+		cond_txt = str(TSModel.DISEASES[cond_id]["label"])
+		if float(ind.get("treatment_days", 0.0)) > 0.0:
+			cond_txt += " — treating, %.1f days left" % float(ind.get("treatment_days", 0.0))
+		else:
+			cond_txt += " — needs treatment"
+	if fish_card_treat_btn != null:
+		fish_card_treat_btn.visible = TSModel.DISEASES.has(cond_id) and float(ind.get("treatment_days", 0.0)) <= 0.0
+		fish_card_treat_btn.text = "Treat — %d coins" % TSModel.TREATMENT_COST
+		fish_card_treat_btn.disabled = int(active_record["sim"].get("coins", 0)) < TSModel.TREATMENT_COST
 	var genome_txt: String = "colour %s/%s · pattern %s/%s · tail %s/%s · dorsal %s/%s · body %s/%s · size %.2f/%.2f" % [
 		str(lx["color"][0]), str(lx["color"][1]), str(lx["pattern"][0]), str(lx["pattern"][1]),
 		str(lx["tail"][0]), str(lx["tail"][1]), str(lx["dorsal"][0]), str(lx["dorsal"][1]),
 		str(lx["body"][0]), str(lx["body"][1]), float(lx["size"][0]), float(lx["size"][1])]
-	var raw_info: String = "%s %s  ·  %s  ·  %.1f days  ·  %.1f cm\nHealth %d%%  ·  Satiety %d%%  ·  Generation %d\nDiet colour boost %d%%  ·  Growth boost %d%%\nGenome: %s\nParents: %s\nMood / breeding: %s\nID: %s" % [
+	var raw_info: String = "%s %s  ·  %s  ·  %.1f days  ·  %.1f cm\nHealth %d%%  ·  Satiety %d%%  ·  Generation %d\nCondition: %s\nDiet colour boost %d%%  ·  Growth boost %d%%\nGenome: %s\nParents: %s\nMood / breeding: %s\nID: %s" % [
 		str(ind.get("sex", "F")), str(ind.get("stage", "adult")), _template_label(int(ind.get("template", 0))), float(ind.get("age_days", 0.0)), float(ind.get("length", 0.0)) * 10.0,
-		int(round(hp * 100.0)), int(round(sat * 100.0)), int(ind.get("generation", 0)),
+		int(round(hp * 100.0)), int(round(sat * 100.0)), int(ind.get("generation", 0)), cond_txt,
 		int(round(float(ind.get("color_boost", 0.0)) * 100.0)), int(round(float(ind.get("growth_boost", 0.0)) * 100.0)),
 		genome_txt, parent_txt, mood, fish_card_id]
 	fish_card_info.text = _wrap_card_text(raw_info)
+
+func _treat_fish_from_card() -> void:
+	if fish_card_id.is_empty() or active_record.is_empty():
+		return
+	var res := TSModel.treat_fish(active_record, fish_card_id)
+	if bool(res.get("ok", false)):
+		_set_msg("Treated for %s — %.1f days of medicine · coins left %d." % [str(res.get("label", "disease")), float(res.get("days", 2.0)), int(res.get("coins", 0))])
+		if sound != null: sound.play("ui_click")
+	else:
+		_set_msg("Treatment: " + str(res.get("reason", "Cannot treat.")))
+	_refresh_fish_card()
+	_update_stats_ui()
+	_persist(true)
 
 func _wrap_card_text(txt: String, max_chars: int = 46) -> String:
 	var out: Array = []
@@ -1926,6 +1956,12 @@ func _mood_for_ind(ind: Dictionary) -> String:
 		return "STARVING — feed now!"
 	if sat < 0.50:
 		return "hungry — feed soon"
+	var cond: String = str(ind.get("condition", ""))
+	if TSModel.DISEASES.has(cond):
+		var dlab: String = str(TSModel.DISEASES[cond]["label"])
+		if float(ind.get("treatment_days", 0.0)) > 0.0:
+			return "treating %s — %.1f days left" % [dlab, float(ind.get("treatment_days", 0.0))]
+		return "%s — needs medicine (Treat in Fish Card)" % dlab
 	if hp < 0.45:
 		return "sick — check water and stress"
 	if str(ind.get("sex", "F")) == "F" and str(ind.get("stage", "")) == "adult" and float(ind.get("gravid_days", 0.0)) > 0.0:

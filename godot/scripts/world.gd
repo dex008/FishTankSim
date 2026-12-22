@@ -2573,6 +2573,16 @@ func _update_fish_mood_bubbles() -> void:
 				text = "STARVING"; col = Color(1.0, 0.38, 0.35)
 			elif sat < 0.50:
 				text = "hungry"; col = Color(1.0, 0.76, 0.36)
+			elif str(ind.get("condition", "")) != "":
+				var cond: String = str(ind.get("condition", ""))
+				if float(ind.get("treatment_days", 0.0)) > 0.0:
+					text = "treating"; col = Color(0.55, 0.95, 0.65)
+				elif cond == "ich":
+					text = "ICH — treat"; col = Color(1.0, 0.42, 0.78)
+				elif cond == "finrot":
+					text = "FIN ROT"; col = Color(1.0, 0.52, 0.38)
+				else:
+					text = "DROPSY"; col = Color(1.0, 0.36, 0.36)
 			elif hp < 0.45:
 				text = "sick"; col = Color(1.0, 0.42, 0.38)
 			elif str(ind.get("sex", "F")) == "F" and str(ind.get("stage", "")) == "adult" and float(ind.get("gravid_days", 0.0)) > 0.0:

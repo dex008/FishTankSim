@@ -149,6 +149,12 @@ func _run() -> void:
 	main.fish_card_name_edit.text = "Molly Test"
 	main._rename_fish_from_card()
 	check(str(main._find_ind_by_id(card_id).get("name", "")) == "Molly Test", "Rename fish updates individual name")
+	main._find_ind_by_id(card_id)["condition"] = "finrot"
+	main.active_record["sim"]["coins"] = 50
+	main._refresh_fish_card()
+	check(main.fish_card_info.text.contains("Fin rot") and main.fish_card_treat_btn.visible, "Fish Card shows disease and Treat button")
+	main._treat_fish_from_card()
+	check(float(main._find_ind_by_id(card_id).get("treatment_days", 0.0)) > 0.0 and int(main.active_record["sim"]["coins"]) == 35, "Treat deducts 15 coins and starts treatment")
 	main._close_fish_card()
 	check(not main.fish_card.visible, "Close fish card hides it")
 	main._open_breed_panel()

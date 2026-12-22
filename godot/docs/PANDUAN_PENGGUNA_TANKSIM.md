@@ -249,7 +249,17 @@ Isi kartu:
 - `sick` merah (health < 45%)
 - `GRAVID` pink (betina adult bunting)
 - `crowded` kuning saat overstock
+- `ICH — treat`, `FIN ROT`, `DROPSY`, `treating` saat ikan sakit/diobati
 - Ikan sehat normal tanpa label agar tank tidak penuh teks.
+
+### 7.1 Penyakit & pengobatan
+- Penyakit: **Ich (white spot)**, **Fin rot**, **Dropsy**. Risiko naik saat
+  overstock, health rendah, kelaparan, NH₃ >0.15, atau NO₂ >0.05.
+- Penyakit menurunkan health tiap hari sampai diobati; bisa mematikan.
+- Fish Card menampilkan `Condition: ...` dan tombol **Treat — 15 coins** saat
+  ikan sakit. Treatment berlangsung 2 hari (ich/fin rot) atau 3 hari (dropsy),
+  memulihkan health +2,2%/hari, lalu menyembuhkan penyakit.
+- Riwayat sakit/obat/sembuh tersimpan di `sim.healthLog`.
 
 **Chooser Remove/Rehome** menampilkan thumbnail + nama + sex/stage + umur +
 ukuran + health + generation; female gravid ditandai `GRAVID ~X.X d to fry`.
@@ -489,6 +499,8 @@ Tombol **Graphics** di title bar membuka panel Settings:
 - Mode waktu sangat cepat memakai langkah kimia per tick; pada 1s=6h kimia
   bersifat perkiraan.
 - Audio memakai synthesized/procedural WAV sederhana; belum musik.
+- Penyakit ikan v1 belum punya isolasi/karantina tank terpisah; pengobatan
+  langsung per ikan di Fish Card.
 - Untuk perubahan per tahap dan detail implementasi, lihat
   [REFERENSI_TEKNIS_TANKSIM.md](REFERENSI_TEKNIS_TANKSIM.md) dan
   [hybrid_phase2_status.md](hybrid_phase2_status.md).
