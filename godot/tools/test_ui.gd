@@ -132,6 +132,14 @@ func _run() -> void:
 	main._toggle_missions_panel()
 	check(main.missions_panel.visible, "Missions button reopens the completed guide")
 	main.missions_panel.visible = false
+	main.active_record["careLevel"] = 3
+	main.active_record["careXP"] = 12.0
+	main._last_care_level = 2
+	main._update_stats_ui()
+	check(main.care_level_overlay.visible and main.care_level_title_label.text == "Aquascaper", "Care level-up shows visible LEVEL UP overlay with new title")
+	main._hide_care_level_up()
+	check(not main.care_level_overlay.visible, "Continue closes LEVEL UP overlay")
+	check(main.tank_grade_label.text.contains("TANK GRADE") and main.care_badge.text.contains("Aquascaper"), "stats show care title and live TANK GRADE")
 	check(main.food_opt != null and main.food_opt.item_count == 9, "food selector lists Mixed variety + 8 foods")
 	main._on_food_selected(7)
 	check(main.food_choice == "daphnia" and str(main.food_ids[7]) == "daphnia", "selecting daphnia sets the next feed type")

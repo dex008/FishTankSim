@@ -737,3 +737,7 @@ These are visual/scope differences, not missing simulator logic:
   guide (saved; Missions button reopens). FRY WATCH names gravid females with
   due days/sire (or ready male/female pairs); chooser rows mark GRAVID.
   Details: [missions_complete_frywatch_stage46.md](docs/missions_complete_frywatch_stage46.md).
+- Stage 48 (2026-12-22): Care XP now gives visible **LEVEL UP!** overlay with
+  new title (Novice→Tender→Aquascaper→Breeder→Master Aquarist), care title in
+  stats badge, live **TANK GRADE** from water/plants/fish health. Details:
+  [care_rewards_celebration_stage48.md](docs/care_rewards_celebration_stage48.md).

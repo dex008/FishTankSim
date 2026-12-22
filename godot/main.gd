@@ -159,6 +159,13 @@ var audio_toggle_btn: Button
 var audio_slider: HSlider
 var audio_label: Label
 var _hunger_warned := false
+var care_level_overlay: PanelContainer
+var care_level_title_label: Label
+var care_level_sub_label: Label
+var care_level_reward_label: Label
+var care_level_serial := 0
+var _last_care_level := 1
+var tank_grade_label: Label
 
 var care_panel: PanelContainer
 var care_list_vbox: VBoxContainer
@@ -326,6 +333,7 @@ func _bind_runtime(rec: Dictionary) -> void:
 	var world := _ensure_world(rec)
 	active_record = rec
 	active_id = str(rec["id"])
+	_last_care_level = int(rec.get("careLevel", 1))
 	library["activeTankId"] = active_id
 	active_world = world
 	for wid in worlds:
@@ -1223,6 +1231,7 @@ func _setup_ui() -> void:
 	_build_care_panel()
 	_build_fish_chooser()
 	_build_missions_panel()
+	_build_care_level_overlay()
 	_build_zoom_controls()
 	_build_wake_label()
 	_build_library_overlay()
@@ -1391,6 +1400,8 @@ func _build_stats_panel() -> void:
 	v.add_child(care_bar)
 	nutrition_label = _make_label("Diet colour 0% · growth 0%", 10, MUTED_COLOR)
 	v.add_child(nutrition_label)
+	tank_grade_label = _make_label("TANK GRADE A · water/plants/fish", 10, Color(0.86, 0.96, 0.72))
+	v.add_child(tank_grade_label)
 	var grid := GridContainer.new()
 	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 4)
@@ -1593,6 +1604,95 @@ func _build_setup_panel() -> void:
 	equip_info_label = _make_label("", 10, MUTED_COLOR)
 	equip_info_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	body.add_child(equip_info_label)
+
+func _build_care_level_overlay() -> void:
+	care_level_overlay = PanelContainer.new()
+	care_level_overlay.visible = false
+	care_level_overlay.size = Vector2(430, 280)
+	care_level_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	care_level_overlay.add_theme_stylebox_override("panel", _sb(Color(0.045, 0.13, 0.11, 0.98), Color(1.0, 0.84, 0.38, 0.85), 16, 2, Vector4(22, 22, 18, 18)))
+	hud_root.add_child(care_level_overlay)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	care_level_overlay.add_child(v)
+	var top := _make_label("★  CARE LEVEL UP!  ★", 22, Color(1.0, 0.88, 0.45))
+	top.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(top)
+	care_level_title_label = _make_label("Tender Keeper", 26, Color(0.82, 1.0, 0.80))
+	care_level_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(care_level_title_label)
+	care_level_sub_label = _make_label("Care Level 2", 14, Color(0.80, 0.94, 0.96))
+	care_level_sub_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(care_level_sub_label)
+	care_level_reward_label = _make_label("", 13, Color(0.96, 0.92, 0.78))
+	care_level_reward_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	care_level_reward_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(care_level_reward_label)
+	var cont := Button.new()
+	cont.text = "Continue"
+	cont.custom_minimum_size.y = 40
+	cont.pressed.connect(_hide_care_level_up)
+	v.add_child(cont)
+
+func _show_care_level_up(level: int) -> void:
+	if care_level_overlay == null:
+		return
+	care_level_serial += 1
+	var serial := care_level_serial
+	care_level_title_label.text = TSModel.care_title(level)
+	care_level_sub_label.text = "Care Level %d reached!" % level
+	care_level_reward_label.text = "New title unlocked: %s\nKeep feeding well, changing water and caring for plants to reach the next level." % TSModel.care_title(level)
+	var vp := get_viewport().get_visible_rect().size
+	care_level_overlay.position = Vector2((vp.x - care_level_overlay.size.x) * 0.5, maxf(40.0, (vp.y - care_level_overlay.size.y) * 0.42))
+	care_level_overlay.visible = true
+	if sound != null:
+		sound.play("level_up")
+	get_tree().create_timer(4.5).timeout.connect(func():
+		if serial == care_level_serial and care_level_overlay != null:
+			care_level_overlay.visible = false)
+
+func _hide_care_level_up() -> void:
+	care_level_serial += 1
+	if care_level_overlay != null:
+		care_level_overlay.visible = false
+
+func _tank_grade_text() -> String:
+	if active_record.is_empty():
+		return ""
+	var sim: Dictionary = active_record["sim"]
+	var water := 100.0
+	water -= clampf((float(sim.get("nh3", 0.0)) - 0.03) * 500.0, 0.0, 45.0)
+	water -= clampf((float(sim.get("no2", 0.0)) - 0.02) * 500.0, 0.0, 35.0)
+	if float(sim.get("o2", 7.5)) < 6.5:
+		water -= (6.5 - float(sim.get("o2", 7.5))) * 12.0
+	if float(sim.get("co2", 3.0)) > 32.0:
+		water -= minf(20.0, (float(sim.get("co2", 3.0)) - 32.0) * 0.8)
+	water = clampf(water, 0.0, 100.0)
+	var plant_avg := 0.0
+	for pk in TSData.PLANT_ORDER:
+		plant_avg += float(active_record["plantHealth"].get(pk, 0.85))
+	plant_avg = plant_avg / float(TSData.PLANT_ORDER.size()) * 100.0
+	var health_sum := 0.0
+	var alive_n := 0
+	for ind in active_record.get("individuals", []):
+		if ind is Dictionary and bool(ind.get("alive", true)):
+			health_sum += float(ind.get("health", 1.0)) * 100.0
+			alive_n += 1
+	var fish_avg: float = health_sum / float(maxi(1, alive_n)) if alive_n > 0 else 0.0
+	var stock := TSModel.stocking_status(active_record)
+	if bool(stock["over"]):
+		water = maxf(0.0, water - 20.0)
+	var total: float = water * 0.4 + plant_avg * 0.3 + fish_avg * 0.3
+	var grade := "D"
+	if total >= 92.0:
+		grade = "A+"
+	elif total >= 84.0:
+		grade = "A"
+	elif total >= 75.0:
+		grade = "B"
+	elif total >= 65.0:
+		grade = "C"
+	return "TANK GRADE %s · water %d · plants %d · fish %d" % [grade, int(round(water)), int(round(plant_avg)), int(round(fish_avg))]
 
 func _build_missions_panel() -> void:
 	missions_panel = PanelContainer.new()
@@ -2264,9 +2364,15 @@ func _update_stats_ui() -> void:
 		val_fish.add_theme_color_override("font_color", fish_status.get("color", STD_COLOR))
 	if care_badge != null:
 		var cxp: float = float(active_record.get("careXP", 0.0))
-		care_badge.text = "CARE Lv %d · %d XP  ·  %d fish" % [int(active_record.get("careLevel", 1)), int(cxp), TSData.fish_count(active_record)]
+		var lvl_now: int = int(active_record.get("careLevel", 1))
+		care_badge.text = "CARE Lv %d %s · %d XP" % [lvl_now, TSModel.care_title(lvl_now), int(cxp)]
 		if care_bar != null:
 			care_bar.value = cxp
+		if lvl_now > _last_care_level:
+			_last_care_level = lvl_now
+			_show_care_level_up(lvl_now)
+		elif lvl_now < _last_care_level:
+			_last_care_level = lvl_now
 	if nutrition_label != null:
 		var cb := 0.0
 		var gb := 0.0
@@ -2283,6 +2389,8 @@ func _update_stats_ui() -> void:
 			gb /= float(nfish)
 			sb /= float(nfish)
 		nutrition_label.text = "Diet colour %d%% · growth %d%% · satiety %d%%" % [int(round(cb * 100.0)), int(round(gb * 100.0)), int(round(sb * 100.0))]
+	if tank_grade_label != null:
+		tank_grade_label.text = _tank_grade_text()
 
 func _refresh_tank_select() -> void:
 	if tank_select == null or library.is_empty():

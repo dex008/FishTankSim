@@ -638,6 +638,10 @@ static func add_care_xp(record: Dictionary, amount: float) -> Dictionary:
 	record["careLevel"] = level
 	return {"xp": xp, "level": level, "leveled_up": leveled}
 
+static func care_title(level: int) -> String:
+	var titles := ["Novice Keeper", "Tender Keeper", "Aquascaper", "Breeder", "Master Aquarist", "Legendary Keeper"]
+	return titles[clampi(level - 1, 0, titles.size() - 1)]
+
 # ------------------------------------------------------------------ individuals / time
 
 static func fish_load(record: Dictionary) -> float:
