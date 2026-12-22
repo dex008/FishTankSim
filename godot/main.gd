@@ -1621,13 +1621,10 @@ func _build_missions_panel() -> void:
 	missions_toggle_btn.pressed.connect(_toggle_missions_collapsed)
 	head.add_child(missions_toggle_btn)
 	missions_close_btn = Button.new()
-	missions_close_btn.text = "×"
+	missions_close_btn.text = "Close guide ×"
 	missions_close_btn.tooltip_text = "Close completed guide (Missions button reopens it)"
-	missions_close_btn.custom_minimum_size = Vector2(36, 34)
-	missions_close_btn.add_theme_font_size_override("font_size", 18)
-	missions_close_btn.add_theme_stylebox_override("normal", btn_flat_style)
-	missions_close_btn.add_theme_stylebox_override("hover", btn_flat_hover)
-	missions_close_btn.add_theme_stylebox_override("pressed", btn_flat_hover)
+	missions_close_btn.custom_minimum_size = Vector2(132, 34)
+	missions_close_btn.add_theme_font_size_override("font_size", 12)
 	missions_close_btn.visible = false
 	missions_close_btn.pressed.connect(_close_missions_guide)
 	head.add_child(missions_close_btn)
