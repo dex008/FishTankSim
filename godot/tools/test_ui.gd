@@ -37,6 +37,16 @@ func _run() -> void:
 	check(main.active_world != null and main.active_id == main.library["activeTankId"], "active world bound")
 	check(main.active_world.fish_list.size() == 13, "default tank 13 fish")
 	check(main.stats_panel != null and main.tank_select != null, "UI built")
+	check(main.btn_power.has("addfish") and main.btn_power.has("time"), "Add fish and time-speed buttons exist")
+	main._on_time_pressed()
+	check(main.time_scale == 8.0, "time button cycles 1x → 8x")
+	main._on_time_pressed()
+	check(main.time_scale == 32.0, "time button cycles 8x → 32x")
+	main._on_time_pressed()
+	check(main.time_scale == 1.0, "time button wraps back to 1x")
+	main._on_add_fish_pressed()
+	check(main.add_fish_dialog != null and main.add_fish_dialog.dialog_text.contains("capacity"), "Add fish opens a capacity warning dialog")
+	main.add_fish_dialog.hide()
 
 	# Sim + feed
 	var sim: Dictionary = main.active_record["sim"]

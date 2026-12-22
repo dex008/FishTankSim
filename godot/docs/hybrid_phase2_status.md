@@ -67,6 +67,7 @@ Previews:
 - [Stage-28 emitter-specific light: LED bars diffuse/no cones, nanoClip & pendant one cone](light_emitters_stage28.md)
 - [Stage-29 mixed food (flake/pellet/wafer/bloodworm) + real bite/chew feeding](feeding_stage29.md)
 - [Stage-30 eight food varieties + Food selector (mixed or single type)](feeding_variety_stage30.md)
+- [Stage-31 individuals, Add fish capacity warning, overstock death, time/breeding/growth, habitat chemistry](lifecycle_capacity_stage31.md)
 
 ### Reference-led colour pass (after the first Phase 2 commit)
 

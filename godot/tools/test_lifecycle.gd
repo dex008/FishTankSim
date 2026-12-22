@@ -1,0 +1,88 @@
+extends SceneTree
+
+## Stage-31: individuals, add-fish capacity, overstock dirty water/death,
+## growth, livebearer births, old-age death, and habitat chemistry.
+
+var checks := 0
+var fails := 0
+
+func _check(ok: bool, msg: String) -> void:
+	checks += 1
+	if ok:
+		print("  PASS ", msg)
+	else:
+		fails += 1
+		print("  FAIL ", msg)
+
+func _run() -> void:
+	print("[test_lifecycle] individuals + capacity + time + habitat chemistry")
+	var dims := TSData.dims("standard40")
+	var rec := TSModel.create_tank_record("standard40")
+	_check((rec["individuals"] as Array).size() == 13, "standard40 starts with 13 individuals")
+	_check(TSData.fish_count(rec) == 13 and float(rec["simTimeHours"]) == 0.0, "individual count and sim time initialized")
+	var st := TSModel.stocking_status(rec)
+	_check(float(st["load"]) > 8.0 and float(st["capacity"]) > 10.0 and not bool(st["over"]), "starter tank load %.1f / capacity %.1f comfortable" % [float(st["load"]), float(st["capacity"])])
+	var base_ph := float(rec["sim"]["ph"])
+	# Environment chemistry: Seiryu raises pH, wood tannins lower it.
+	var iwa := TSModel.create_tank_record("iwagumi60")
+	var jun := TSModel.create_tank_record("jungle60")
+	for i in range(60):
+		TSModel.tick_sim(iwa, TSData.dims("iwagumi60"), true)
+		TSModel.tick_sim(jun, TSData.dims("jungle60"), true)
+	_check(float(iwa["sim"]["ph"]) > float(jun["sim"]["ph"]) + 0.1, "Iwagumi Seiryu pH > Jungle tannin/wood pH (%.2f vs %.2f)" % [float(iwa["sim"]["ph"]), float(jun["sim"]["ph"])])
+	var soil := TSModel.create_tank_record("standard40")
+	var white := TSModel.create_tank_record("standard40")
+	soil["sim"]["substrate"] = "soil"
+	white["sim"]["substrate"] = "white"
+	for i in range(20):
+		TSModel.tick_sim(soil, dims, true)
+		TSModel.tick_sim(white, dims, true)
+	_check(float(soil["sim"]["no3"]) > float(white["sim"]["no3"]) and float(soil["sim"]["ph"]) < float(white["sim"]["ph"]), "aqua soil leaches more NO3 and is more acidic than white sand")
+
+	# Add adults until overstocked; UI would warn at ratio >1.0.
+	var added := 0
+	while not bool(TSModel.stocking_status(rec)["over"]) and added < 15:
+		TSModel.add_fish(rec, 1, "F")
+		added += 1
+	var over_st := TSModel.stocking_status(rec)
+	_check(bool(over_st["over"]) and added > 0, "adding %d adult fish crosses capacity: load %.1f / cap %.1f (ratio %.2f)" % [added, float(over_st["load"]), float(over_st["capacity"]), float(over_st["ratio"])])
+	_check(str(over_st["label"]) == "OVERSTOCKED", "stocking status reports OVERSTOCKED")
+	var nh3_before := float(rec["sim"]["nh3"])
+	var res := TSModel.tick_sim(rec, dims, true)
+	_check(float(rec["sim"]["nh3"]) > nh3_before and str(res["fishStatus"]).begins_with("overstocked"), "overstock dirties water and fish status says overstocked")
+	var alive_before := TSData.fish_count(rec)
+	var ev := TSModel.advance_life(rec, 25.0)
+	_check(float(ev["over"]) > 0.0 and int(ev["deaths"]) > 0, "sustained overstocking kills fish over time (%d deaths)" % int(ev["deaths"]))
+	_check(TSData.fish_count(rec) < alive_before, "dead fish are removed from alive count")
+
+	# Fresh tank: automatic livebearer breeding + growth + old-age death.
+	var fam := TSModel.create_tank_record("standard40")
+	var e1 := TSModel.advance_life(fam, 0.5)
+	var e2 := TSModel.advance_life(fam, 4.0)
+	_check(int(e2["births"]) > 0 and (fam["individuals"] as Array).size() > 13, "adult male+female produce live fry (%d births)" % int(e2["births"]))
+	var child: Dictionary = {}
+	for ind in fam["individuals"]:
+		if (ind["parents"] as Array).size() == 2:
+			child = ind
+			break
+	_check(not child.is_empty() and str(child["stage"]) == "fry" and float(child["age_days"]) == 0.0, "newborn is a fry with two parent ids")
+	# Single fry growing up alone (no adults -> no further breeding).
+	var grow := TSModel.create_tank_record("standard40")
+	var solo := child.duplicate(true)
+	solo["alive"] = true
+	solo["health"] = 1.0
+	grow["individuals"] = [solo]
+	var e3 := TSModel.advance_life(grow, 13.0)
+	_check(str(solo["stage"]) == "adult" and float(solo["length"]) >= 0.58 and int(e3["stage_ups"]) >= 1, "fry grows through stages to adult (length %.2f, %d stage-ups)" % [float(solo["length"]), int(e3["stage_ups"])])
+	solo["age_days"] = float(solo["lifespan_days"]) + 1.0
+	var e4 := TSModel.advance_life(grow, 12.0)
+	_check(int(e4["deaths"]) >= 1 and not bool(solo["alive"]), "old adult dies after lifespan")
+	# Individuals survive normalization/backup-style roundtrip.
+	var rt := TSModel.normalize_tank_record(fam)
+	_check((rt["individuals"] as Array).size() == (fam["individuals"] as Array).size() and int(rt["births"]) == int(fam["births"]), "individuals and birth count survive normalization")
+
+	print("[test_lifecycle] checks=%d fails=%d" % [checks, fails])
+	quit(1 if fails > 0 else 0)
+
+func _initialize() -> void:
+	_run.call_deferred()

@@ -103,6 +103,9 @@ var equip_info_label: Label
 var food_opt: OptionButton
 var food_ids: Array = ["mix"]
 var food_choice := "mix"
+var time_scale_index := 0
+var time_scale := 1.0
+var add_fish_dialog: ConfirmationDialog
 
 var care_panel: PanelContainer
 var care_list_vbox: VBoxContainer
@@ -323,6 +326,16 @@ func _tick_active(step: bool) -> void:
 	plant_summary = result["plants"]
 	fish_status = {"text": result["fishStatus"], "color": result["fishColor"]}
 	active_world.set_plant_health(active_record["plantHealth"])
+	if step:
+		var life := TSModel.advance_life(active_record, 0.25 * time_scale)
+		active_world.sync_individuals(bool(life["changed"]))
+		if int(life["births"]) > 0 or int(life["deaths"]) > 0:
+			var bits: Array = []
+			if int(life["births"]) > 0:
+				bits.append("%d fry born" % int(life["births"]))
+			if int(life["deaths"]) > 0:
+				bits.append("%d fish died" % int(life["deaths"]))
+			_set_msg("Life cycle: " + ", ".join(bits) + ". %s" % ("Water is foul from overstocking — reduce fish or upgrade filtration." if float(life["over"]) > 0.0 else ""))
 	_update_stats_ui()
 	if care_open:
 		_render_care_panel()
@@ -348,6 +361,53 @@ func _on_feed_pressed() -> void:
 func _on_food_selected(index: int) -> void:
 	if index >= 0 and index < food_ids.size():
 		food_choice = str(food_ids[index])
+
+func _on_time_pressed() -> void:
+	time_scale_index = (time_scale_index + 1) % TSData.TIME_SPEEDS.size()
+	time_scale = float(TSData.TIME_SPEEDS[time_scale_index])
+	if btn_power.has("time"):
+		(btn_power["time"] as Button).text = "Time: %d×" % int(time_scale)
+	_set_msg("Simulation time speed: %d×. Fish grow, breed and age; poor water or overstocking kills them." % int(time_scale))
+
+func _on_add_fish_pressed() -> void:
+	if active_record.is_empty():
+		return
+	var st := TSModel.stocking_status(active_record)
+	var new_ratio: float = (float(st["load"]) + 1.0) / maxf(1.0, float(st["capacity"]))
+	var warning := "Comfortable: this adult molly still fits the tank's biological capacity."
+	if new_ratio > 1.0:
+		warning = "WARNING: this will OVERSTOCK the tank. Ammonia will climb, water quality will foul, and fish can become sick and die. You can still add it if you accept that risk."
+	elif new_ratio > 0.85:
+		warning = "CAUTION: the tank will be nearing its biological capacity. Keep the filter, aeration and plants healthy."
+	var body := "Tank: %d L · filter bio %.2f · plant health %.0f%%\nCurrent load %.1f / capacity %.1f (%s)\nAfter adding 1 adult molly: %.1f / %.1f (%.0f%%)\n\n%s" % [
+		TSModel.water_liters(active_record), float(TSData.FILTERS.get(str(active_record["sim"]["filterType"]), TSData.FILTERS["hob"])["bio"]),
+		_avg_plant_health() * 100.0, float(st["load"]), float(st["capacity"]), str(st["label"]),
+		float(st["load"]) + 1.0, float(st["capacity"]), new_ratio * 100.0, warning]
+	if add_fish_dialog == null:
+		add_fish_dialog = ConfirmationDialog.new()
+		add_fish_dialog.title = "Add fish — capacity check"
+		add_fish_dialog.ok_button_text = "Add fish anyway"
+		add_fish_dialog.cancel_button_text = "Cancel"
+		add_fish_dialog.confirmed.connect(_confirm_add_fish)
+		add_child(add_fish_dialog)
+	add_fish_dialog.dialog_text = body
+	add_fish_dialog.popup_centered(Vector2i(520, 260))
+
+func _avg_plant_health() -> float:
+	var total := 0.0
+	for k in TSData.PLANT_ORDER:
+		total += float(active_record["plantHealth"].get(k, 0.85))
+	return total / float(TSData.PLANT_ORDER.size())
+
+func _confirm_add_fish() -> void:
+	if active_record.is_empty():
+		return
+	TSModel.add_fish(active_record)
+	active_world.sync_individuals(true)
+	_tick_active(false)
+	var st := TSModel.stocking_status(active_record)
+	_set_msg("Added an adult molly. Stocking %.1f / %.1f — %s." % [float(st["load"]), float(st["capacity"]), str(st["label"])])
+	_persist(true)
 
 func _on_light_pressed() -> void:
 	if active_record.is_empty():
@@ -1033,6 +1093,8 @@ func _build_stats_panel() -> void:
 	v.add_child(grid)
 	var specs := [
 		["feed", "Feed", _on_feed_pressed],
+		["addfish", "Add fish", _on_add_fish_pressed],
+		["time", "Time: 1×", _on_time_pressed],
 		["light", "Light: ON", _on_light_pressed],
 		["filter", "Filter: ON", _on_filter_pressed],
 		["air", "Aerator: ON", _on_air_pressed],

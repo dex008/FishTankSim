@@ -664,3 +664,10 @@ These are visual/scope differences, not missing simulator logic:
   in each pinch) or 10 pieces of one selected food. New shapes/motions;
   feeding suite 13/0, UI selector checks pass. Details:
   [feeding_variety_stage30.md](docs/feeding_variety_stage30.md).
+- Stage 31 (2026-12-22): per-tank **individuals**; **Add fish** capacity-check
+  dialog (warn >85%, OVERSTOCKED >100%, still allows override); overstock adds
+  NH3/NO3 and drains health → deaths; **Time 1×/8×/32×**; automatic livebearer
+  gestation (3 sim days), fry growth fry→juvenile→subadult→adult, lifespan
+  death; substrate/hardscape/plants/light/filter now drive pH, NH3, NO3, CO2,
+  O2. New lifecycle suite 15/0; all 14 suites green. Details:
+  [lifecycle_capacity_stage31.md](docs/lifecycle_capacity_stage31.md).

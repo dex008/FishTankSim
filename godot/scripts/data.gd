@@ -30,6 +30,21 @@ const FOODS := {
 	"daphnia": {"label": "Daphnia", "color": Color(0.82, 0.56, 0.24), "bites": 1, "eat_time": 0.30, "sink": 0.060, "life": 10.0},
 	"brine_shrimp": {"label": "Brine shrimp", "color": Color(0.90, 0.55, 0.38), "bites": 1, "eat_time": 0.30, "sink": 0.075, "life": 10.0}
 }
+const INDIVIDUAL_STAGES := ["fry", "juvenile", "subadult", "adult"]
+const STAGE_WEIGHT := {"fry": 0.18, "juvenile": 0.45, "subadult": 0.76, "adult": 1.0}
+const STAGE_MATURITY := {"fry": 0.0, "juvenile": 0.45, "subadult": 0.80, "adult": 1.0}
+const STAGE_SPEED := {"fry": 0.32, "juvenile": 0.64, "subadult": 0.86, "adult": 1.0}
+const STAGE_AGE_DAYS := {"fry": 0.8, "juvenile": 4.5, "subadult": 9.0, "adult": 30.0}
+const TIME_SPEEDS := [1.0, 8.0, 32.0]
+const STARTER_ARCHETYPES := [
+	{"stage": "adult", "sex": "F", "length": 0.64}, {"stage": "adult", "sex": "M", "length": 0.60},
+	{"stage": "adult", "sex": "F", "length": 0.62}, {"stage": "adult", "sex": "F", "length": 0.60},
+	{"stage": "adult", "sex": "F", "length": 0.60}, {"stage": "adult", "sex": "F", "length": 0.58},
+	{"stage": "subadult", "sex": "F", "length": 0.43}, {"stage": "subadult", "sex": "F", "length": 0.44},
+	{"stage": "juvenile", "sex": "F", "length": 0.27}, {"stage": "juvenile", "sex": "F", "length": 0.30},
+	{"stage": "juvenile", "sex": "F", "length": 0.29}, {"stage": "fry", "sex": "F", "length": 0.165},
+	{"stage": "fry", "sex": "F", "length": 0.18}
+]
 
 const TANK_PRESET_ORDER := [
 	"nano", "mini", "stream", "standard30", "standard40", "standard45",
@@ -42,6 +57,13 @@ const AQUASCAPE_STYLES := {
 	"jungle": {"label": "Jungle", "note": "Dense wood tangles, tall background stems and lots of Java fern/moss."},
 	"dutch": {"label": "Dutch", "note": "Stem-plant colour groups in rows and terraces, minimal hardscape."},
 	"biotope": {"label": "River biotope", "note": "Driftwood, rounded river stones, crypts and floating frogbit."}
+}
+const AQUASCAPE_CHEMISTRY := {
+	"classic": {"ph": -0.02, "kh": -0.05, "nh3": 0.0, "no3": 0.0002, "tannin": 0.15, "tds": 4.0},
+	"iwagumi": {"ph": 0.14, "kh": 0.55, "nh3": 0.0, "no3": 0.0001, "tannin": 0.0, "tds": 16.0},
+	"jungle": {"ph": -0.18, "kh": -0.22, "nh3": 0.00012, "no3": 0.0006, "tannin": 0.85, "tds": 12.0},
+	"dutch": {"ph": 0.02, "kh": 0.04, "nh3": 0.0, "no3": 0.0002, "tannin": 0.0, "tds": 3.0},
+	"biotope": {"ph": -0.12, "kh": -0.16, "nh3": 0.00006, "no3": 0.0005, "tannin": 0.60, "tds": 9.0}
 }
 
 const TANK_PRESETS := {
@@ -188,11 +210,11 @@ const LIGHTS := {
 
 const SUBSTRATE_ORDER := ["natural", "white", "black", "soil", "gravel"]
 const SUBSTRATES := {
-	"natural": {"label": "Natural sand", "kind": "sand", "base": Color(0.69, 0.596, 0.439), "side": Color(0.54, 0.46, 0.33)},
-	"white": {"label": "White sand", "kind": "sand", "base": Color(0.898, 0.871, 0.808), "side": Color(0.72, 0.69, 0.62)},
-	"black": {"label": "Black sand", "kind": "sand", "base": Color(0.149, 0.153, 0.161), "side": Color(0.11, 0.11, 0.12)},
-	"soil": {"label": "Aqua soil", "kind": "soil", "base": Color(0.165, 0.125, 0.086), "side": Color(0.11, 0.082, 0.055)},
-	"gravel": {"label": "River gravel", "kind": "gravel", "base": Color(0.322, 0.298, 0.255), "side": Color(0.25, 0.23, 0.20)}
+	"natural": {"label": "Natural sand", "kind": "sand", "base": Color(0.69, 0.596, 0.439), "side": Color(0.54, 0.46, 0.33), "ph": 0.02, "kh": 0.08, "nh3": 0.0, "no3": 0.0003, "tds": 6.0},
+	"white": {"label": "White sand", "kind": "sand", "base": Color(0.898, 0.871, 0.808), "side": Color(0.72, 0.69, 0.62), "ph": 0.08, "kh": 0.18, "nh3": 0.0, "no3": 0.0, "tds": 10.0},
+	"black": {"label": "Black sand", "kind": "sand", "base": Color(0.149, 0.153, 0.161), "side": Color(0.11, 0.11, 0.12), "ph": -0.04, "kh": -0.04, "nh3": 0.0, "no3": 0.0002, "tds": 3.0},
+	"soil": {"label": "Aqua soil", "kind": "soil", "base": Color(0.165, 0.125, 0.086), "side": Color(0.11, 0.082, 0.055), "ph": -0.18, "kh": -0.35, "nh3": 0.00020, "no3": 0.0008, "tds": 22.0},
+	"gravel": {"label": "River gravel", "kind": "gravel", "base": Color(0.322, 0.298, 0.255), "side": Color(0.25, 0.23, 0.20), "ph": 0.05, "kh": 0.12, "nh3": 0.0, "no3": 0.0001, "tds": 8.0}
 }
 
 const FILTER_ORDER := ["hob", "hobCanister", "canister", "filterBox", "fishToilet"]
@@ -279,6 +301,13 @@ static func tank_volumes(preset_id: String) -> Dictionary:
 	return {"gross": gross, "water": int(round(gross * 0.9))}
 
 static func fish_count(record: Dictionary) -> int:
+	var inds = record.get("individuals", null)
+	if inds is Array and not (inds as Array).is_empty():
+		var alive_n := 0
+		for ind in inds:
+			if ind is Dictionary and bool(ind.get("alive", true)):
+				alive_n += 1
+		return alive_n
 	var n := 0
 	var fish: Dictionary = record.get("fish", {})
 	for kind in FISH_ORDER:

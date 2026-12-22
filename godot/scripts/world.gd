@@ -29,6 +29,9 @@ class Fish:
 	var eat_bites: int = 1
 	var eat_bites_done: int = 0
 	var eat_food_id: int = -1
+	var individual_id: String = ""
+	var template_index: int = 0
+	var age_days: float = 0.0
 
 const FISH_SHADER := preload("res://shaders/molly_fish.gdshader")
 const CAUSTICS_SHADER := preload("res://shaders/caustics.gdshader")
@@ -1694,6 +1697,49 @@ func _spawn_point() -> Vector3:
 
 func _spawn_fish() -> void:
 	_spawn_taken.clear()
+	var inds = record.get("individuals", null)
+	if inds is Array and not (inds as Array).is_empty():
+		var templates := _hybrid_templates()
+		var idx := 0
+		for ind in inds:
+			if not (ind is Dictionary) or not bool(ind.get("alive", true)):
+				continue
+			var ti: int = clampi(int(ind.get("template", 0)), 0, templates.size() - 1)
+			var item: Dictionary = (templates[ti] as Dictionary).duplicate(true)
+			var st: String = str(ind.get("stage", "adult"))
+			var sx: String = str(ind.get("sex", "F"))
+			item["stage"] = st
+			item["sex"] = sx
+			item["length"] = float(ind.get("length", 0.60))
+			item["maturity"] = float(TSData.STAGE_MATURITY.get(st, 1.0))
+			item["speed"] = float(TSData.STAGE_SPEED.get(st, 1.0))
+			item["individual_id"] = str(ind.get("id", ""))
+			item["template_index"] = ti
+			item["age_days"] = float(ind.get("age_days", 0.0))
+			var rr: Dictionary = (item["recipe"] as Dictionary).duplicate(true)
+			rr["stage"] = st
+			rr["sex"] = sx
+			rr["body"]["balloon"] = float(item.get("balloon", 0.0))
+			rr["color"]["maturity"] = item["maturity"]
+			if item.has("tail"):
+				rr["fins"]["tail"] = str(item["tail"])
+			if item.has("dorsal"):
+				rr["fins"]["dorsal"] = str(item["dorsal"])
+			if item.has("color_overrides"):
+				for ck in (item["color_overrides"] as Dictionary):
+					rr["color"][ck] = item["color_overrides"][ck]
+			rr["fins"]["gonopodium"] = sx == "M" and st == "adult"
+			item["recipe"] = rr
+			_make_hybrid_fish(item, idx)
+			idx += 1
+		if not fish_list.is_empty():
+			var mn := 999.0
+			var mx := 0.0
+			for f in fish_list:
+				mn = minf(mn, f.length * 10.0)
+				mx = maxf(mx, f.length * 10.0)
+			print("[tanksim] molly roster: %d individuals, %.1f-%.1f cm (%d hybrid)" % [fish_list.size(), mn, mx, fish_list.size()])
+		return
 	var total: int = TSData.fish_count(record)
 	var hybrid_plan: Array = _hybrid_plan(total)
 	var legacy_budget: int = maxi(0, total - hybrid_plan.size())
@@ -1727,6 +1773,31 @@ func _spawn_fish() -> void:
 				hybrid_n += 1
 		print("[tanksim] molly roster: %d fish, %.1f-%.1f cm, %d variants (%d hybrid)" % [fish_list.size(), min_cm, max_cm, variants.size(), hybrid_n])
 
+func sync_individuals(rebuild: bool = false) -> void:
+	var inds = record.get("individuals", null)
+	if not (inds is Array):
+		return
+	var alive := {}
+	for ind in inds:
+		if ind is Dictionary and bool(ind.get("alive", true)):
+			alive[str(ind.get("id", ""))] = ind
+	if rebuild or fish_list.size() != alive.size():
+		for f in fish_list:
+			if f.node != null:
+				f.node.queue_free()
+		fish_list.clear()
+		_spawn_taken.clear()
+		_spawn_fish()
+		return
+	for f in fish_list:
+		var ind = alive.get(f.individual_id, null)
+		if ind is Dictionary:
+			f.age_days = float(ind.get("age_days", f.age_days))
+			var new_len: float = float(ind.get("length", f.length))
+			if absf(new_len - f.length) > 0.0005:
+				f.length = new_len
+				if f.hybrid != null:
+					f.hybrid.scale = Vector3.ONE * new_len
 
 func _hybrid_templates() -> Array:
 	var cases: Array = MOLLY_CASES.cases()
@@ -1836,6 +1907,9 @@ func _make_hybrid_fish(item: Dictionary, index: int) -> void:
 	f.mat = null
 	f.variant = str(item["label"])
 	f.kind = "molly_hybrid"
+	f.individual_id = str(item.get("individual_id", ""))
+	f.template_index = int(item.get("template_index", 0))
+	f.age_days = float(item.get("age_days", 0.0))
 	f.length = world_length
 	f.cruise = 0.40 * (0.90 + rng.randf() * 0.20) * float(item.get("speed", 1.0))
 	f.heading = Vector3(rng.randf() - 0.5, (rng.randf() - 0.5) * 0.12, rng.randf() - 0.5).normalized()

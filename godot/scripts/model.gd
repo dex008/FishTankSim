@@ -75,6 +75,29 @@ static func _base36(value: int) -> String:
 		n = n / 36
 	return out
 
+static func _make_starter_individuals(total: int) -> Array:
+	var out: Array = []
+	var prefix := "i%s" % _base36(randi() % 46656)
+	for i in range(maxi(0, total)):
+		var a: Dictionary = TSData.STARTER_ARCHETYPES[i % TSData.STARTER_ARCHETYPES.size()]
+		var st: String = str(a["stage"])
+		out.append({
+			"id": "%s_%d" % [prefix, i], "template": i % TSData.STARTER_ARCHETYPES.size(),
+			"name": "Molly %02d" % (i + 1), "sex": str(a["sex"]), "stage": st,
+			"age_days": float(TSData.STAGE_AGE_DAYS[st]), "length": float(a["length"]),
+			"adult_length": 0.62, "health": 1.0, "alive": true, "parents": [],
+			"generation": 0, "gravid_days": 0.0, "gravid_sire": "", "breed_cooldown": 0.0,
+			"lifespan_days": 80.0 + float((i * 7) % 20)
+		})
+	return out
+
+static func _legacy_total(record: Dictionary) -> int:
+	var n := 0
+	var f: Dictionary = record.get("fish", {})
+	for k in TSData.FISH_ORDER:
+		n += int(f.get(k, 0))
+	return n
+
 static func create_tank_record(preset_id: String, opts: Dictionary = {}) -> Dictionary:
 	var pid: String = preset_id if TSData.TANK_PRESETS.has(preset_id) else TSData.DEFAULT_PRESET
 	var preset: Dictionary = TSData.TANK_PRESETS[pid]
@@ -94,6 +117,13 @@ static func create_tank_record(preset_id: String, opts: Dictionary = {}) -> Dict
 		"sim": default_sim(pid, opts),
 		"plantHealth": default_plant_health()
 	}
+	var starter_n := 0
+	for k in TSData.FISH_ORDER:
+		starter_n += int(preset["fish"].get(k, 0))
+	record["individuals"] = _make_starter_individuals(starter_n)
+	record["simTimeHours"] = 0.0
+	record["births"] = 0
+	record["deaths"] = 0
 	if record["sim"]["co2System"] == "none":
 		record["sim"]["co2On"] = false
 	return record
@@ -120,7 +150,9 @@ static func normalize_tank_record(raw: Variant) -> Dictionary:
 		"layoutSeed": 7,
 		"fish": base["fish"].duplicate(true),
 		"sim": base["sim"].duplicate(true),
-		"plantHealth": base["plantHealth"].duplicate(true)
+		"plantHealth": base["plantHealth"].duplicate(true),
+		"individuals": base["individuals"].duplicate(true),
+		"simTimeHours": base["simTimeHours"], "births": base["births"], "deaths": base["deaths"]
 	}
 	var raw_id = r.get("id", null)
 	if raw_id is String and not String(raw_id).is_empty():
@@ -149,6 +181,14 @@ static func normalize_tank_record(raw: Variant) -> Dictionary:
 		for kind in TSData.FISH_ORDER:
 			var n := _num_or((raw_fish as Dictionary).get(kind, null), 0.0)
 			rec["fish"][kind] = clampi(int(round(n)), 0, 40)
+	var raw_inds = r.get("individuals", null)
+	if raw_inds is Array and not (raw_inds as Array).is_empty():
+		rec["individuals"] = (raw_inds as Array).duplicate(true)
+	else:
+		rec["individuals"] = _make_starter_individuals(_legacy_total(rec))
+	rec["simTimeHours"] = maxf(0.0, _num_or(r.get("simTimeHours", null), 0.0))
+	rec["births"] = maxi(0, int(_num_or(r.get("births", null), 0.0)))
+	rec["deaths"] = maxi(0, int(_num_or(r.get("deaths", null), 0.0)))
 
 	# Sim: merge base + raw, then validate numerics/booleans.
 	var base_sim: Dictionary = base["sim"]
@@ -182,6 +222,30 @@ static func sanitize_record(record: Dictionary) -> Dictionary:
 	var p: Dictionary = TSData.TANK_PRESETS[pid]
 	if not TSData.AQUASCAPE_ORDER.has(str(record.get("aquascape", ""))):
 		record["aquascape"] = str(p.get("aquascape", "classic"))
+	var inds = record.get("individuals", null)
+	if not (inds is Array) or (inds as Array).is_empty():
+		record["individuals"] = _make_starter_individuals(_legacy_total(record))
+	else:
+		var fixed: Array = []
+		for raw_i in inds:
+			if not (raw_i is Dictionary):
+				continue
+			var ind: Dictionary = raw_i
+			if str(ind.get("id", "")).is_empty():
+				ind["id"] = "i%s" % _base36(randi() % 46656)
+			if not TSData.INDIVIDUAL_STAGES.has(str(ind.get("stage", ""))):
+				ind["stage"] = "adult"
+			ind["alive"] = bool(ind.get("alive", true))
+			ind["template"] = clampi(int(_num_or(ind.get("template", 0), 0.0)), 0, TSData.STARTER_ARCHETYPES.size() - 1)
+			ind["age_days"] = maxf(0.0, _num_or(ind.get("age_days", 0.0), 0.0))
+			ind["length"] = clampf(_num_or(ind.get("length", 0.3), 0.3), 0.10, 1.0)
+			ind["adult_length"] = clampf(_num_or(ind.get("adult_length", 0.62), 0.62), 0.35, 0.95)
+			ind["health"] = clampf(_num_or(ind.get("health", 1.0), 1.0), 0.0, 1.0)
+			ind["lifespan_days"] = maxf(10.0, _num_or(ind.get("lifespan_days", 90.0), 90.0))
+			ind["gravid_days"] = maxf(0.0, _num_or(ind.get("gravid_days", 0.0), 0.0))
+			ind["breed_cooldown"] = maxf(0.0, _num_or(ind.get("breed_cooldown", 0.0), 0.0))
+			fixed.append(ind)
+		record["individuals"] = fixed if not fixed.is_empty() else _make_starter_individuals(_legacy_total(record))
 	var s: Dictionary = record["sim"]
 	if not TSData.SUBSTRATES.has(str(s.get("substrate", ""))):
 		s["substrate"] = p["substrate"]
@@ -403,6 +467,18 @@ static func tick_sim(record: Dictionary, tank_dims: Vector3, step: bool = true) 
 		var fish_n: int = TSData.fish_count(record)
 		var water_l: float = float(maxi(1, water_liters(record)))
 		sim["nh3"] = float(sim["nh3"]) + 0.0005 * float(fish_n) * (36.0 / water_l)
+		var sub_spec: Dictionary = TSData.SUBSTRATES.get(str(sim["substrate"]), TSData.SUBSTRATES["natural"])
+		var hard: Dictionary = TSData.AQUASCAPE_CHEMISTRY.get(str(record.get("aquascape", "classic")), TSData.AQUASCAPE_CHEMISTRY["classic"])
+		# Substrate and hardscape leach/release chemistry every tick. Aqua soil
+		# is nutrient-rich and acidifying; Seiryu stone lifts pH; wood tannins
+		# lower pH and shed a little ammonia.
+		sim["nh3"] = float(sim["nh3"]) + (float(sub_spec.get("nh3", 0.0)) + float(hard.get("nh3", 0.0))) * (36.0 / water_l)
+		sim["no3"] = float(sim["no3"]) + (float(sub_spec.get("no3", 0.0)) + float(hard.get("no3", 0.0))) * (36.0 / water_l)
+		var stock_now := stocking_status(record)
+		var over_now: float = maxf(0.0, float(stock_now["ratio"]) - 1.0)
+		if over_now > 0.0:
+			sim["nh3"] = float(sim["nh3"]) + over_now * 0.010
+			sim["no3"] = float(sim["no3"]) + over_now * 0.015
 		# Filter flow drives surface gas exchange too; bio media drives NH3/NO2.
 		var flow_factor: float = clampf(float(filter_spec.get("flow", 300.0)) / 300.0, 0.70, 2.0)
 		if not sim["filter"]:
@@ -425,15 +501,25 @@ static func tick_sim(record: Dictionary, tank_dims: Vector3, step: bool = true) 
 		var light_metrics := lighting_metrics(str(sim["lightModel"]), tank_dims, float(sim["lightDim"]))
 		var light_intensity: float = clampf(float(light_metrics["intensity"]), 0.0, 1.25)
 		var light_factor: float = light_intensity if sim["light"] else 0.0
+		var plant_avg := 0.0
+		for pk in TSData.PLANT_ORDER:
+			plant_avg += float(record["plantHealth"].get(pk, 0.85))
+		plant_avg /= float(TSData.PLANT_ORDER.size())
+		var plant_light: float = light_factor * plant_avg
 		# pH follows actual dissolved CO2, not the on/off switch: it only drops
 		# as CO2 dissolves. Lamp intensity drives photosynthesis/O2 as well.
-		var ph_target: float = 7.0 - 0.024 * (float(sim["co2"]) - 3.0) - (0.0 if sim["light"] else 0.08)
+		var ph_target: float = 7.0 - 0.024 * (float(sim["co2"]) - 3.0) - (0.0 if sim["light"] else 0.08) + float(sub_spec.get("ph", 0.0)) + float(hard.get("ph", 0.0))
 		sim["ph"] = float(sim["ph"]) + (ph_target - float(sim["ph"])) * 0.04
 		var o2_target: float = 5.55 + (2.20 if sim["air"] else 0.0) + 0.38 * (flow_factor - 1.0) - (0.35 if sim["co2On"] else 0.0)
-		sim["o2"] = float(sim["o2"]) + (o2_target - float(sim["o2"])) * 0.15 + (0.045 * light_factor if sim["light"] else -0.05)
+		sim["o2"] = float(sim["o2"]) + (o2_target - float(sim["o2"])) * 0.15 + (0.075 * light_factor * (0.4 + 0.6 * plant_avg) if sim["light"] else -0.05 - 0.01 * plant_avg)
 		sim["o2"] = clampf(float(sim["o2"]), 4.5, 8.6)
 		sim["temp"] = float(sim["temp"]) + (25.2 - float(sim["temp"])) * 0.05
-		sim["no3"] = maxf(0.0, float(sim["no3"]) - (0.06 if sim["light"] else 0.01))
+		sim["no3"] = maxf(0.0, float(sim["no3"]) - ((0.02 + 0.06 * plant_avg * light_factor) if sim["light"] else 0.01))
+		# Photosynthesis consumes CO2; at night plants respire it back.
+		sim["co2"] = maxf(0.2, float(sim["co2"]) - 0.018 * plant_light + (0.0 if sim["light"] else 0.004 * plant_avg))
+		var decay: float = maxf(0.0, 0.65 - plant_avg)
+		sim["nh3"] = float(sim["nh3"]) + decay * 0.0015
+		sim["no3"] = float(sim["no3"]) + decay * 0.002
 		sim["fert"] = maxf(0.0, float(sim["fert"]) - 0.0025)
 		sim["rootTabs"] = maxf(0.0, float(sim["rootTabs"]) - 0.0006)
 		sim["foodClock"] = maxf(0.0, float(sim["foodClock"]) - 0.2)
@@ -449,6 +535,10 @@ static func tick_sim(record: Dictionary, tank_dims: Vector3, step: bool = true) 
 	elif float(sim["foodClock"]) > 0.0:
 		status_text = "feeding frenzy"
 		status_color = Color(0.714, 1.0, 0.62)
+	var stock_end := stocking_status(record)
+	if bool(stock_end["over"]):
+		status_text = "overstocked — water fouling"
+		status_color = Color(1.0, 0.482, 0.482)
 	return {"plants": plants, "fishStatus": status_text, "fishColor": status_color}
 
 static func water_liters(record: Dictionary) -> int:
@@ -461,6 +551,158 @@ static func feed(record: Dictionary) -> float:
 	sim["no3"] = float(sim["no3"]) + 0.3 * ws
 	sim["foodClock"] = 1.0
 	return ws
+
+# ------------------------------------------------------------------ individuals / time
+
+static func fish_load(record: Dictionary) -> float:
+	var load := 0.0
+	for ind in record.get("individuals", []):
+		if ind is Dictionary and bool(ind.get("alive", true)):
+			load += float(TSData.STAGE_WEIGHT.get(str(ind.get("stage", "adult")), 1.0))
+	return load
+
+static func tank_capacity(record: Dictionary) -> float:
+	var sim: Dictionary = record.get("sim", {})
+	var fs: Dictionary = TSData.FILTERS.get(str(sim.get("filterType", "hob")), TSData.FILTERS["hob"])
+	var filter_factor: float = 0.72 + 0.58 * float(fs.get("bio", 0.55))
+	var avg_h := 0.0
+	var health: Dictionary = record.get("plantHealth", {})
+	for k in TSData.PLANT_ORDER:
+		avg_h += float(health.get(k, 0.85))
+	avg_h /= float(maxi(1, TSData.PLANT_ORDER.size()))
+	var plant_factor: float = 0.86 + 0.28 * avg_h
+	return float(maxi(1, water_liters(record))) * 0.32 * filter_factor * plant_factor
+
+static func stocking_status(record: Dictionary) -> Dictionary:
+	var load := fish_load(record)
+	var cap := maxf(1.0, tank_capacity(record))
+	var ratio := load / cap
+	var label := "comfortable"
+	var color := Color(0.714, 1.0, 0.62)
+	if ratio > 1.0:
+		label = "OVERSTOCKED"
+		color = Color(1.0, 0.482, 0.482)
+	elif ratio > 0.85:
+		label = "nearing capacity"
+		color = Color(1.0, 0.816, 0.478)
+	return {"load": load, "capacity": cap, "ratio": ratio, "label": label, "color": color, "over": ratio > 1.0}
+
+static func add_fish(record: Dictionary, template_index: int = -1, sex_override: String = "") -> Dictionary:
+	if not (record.get("individuals", null) is Array):
+		record["individuals"] = _make_starter_individuals(_legacy_total(record))
+	var ti: int = template_index
+	if ti < 0 or ti >= TSData.STARTER_ARCHETYPES.size():
+		ti = randi() % 6
+	var a: Dictionary = TSData.STARTER_ARCHETYPES[ti]
+	var sex: String = sex_override if sex_override in ["M", "F"] else str(a.get("sex", "F"))
+	var ind := {
+		"id": "i%s" % _base36(randi() % 46656), "template": ti,
+		"name": "New molly %d" % (int(record.get("births", 0)) + (record["individuals"] as Array).size() + 1),
+		"sex": sex, "stage": "adult", "age_days": 30.0, "length": 0.60,
+		"adult_length": 0.62, "health": 0.95, "alive": true, "parents": [],
+		"generation": 0, "gravid_days": 0.0, "gravid_sire": "", "breed_cooldown": 0.0,
+		"lifespan_days": 88.0 + float(randi() % 14)
+	}
+	(record["individuals"] as Array).append(ind)
+	return ind
+
+static func advance_life(record: Dictionary, days: float) -> Dictionary:
+	var events := {"births": 0, "deaths": 0, "stage_ups": 0, "changed": false, "over": 0.0}
+	if days <= 0.0:
+		return events
+	var inds: Array = record.get("individuals", [])
+	if inds.is_empty():
+		return events
+	var sim: Dictionary = record["sim"]
+	record["simTimeHours"] = float(record.get("simTimeHours", 0.0)) + days * 24.0
+	var st := stocking_status(record)
+	var ratio: float = float(st["ratio"])
+	var over: float = maxf(0.0, ratio - 1.0)
+	events["over"] = over
+	if over > 0.0:
+		# Overstock: extra ammonia + turbidity. The filter cannot keep up.
+		sim["nh3"] = float(sim["nh3"]) + over * days * 0.55
+		sim["no3"] = float(sim["no3"]) + over * days * 0.80
+	var adult_males: Array = []
+	for ind in inds:
+		if ind is Dictionary and bool(ind.get("alive", true)) and str(ind.get("stage", "")) == "adult" and str(ind.get("sex", "F")) == "M" and float(ind.get("health", 1.0)) > 0.45:
+			adult_males.append(ind)
+	var new_births: Array = []
+	for ind in inds:
+		if not (ind is Dictionary) or not bool(ind.get("alive", true)):
+			continue
+		var age: float = float(ind.get("age_days", 0.0)) + days
+		ind["age_days"] = age
+		var st_old: String = str(ind.get("stage", "adult"))
+		var st_new: String = "fry" if age < 3.0 else ("juvenile" if age < 7.0 else ("subadult" if age < 12.0 else "adult"))
+		if st_new != st_old:
+			ind["stage"] = st_new
+			events["stage_ups"] = int(events["stage_ups"]) + 1
+			events["changed"] = true
+		var alen: float = float(ind.get("adult_length", 0.62))
+		var target_len: float
+		if age < 3.0:
+			target_len = lerpf(0.165, 0.32, age / 3.0)
+		elif age < 7.0:
+			target_len = lerpf(0.32, 0.46, (age - 3.0) / 4.0)
+		elif age < 12.0:
+			target_len = lerpf(0.46, alen, (age - 7.0) / 5.0)
+		else:
+			target_len = alen
+		ind["length"] = clampf(target_len, 0.12, 0.90)
+		var health: float = float(ind.get("health", 1.0))
+		if over > 0.0:
+			health -= days * (0.05 + 0.35 * over) * (1.25 if st_new in ["fry", "juvenile"] else 1.0)
+		else:
+			health = minf(1.0, health + 0.012 * days)
+		if age > float(ind.get("lifespan_days", 90.0)):
+			health -= days * 0.16
+		health = clampf(health, 0.0, 1.0)
+		ind["health"] = health
+		ind["breed_cooldown"] = maxf(0.0, float(ind.get("breed_cooldown", 0.0)) - days)
+		if health <= 0.0:
+			ind["alive"] = false
+			ind["gravid_days"] = 0.0
+			events["deaths"] = int(events["deaths"]) + 1
+			events["changed"] = true
+			continue
+		if str(ind.get("sex", "F")) == "F" and st_new == "adult" and health > 0.55:
+			if float(ind.get("gravid_days", 0.0)) > 0.0:
+				ind["gravid_days"] = float(ind["gravid_days"]) + days
+				if float(ind["gravid_days"]) >= 3.0 and not adult_males.is_empty():
+					var sire: Dictionary = adult_males[int(absf(float(hash(str(ind["id"]))))) % adult_males.size()]
+					var litter: int = clampi(2 + int(health * 4.0) - int(over * 5.0), 1, 7)
+					for b in range(litter):
+						var hb: int = int(absf(float(hash(str(ind["id"]) + str(b) + str(int(record["simTimeHours"]))))))
+						var tmpl: int = int(sire["template"]) if hb % 2 == 0 else int(ind["template"])
+						var child := {
+							"id": ("i%s_%d" % [_base36(hb % 46656), inds.size() + new_births.size()]),
+							"template": tmpl, "name": "Fry %d" % (new_births.size() + 1),
+							"sex": "M" if (hb / 7) % 2 == 0 else "F", "stage": "fry",
+							"age_days": 0.0, "length": 0.165,
+							"adult_length": clampf((float(ind.get("adult_length", 0.62)) + float(sire.get("adult_length", 0.62))) * 0.5, 0.45, 0.75),
+							"health": 0.9, "alive": true, "parents": [str(ind["id"]), str(sire["id"])],
+							"generation": maxi(int(ind.get("generation", 0)), int(sire.get("generation", 0))) + 1,
+							"gravid_days": 0.0, "gravid_sire": "", "breed_cooldown": 0.0,
+							"lifespan_days": 80.0 + float(hb % 20)
+						}
+						new_births.append(child)
+					events["births"] = int(events["births"]) + litter
+					ind["gravid_days"] = 0.0
+					ind["breed_cooldown"] = 4.0
+					ind["health"] = maxf(0.05, health - 0.06)
+					events["changed"] = true
+			elif float(ind.get("breed_cooldown", 0.0)) <= 0.0 and not adult_males.is_empty():
+				# Automatic livebearer pairing in a healthy community tank.
+				var sire2: Dictionary = adult_males[int(absf(float(hash(str(ind["id"]) + "sire")))) % adult_males.size()]
+				ind["gravid_days"] = 0.001
+				ind["gravid_sire"] = str(sire2["id"])
+	for child in new_births:
+		inds.append(child)
+	record["individuals"] = inds
+	record["births"] = int(record.get("births", 0)) + int(events["births"])
+	record["deaths"] = int(record.get("deaths", 0)) + int(events["deaths"])
+	return events
 
 static func dose_liquid_fertilizer(record: Dictionary) -> void:
 	var sim: Dictionary = record["sim"]

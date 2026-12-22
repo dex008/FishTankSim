@@ -81,11 +81,11 @@ func _initialize() -> void:
 	check(approx(float(res["plants"]["factors"]["montecarlo"]["light"]), 0.896 / 0.90, 0.0001), "plant light factor Monte Carlo")
 	var s: Dictionary = rec["sim"]
 	TSModel.tick_sim(rec, dims, true)
-	check(approx(float(s["co2"]), 3.0), "co2 target 3 when injection off")
+	check(approx(float(s["co2"]), 2.9862912, 0.002), "co2 target ~3 when injection off, minus plant uptake")
 	check(approx(float(s["ph"]), 7.0), "ph target 7 with light on")
 	# O2 now includes lamp-intensity photosynthesis + filter-flow gas exchange.
-	check(approx(float(s["o2"]), 7.66282, 0.001), "o2 update includes light + flow")
-	check(approx(float(s["no3"]), 4.9865), "no3 nitrification minus uptake")
+	check(approx(float(s["o2"]), 7.683652, 0.002), "o2 update includes plant photosynthesis + light + flow")
+	check(approx(float(s["no3"]), 4.981304, 0.002), "no3 nitrification minus plant uptake + substrate leach")
 	check(approx(float(s["rootTabs"]), 0.2994), "root tabs decay")
 	check(approx(float(s["no2"]), 0.0), "no2 stays zero initially")
 
@@ -100,11 +100,11 @@ func _initialize() -> void:
 	s["nh3"] = 0.0
 	var ws := TSModel.feed(rec)
 	check(approx(ws, 1.0), "feed dose scale default 36 L = 1")
-	check(approx(float(s["nh3"]), 0.03) and approx(float(s["no3"]), 4.9865 + 0.3) and approx(float(s["foodClock"]), 1.0), "feed modifies water")
+	check(approx(float(s["nh3"]), 0.03, 0.002) and approx(float(s["no3"]), 5.281304, 0.002) and approx(float(s["foodClock"]), 1.0), "feed modifies water")
 	TSModel.dose_liquid_fertilizer(rec)
-	check(approx(float(s["fert"]), 0.45) and approx(float(s["no3"]), 4.9865 + 0.3 + 1.0), "liquid fertilizer")
+	check(approx(float(s["fert"]), 0.45) and approx(float(s["no3"]), 6.281304, 0.002), "liquid fertilizer")
 	TSModel.add_root_tabs(rec)
-	check(approx(float(s["rootTabs"]), 0.2994 + 0.5) and approx(float(s["no3"]), 4.9865 + 0.3 + 1.0 + 0.4), "root tabs")
+	check(approx(float(s["rootTabs"]), 0.2994 + 0.5) and approx(float(s["no3"]), 6.681304, 0.002), "root tabs")
 
 	# CO2 injection: target 28, pH drop, aerator/off interactions
 	var rec2 := TSModel.create_tank_record("standard40")
