@@ -142,6 +142,13 @@ var add_fish_age_label: Label
 var add_fish_capacity_label: Label
 var add_fish_confirm_btn: Button
 var add_fish_type_group: ButtonGroup
+var sound: TSSound
+var audio_enabled := true
+var audio_volume := 0.7
+var audio_toggle_btn: Button
+var audio_slider: HSlider
+var audio_label: Label
+var _hunger_warned := false
 
 var care_panel: PanelContainer
 var care_list_vbox: VBoxContainer
@@ -209,6 +216,10 @@ func _ready() -> void:
 	_setup_ui()
 	_setup_dialogs()
 	_load_graphics_settings()
+	sound = TSSound.new()
+	add_child(sound)
+	sound.set_enabled(audio_enabled)
+	sound.set_volume(audio_volume)
 
 	var dbg_preset := OS.get_environment("GODOT_DEBUG_PRESET")
 	if not dbg_preset.is_empty() and TSData.TANK_PRESETS.has(dbg_preset):
@@ -367,6 +378,8 @@ func _tick_active(step: bool) -> void:
 	if step:
 		var life := TSModel.advance_life(active_record, time_scale)
 		active_world.sync_individuals(bool(life["changed"]))
+		if int(life["births"]) > 0 and sound != null:
+			sound.play("fry_birth")
 		if int(life["births"]) > 0 or int(life["deaths"]) > 0:
 			var bits: Array = []
 			if int(life["births"]) > 0:
@@ -374,6 +387,13 @@ func _tick_active(step: bool) -> void:
 			if int(life["deaths"]) > 0:
 				bits.append("%d fish died" % int(life["deaths"]))
 			_set_msg("Life cycle: " + ", ".join(bits) + ". %s" % ("Water is foul from overstocking — reduce fish or upgrade filtration." if float(life["over"]) > 0.0 else ""))
+	var stxt: String = str(fish_status.get("text", ""))
+	if stxt.contains("hungry") or stxt.contains("STARVING"):
+		if not _hunger_warned and sound != null:
+			sound.play("hunger_chime")
+		_hunger_warned = true
+	else:
+		_hunger_warned = false
 	_update_stats_ui()
 	if care_open:
 		_render_care_panel()
@@ -392,9 +412,13 @@ func _on_feed_pressed() -> void:
 	var ws := TSModel.feed(active_record, food_choice)
 	active_world.add_food(food_choice)
 	active_world.sync_individuals(true)
+	if sound != null:
+		sound.play("feed_plop")
 	var fname: String = "Mixed variety (8 foods)" if food_choice == "mix" else str(TSData.FOODS.get(food_choice, {}).get("label", food_choice))
 	var eff: Dictionary = TSData.FOOD_EFFECTS.get(food_choice, {"color": 0.040, "growth": 0.045})
 	var reward := TSModel.add_care_xp(active_record, 12.0 if not bool(TSModel.stocking_status(active_record)["over"]) else 2.0)
+	if bool(reward["leveled_up"]) and sound != null:
+		sound.play("level_up")
 	var lvl_txt: String = " · LEVEL UP! Lv %d" % int(reward["level"]) if bool(reward["leveled_up"]) else ""
 	_set_msg("Fed! %s — colour +%.0f%%, growth potential +%.0f%% · +%d Care XP%s" % [fname, float(eff["color"]) * 100.0, float(eff["growth"]) * 100.0, 12 if not bool(TSModel.stocking_status(active_record)["over"]) else 2, lvl_txt])
 	_tick_active(false)
@@ -567,7 +591,11 @@ func _on_water_change_pressed() -> void:
 	if active_record.is_empty():
 		return
 	TSModel.water_change(active_record, water_pct)
+	if sound != null:
+		sound.play("water_change")
 	var reward := TSModel.add_care_xp(active_record, 18.0)
+	if bool(reward["leveled_up"]) and sound != null:
+		sound.play("level_up")
 	_tick_active(false)
 	var lvl_txt: String = " · LEVEL UP! Lv %d" % int(reward["level"]) if bool(reward["leveled_up"]) else ""
 	_set_msg("Water change %.0f%%: NH₃ %.3f, NO₃ %.2f · +18 Care XP%s" % [water_pct, float(active_record["sim"]["nh3"]), float(active_record["sim"]["no3"]), lvl_txt])
@@ -601,6 +629,8 @@ func _on_filter_pressed() -> void:
 	wake()
 	var sim: Dictionary = active_record["sim"]
 	sim["filter"] = not bool(sim["filter"])
+	if active_world != null:
+		active_world.set_filter_flow(bool(sim["filter"]))
 	_update_power_buttons()
 	if not sim["filter"]:
 		_set_msg("Filter OFF — ammonia will climb. Turn it back on!")
@@ -1160,6 +1190,17 @@ func _setup_ui() -> void:
 	_build_zoom_controls()
 	_build_wake_label()
 	_build_library_overlay()
+	_hook_button_sounds(hud_root)
+
+func _hook_button_sounds(node: Node) -> void:
+	for child in node.get_children():
+		if child is BaseButton:
+			(child as BaseButton).pressed.connect(_play_ui_click)
+		_hook_button_sounds(child)
+
+func _play_ui_click() -> void:
+	if sound != null:
+		sound.play("ui_click")
 
 func _build_title() -> void:
 	title_block = VBoxContainer.new()
@@ -1668,6 +1709,17 @@ func _open_graphics_settings() -> void:
 		graphics_effects_btn = Button.new(); graphics_effects_btn.custom_minimum_size.y = 30
 		graphics_effects_btn.pressed.connect(_on_graphics_effects_pressed)
 		v.add_child(graphics_effects_btn)
+		audio_toggle_btn = Button.new(); audio_toggle_btn.custom_minimum_size.y = 30
+		audio_toggle_btn.pressed.connect(_on_audio_toggle_pressed)
+		v.add_child(audio_toggle_btn)
+		var arow := HBoxContainer.new(); v.add_child(arow)
+		audio_label = _make_label("Volume 70%", 11, MUTED_COLOR)
+		audio_label.custom_minimum_size.x = 100
+		arow.add_child(audio_label)
+		audio_slider = HSlider.new(); audio_slider.min_value = 0.0; audio_slider.max_value = 100.0; audio_slider.step = 5.0
+		audio_slider.value = audio_volume * 100.0; audio_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		audio_slider.value_changed.connect(_on_audio_volume_changed)
+		arow.add_child(audio_slider)
 		graphics_status_label = _make_label("", 11, Color(0.72, 0.9, 1.0))
 		graphics_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(graphics_status_label)
@@ -1675,6 +1727,8 @@ func _open_graphics_settings() -> void:
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(note)
 	graphics_preset_btn.select(graphics_preset)
+	if audio_slider != null:
+		audio_slider.set_value_no_signal(audio_volume * 100.0)
 	_refresh_graphics_overlay()
 	graphics_overlay.position = Vector2((get_viewport().get_visible_rect().size.x - graphics_overlay.size.x) * 0.5, 110)
 	graphics_overlay.visible = true
@@ -1688,6 +1742,10 @@ func _refresh_graphics_overlay() -> void:
 		graphics_status_label.text = "Active: %s · 3D scale 100%% · MSAA %s · shadows %s · effects %s" % [
 			str(p["name"]), ("OFF" if graphics_preset == 0 else ("2×" if graphics_preset == 1 or mobile_ui else "4×")),
 			("ON" if bool(p["shadows"]) else "OFF"), ("ON" if graphics_effects else "OFF")]
+	if audio_toggle_btn != null:
+		audio_toggle_btn.text = "Sound & tank ambience: " + ("ON" if audio_enabled else "OFF")
+	if audio_label != null:
+		audio_label.text = "Volume %d%%" % int(round(audio_volume * 100.0))
 
 func _on_graphics_preset_selected(index: int) -> void:
 	graphics_preset = clampi(index, 0, _graphics_presets().size() - 1)
@@ -1698,6 +1756,18 @@ func _on_graphics_preset_selected(index: int) -> void:
 func _on_graphics_effects_pressed() -> void:
 	graphics_effects = not graphics_effects
 	_apply_graphics_settings()
+	_save_graphics_settings()
+
+func _on_audio_toggle_pressed() -> void:
+	audio_enabled = not audio_enabled
+	_apply_graphics_settings()
+	_save_graphics_settings()
+
+func _on_audio_volume_changed(value: float) -> void:
+	audio_volume = clampf(value / 100.0, 0.0, 1.0)
+	if sound != null:
+		sound.set_volume(audio_volume)
+	_refresh_graphics_overlay()
 	_save_graphics_settings()
 
 func _apply_graphics_settings() -> void:
@@ -1718,6 +1788,9 @@ func _apply_graphics_settings() -> void:
 		if w.dir_light != null:
 			w.dir_light.shadow_enabled = bool(p["shadows"])
 		w.set_graphics_effects(graphics_effects)
+	if sound != null:
+		sound.set_enabled(audio_enabled)
+		sound.set_volume(audio_volume)
 	_refresh_graphics_overlay()
 
 func _load_graphics_settings() -> void:
@@ -1725,11 +1798,15 @@ func _load_graphics_settings() -> void:
 	if cfg.load("user://tanksim_graphics.cfg") == OK:
 		graphics_preset = clampi(int(cfg.get_value("graphics", "preset", 1)), 0, 2)
 		graphics_effects = bool(cfg.get_value("graphics", "effects", true))
+		audio_enabled = bool(cfg.get_value("audio", "enabled", true))
+		audio_volume = clampf(float(cfg.get_value("audio", "volume", 0.7)), 0.0, 1.0)
 
 func _save_graphics_settings() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("graphics", "preset", graphics_preset)
 	cfg.set_value("graphics", "effects", graphics_effects)
+	cfg.set_value("audio", "enabled", audio_enabled)
+	cfg.set_value("audio", "volume", audio_volume)
 	cfg.save("user://tanksim_graphics.cfg")
 
 func _on_fish_chosen(ind_id: String) -> void:

@@ -95,6 +95,13 @@ func _run() -> void:
 	main._on_graphics_effects_pressed()
 	main._on_graphics_preset_selected(1)
 	check(main.graphics_preset == 1 and main.get_viewport().msaa_3d == Viewport.MSAA_2X, "Balanced preset restores 2× MSAA and shadows")
+	check(main.sound != null and main.sound.enabled, "sound manager with ambient loop is active")
+	main._on_audio_toggle_pressed()
+	check(not main.audio_enabled and not main.sound.enabled, "Sound toggle stops ambience")
+	main._on_audio_toggle_pressed()
+	main._on_audio_volume_changed(50.0)
+	check(main.audio_enabled and absf(main.sound.volume - 0.5) < 0.001, "volume slider updates sound manager")
+	main._on_audio_volume_changed(70.0)
 	main.graphics_overlay.visible = false
 
 	# Sim + feed

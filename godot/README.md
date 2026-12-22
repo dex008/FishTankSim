@@ -717,3 +717,7 @@ These are visual/scope differences, not missing simulator logic:
 - Stage 41 (2026-12-22): removed 1s=1d and 1s=8d time speeds; max is now
   **1 real second = 6 simulated hours**. Ratios: 1m=1d (default), 1s=30m,
   1s=60m, 1s=6h. Details: [time_cap_stage41.md](docs/time_cap_stage41.md).
+- Stage 42 (2026-12-22): procedural audio manager with looping tank ambience
+  + UI/feed/water/level-up/fry/hunger SFX, Sound ON/OFF + volume in Settings
+  (saved); visible filter-outlet flow particles per filter type, stop when
+  filter OFF. Details: [sound_filterflow_stage42.md](docs/sound_filterflow_stage42.md).

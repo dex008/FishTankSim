@@ -332,6 +332,7 @@ var wood_materials: Dictionary = {}
 # equipment / lighting / effects
 var equipment_root: Node3D
 var filter_groups: Dictionary = {}
+var filter_flow_nodes: Dictionary = {}
 var co2_groups: Dictionary = {}
 var co2_active := false
 var co2_system := "none"
@@ -1245,6 +1246,65 @@ func _make_filter(kind: String) -> Node3D:
 				_add_box(g, Vector3(0.30, 0.028, 0.012), Vector3(-1.68, yy, -1.095), dark)
 		_:
 			pass
+	# Visible outlet current: tiny bright bubbles/droplets leaving each filter
+	# outlet. HOB/canister jet across the water, filter box/ fish toilet seep.
+	var flow := CPUParticles3D.new()
+	flow.name = "filter-flow"
+	flow.amount = 46
+	flow.lifetime = 1.6
+	flow.preprocess = 1.2
+	flow.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	flow.emission_box_extents = Vector3(0.04, 0.035, 0.04)
+	flow.local_coords = false
+	flow.gravity = Vector3(0.0, -0.20, 0.0)
+	flow.initial_velocity_min = 0.25
+	flow.initial_velocity_max = 0.42
+	flow.scale_amount_min = 0.55
+	flow.scale_amount_max = 1.15
+	flow.color = Color(0.74, 0.93, 1.0, 0.72)
+	var fm := SphereMesh.new()
+	fm.radius = 0.012
+	fm.height = 0.024
+	fm.radial_segments = 5
+	fm.rings = 2
+	flow.mesh = fm
+	flow.material_override = _transparent(Color(0.74, 0.93, 1.0, 0.72), false, true)
+	flow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	match kind:
+		"hob":
+			flow.position = Vector3(-0.95, 1.45, -1.30)
+			flow.direction = Vector3(0.90, -0.32, 0.22)
+			flow.spread = 18.0
+			flow.amount = 54
+			flow.initial_velocity_min = 0.32; flow.initial_velocity_max = 0.55
+		"hobCanister":
+			flow.position = Vector3(0.92, 1.44, -1.28)
+			flow.direction = Vector3(-0.78, -0.28, 0.42)
+			flow.spread = 20.0
+			flow.amount = 60
+			flow.initial_velocity_min = 0.36; flow.initial_velocity_max = 0.60
+		"canister":
+			flow.position = Vector3(0.84, 1.46, -1.30)
+			flow.direction = Vector3(-0.85, -0.32, 0.35)
+			flow.spread = 16.0
+			flow.amount = 80
+			flow.initial_velocity_min = 0.42; flow.initial_velocity_max = 0.72
+		"filterBox":
+			flow.position = Vector3(1.60, 1.16, -1.05)
+			flow.direction = Vector3(-0.62, -0.08, 0.78)
+			flow.spread = 30.0
+			flow.amount = 38
+			flow.initial_velocity_min = 0.16; flow.initial_velocity_max = 0.30
+		"fishToilet":
+			flow.position = Vector3(-1.55, 1.08, -1.03)
+			flow.direction = Vector3(0.55, -0.10, 0.82)
+			flow.spread = 32.0
+			flow.amount = 26
+			flow.initial_velocity_min = 0.12; flow.initial_velocity_max = 0.24
+		_:
+			pass
+	g.add_child(flow)
+	filter_flow_nodes[kind] = flow
 	return g
 
 func _make_co2_group(kind: String, surface_y: float) -> Node3D:
@@ -1290,6 +1350,14 @@ func set_filter(kind: String) -> void:
 		kind = "hob"
 	for key in filter_groups:
 		filter_groups[key].visible = (key == kind)
+	for key in filter_flow_nodes:
+		(filter_flow_nodes[key] as CPUParticles3D).emitting = (key == kind) and bool(record.get("sim", {}).get("filter", true))
+
+func set_filter_flow(on: bool) -> void:
+	var active := str(record.get("sim", {}).get("filterType", "hob"))
+	for key in filter_flow_nodes:
+		var node := filter_flow_nodes[key] as CPUParticles3D
+		node.emitting = on and key == active
 
 func set_co2_system(kind: String) -> void:
 	if not co2_groups.has(kind):
@@ -2408,6 +2476,7 @@ func sync_from_record() -> void:
 	var sim: Dictionary = record["sim"]
 	set_substrate(str(sim.get("substrate", "natural")))
 	set_filter(str(sim.get("filterType", "hob")))
+	set_filter_flow(bool(sim.get("filter", true)))
 	set_co2_system(str(sim.get("co2System", "none")))
 	set_co2_active(bool(sim.get("co2On", false)) and str(sim.get("co2System", "none")) != "none")
 	apply_lighting(sim)

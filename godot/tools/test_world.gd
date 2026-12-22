@@ -12,6 +12,9 @@ func _run() -> void:
 		root.add_child(world)
 		world.build(rec)
 		await process_frame
+		if world.filter_flow_nodes.size() != 5:
+			failures += 1
+			printerr("FAIL %s: filter flow nodes %d" % [pid, world.filter_flow_nodes.size()])
 		var expected_fish := TSData.fish_count(rec)
 		if world.fish_list.size() != expected_fish:
 			failures += 1
