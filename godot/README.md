@@ -745,3 +745,6 @@ These are visual/scope differences, not missing simulator logic:
   thumbnail, health/satiety/generation/parents/breeding mood; rename fish;
   billboard mood bubbles above fish (STARVING/hungry/sick/GRAVID/crowded).
   Details: [fish_card_mood_stage49.md](docs/fish_card_mood_stage49.md).
+- Stage 50 (2026-12-22): Fish Card made compact (328×308), content-fitted,
+  manually wrapped to avoid autowrap min-height blow-up. Details:
+  [fish_card_compact_stage50.md](docs/fish_card_compact_stage50.md).

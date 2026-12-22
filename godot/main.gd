@@ -1674,19 +1674,19 @@ func _ensure_fish_card() -> void:
 	fish_card.add_child(v)
 	var head := HBoxContainer.new()
 	v.add_child(head)
-	fish_card_title = _make_label("FISH CARD", 17, Color(0.875, 0.965, 1.0))
+	fish_card_title = _make_label("FISH CARD", 15, Color(0.875, 0.965, 1.0))
 	fish_card_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fish_card_title.mouse_filter = Control.MOUSE_FILTER_STOP
 	fish_card_title.mouse_default_cursor_shape = Control.CURSOR_MOVE
 	fish_card_title.tooltip_text = "Drag to move this fish card"
 	fish_card_title.gui_input.connect(_on_drag_header_gui_input.bind(fish_card))
 	head.add_child(fish_card_title)
-	var x := Button.new(); x.text = "Close"; x.custom_minimum_size = Vector2(70, 34); x.pressed.connect(_close_fish_card); head.add_child(x)
+	var x := Button.new(); x.text = "Close"; x.custom_minimum_size = Vector2(60, 28); x.pressed.connect(_close_fish_card); head.add_child(x)
 	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 10)
+	top.add_theme_constant_override("separation", 8)
 	v.add_child(top)
 	fish_card_thumb = TextureRect.new()
-	fish_card_thumb.custom_minimum_size = Vector2(130, 88)
+	fish_card_thumb.custom_minimum_size = Vector2(96, 64)
 	fish_card_thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	fish_card_thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	top.add_child(fish_card_thumb)
@@ -1695,20 +1695,20 @@ func _ensure_fish_card() -> void:
 	top.add_child(right)
 	var nl := _make_label("Name", 10, MUTED_COLOR); right.add_child(nl)
 	fish_card_name_edit = LineEdit.new()
-	fish_card_name_edit.custom_minimum_size.y = 34
+	fish_card_name_edit.custom_minimum_size.y = 28
 	fish_card_name_edit.max_length = 28
 	fish_card_name_edit.placeholder_text = "Fish name"
 	fish_card_name_edit.text_submitted.connect(func(_t): _rename_fish_from_card())
 	right.add_child(fish_card_name_edit)
-	var rename := Button.new(); rename.text = "Rename fish"; rename.custom_minimum_size.y = 32
+	var rename := Button.new(); rename.text = "Rename fish"; rename.custom_minimum_size.y = 28
 	rename.pressed.connect(_rename_fish_from_card)
 	right.add_child(rename)
-	fish_card_info = _make_label("", 12, Color(0.82, 0.94, 0.96))
-	fish_card_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	fish_card_info.custom_minimum_size = Vector2(400, 330)
+	fish_card_info = _make_label("", 11, Color(0.82, 0.94, 0.96))
+	fish_card_info.autowrap_mode = TextServer.AUTOWRAP_OFF
+	fish_card_info.custom_minimum_size = Vector2(300, 0)
 	v.add_child(fish_card_info)
-	var hint := _make_label("Tap another fish in the tank to inspect it. Mood bubbles above fish show hunger, illness, crowding or pregnancy.", 10, MUTED_COLOR)
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var hint := _make_label("Tap another fish to inspect it.\nBubbles show hunger, illness, crowding or pregnancy.", 9, MUTED_COLOR)
+	hint.autowrap_mode = TextServer.AUTOWRAP_OFF
 	v.add_child(hint)
 
 func _open_fish_card(ind_id: String) -> void:
@@ -1719,8 +1719,9 @@ func _open_fish_card(ind_id: String) -> void:
 		return
 	_ensure_fish_card()
 	fish_card_id = ind_id
-	fish_card.size = Vector2(minf(500.0, get_viewport().get_visible_rect().size.x - 24.0), 560.0)
+	fish_card.size = Vector2(minf(360.0, get_viewport().get_visible_rect().size.x - 24.0), 0.0)
 	fish_card.reset_size()
+	fish_card.size = fish_card.get_combined_minimum_size()
 	var vp := get_viewport().get_visible_rect().size
 	var actual: Vector2 = fish_card.size
 	fish_card.position = Vector2(maxf(4.0, (vp.x - actual.x) * 0.5), maxf(4.0, (vp.y - actual.y) * 0.5))
@@ -1758,11 +1759,27 @@ func _refresh_fish_card(force_name := false) -> void:
 	var sat: float = float(ind.get("satiety", 1.0))
 	var hp: float = float(ind.get("health", 1.0))
 	var mood: String = _mood_for_ind(ind)
-	fish_card_info.text = "%s %s  ·  %s  ·  %.1f days  ·  %.1f cm\nHealth %d%%  ·  Satiety %d%%  ·  Generation %d\nDiet colour boost %d%%  ·  Growth boost %d%%\nParents: %s\nMood / breeding: %s\nID: %s" % [
+	var raw_info: String = "%s %s  ·  %s  ·  %.1f days  ·  %.1f cm\nHealth %d%%  ·  Satiety %d%%  ·  Generation %d\nDiet colour boost %d%%  ·  Growth boost %d%%\nParents: %s\nMood / breeding: %s\nID: %s" % [
 		str(ind.get("sex", "F")), str(ind.get("stage", "adult")), str(ind.get("template", "")), float(ind.get("age_days", 0.0)), float(ind.get("length", 0.0)) * 10.0,
 		int(round(hp * 100.0)), int(round(sat * 100.0)), int(ind.get("generation", 0)),
 		int(round(float(ind.get("color_boost", 0.0)) * 100.0)), int(round(float(ind.get("growth_boost", 0.0)) * 100.0)),
 		parent_txt, mood, fish_card_id]
+	fish_card_info.text = _wrap_card_text(raw_info)
+
+func _wrap_card_text(txt: String, max_chars: int = 46) -> String:
+	var out: Array = []
+	for line in txt.split("\n"):
+		var cur := ""
+		for word in line.split(" "):
+			if cur.is_empty():
+				cur = word
+			elif cur.length() + 1 + word.length() > max_chars:
+				out.append(cur)
+				cur = word
+			else:
+				cur += " " + word
+		out.append(cur)
+	return "\n".join(out)
 
 func _mood_for_ind(ind: Dictionary) -> String:
 	var sat: float = float(ind.get("satiety", 1.0))

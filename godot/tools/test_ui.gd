@@ -144,6 +144,7 @@ func _run() -> void:
 	var card_id: String = str(card_ind["id"])
 	main._open_fish_card(card_id)
 	check(main.fish_card.visible and main.fish_card_info.text.contains("Satiety") and main.fish_card_info.text.contains("Mood / breeding"), "tap/open fish card shows profile, satiety and mood")
+	check(main.fish_card.size.x <= 380.0 and main.fish_card.size.y <= 430.0, "fish card is compact and fits its content")
 	check(main.active_world.fish_list[0].mood_label != null, "fish have 3D mood bubble labels")
 	main.fish_card_name_edit.text = "Molly Test"
 	main._rename_fish_from_card()
