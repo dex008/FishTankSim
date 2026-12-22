@@ -112,6 +112,10 @@ var water_opt: OptionButton
 var care_badge: Label
 var care_bar: ProgressBar
 var nutrition_label: Label
+var fish_chooser: PanelContainer
+var fish_chooser_list: VBoxContainer
+var fish_chooser_title: Label
+var fish_chooser_mode := "remove"
 
 var care_panel: PanelContainer
 var care_list_vbox: VBoxContainer
@@ -437,27 +441,12 @@ func _on_water_change_pressed() -> void:
 func _on_rehome_pressed() -> void:
 	if active_record.is_empty():
 		return
-	var gone := TSModel.remove_fish(active_record, "rehome")
-	if gone.is_empty():
-		_set_msg("No fish to rehome.")
-		return
-	active_world.sync_individuals(true)
-	var reward := TSModel.add_care_xp(active_record, 10.0)
-	_tick_active(false)
-	_set_msg("Rehomed %s. Stocking relieved · +10 Care XP" % str(gone.get("name", "a molly")))
-	_persist(true)
+	_open_fish_chooser("rehome")
 
 func _on_remove_fish_pressed() -> void:
 	if active_record.is_empty():
 		return
-	var gone := TSModel.remove_fish(active_record, "remove")
-	if gone.is_empty():
-		_set_msg("No fish to remove.")
-		return
-	active_world.sync_individuals(true)
-	_tick_active(false)
-	_set_msg("Removed %s from the tank." % str(gone.get("name", "a molly")))
-	_persist(true)
+	_open_fish_chooser("remove")
 
 func _on_light_pressed() -> void:
 	if active_record.is_empty():
@@ -1028,6 +1017,7 @@ func _setup_ui() -> void:
 	_build_stats_panel()
 	_build_setup_panel()
 	_build_care_panel()
+	_build_fish_chooser()
 	_build_zoom_controls()
 	_build_wake_label()
 	_build_library_overlay()
@@ -1321,6 +1311,94 @@ func _build_setup_panel() -> void:
 	equip_info_label = _make_label("", 10, MUTED_COLOR)
 	equip_info_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	v.add_child(equip_info_label)
+
+func _build_fish_chooser() -> void:
+	fish_chooser = PanelContainer.new()
+	fish_chooser.visible = false
+	fish_chooser.size = Vector2(580, 470)
+	fish_chooser.mouse_filter = Control.MOUSE_FILTER_STOP
+	fish_chooser.add_theme_stylebox_override("panel", _sb(Color(0.016, 0.078, 0.11, 0.98), Color(0.47, 0.86, 1.0, 0.45), 12, 1, Vector4(14, 14, 10, 10)))
+	hud_root.add_child(fish_chooser)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	fish_chooser.add_child(v)
+	var head := HBoxContainer.new()
+	v.add_child(head)
+	fish_chooser_title = _make_label("Choose a fish", 16, Color(0.875, 0.965, 1.0))
+	fish_chooser_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(fish_chooser_title)
+	var x := Button.new()
+	x.text = "Close"
+	x.custom_minimum_size.y = 24
+	x.pressed.connect(_close_fish_chooser)
+	head.add_child(x)
+	var sub := _make_label("Tap the exact fish you want to act on. The list shows every living fish in this tank.", 10, MUTED_COLOR)
+	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(sub)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(scroll)
+	fish_chooser_list = VBoxContainer.new()
+	fish_chooser_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fish_chooser_list.add_theme_constant_override("separation", 4)
+	scroll.add_child(fish_chooser_list)
+
+func _open_fish_chooser(mode: String) -> void:
+	if active_record.is_empty() or fish_chooser == null:
+		return
+	fish_chooser_mode = mode
+	fish_chooser_title.text = "Rehome fish — choose one" if mode == "rehome" else "Remove fish — choose one"
+	for ch in fish_chooser_list.get_children():
+		ch.queue_free()
+	var inds: Array = active_record.get("individuals", [])
+	var rows: Array = []
+	for ind in inds:
+		if ind is Dictionary and bool(ind.get("alive", true)):
+			rows.append(ind)
+	rows.sort_custom(func(a, b): return float(a.get("age_days", 0.0)) > float(b.get("age_days", 0.0)))
+	for ind in rows:
+		var b := Button.new()
+		b.text = "%s  ·  %s %s  ·  %.1f d  ·  %.1f cm  ·  health %d%%  ·  gen %d" % [
+			str(ind.get("name", "Molly")), str(ind.get("sex", "F")), str(ind.get("stage", "adult")),
+			float(ind.get("age_days", 0.0)), float(ind.get("length", 0.0)) * 10.0,
+			int(round(float(ind.get("health", 1.0)) * 100.0)), int(ind.get("generation", 0))]
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.custom_minimum_size.y = 34
+		b.add_theme_font_size_override("font_size", 11)
+		b.pressed.connect(_on_fish_chosen.bind(str(ind.get("id", ""))))
+		fish_chooser_list.add_child(b)
+	if rows.is_empty():
+		fish_chooser_list.add_child(_make_label("No living fish in this tank.", 12, MUTED_COLOR))
+	var vp := get_viewport().get_visible_rect().size
+	fish_chooser.size = Vector2(minf(580.0, vp.x - 24.0), minf(470.0, vp.y - 40.0))
+	fish_chooser.position = Vector2((vp.x - fish_chooser.size.x) * 0.5, (vp.y - fish_chooser.size.y) * 0.5)
+	fish_chooser.visible = true
+	wake()
+
+func _close_fish_chooser() -> void:
+	if fish_chooser != null:
+		fish_chooser.visible = false
+
+func _on_fish_chosen(ind_id: String) -> void:
+	if active_record.is_empty():
+		return
+	var mode := fish_chooser_mode
+	var gone := TSModel.remove_fish(active_record, mode, ind_id)
+	if gone.is_empty():
+		_close_fish_chooser()
+		return
+	_close_fish_chooser()
+	active_world.sync_individuals(true)
+	if mode == "rehome":
+		TSModel.add_care_xp(active_record, 10.0)
+		_tick_active(false)
+		_set_msg("Rehomed %s. Stocking relieved · +10 Care XP" % str(gone.get("name", "a molly")))
+	else:
+		_tick_active(false)
+		_set_msg("Removed %s from the tank." % str(gone.get("name", "a molly")))
+	_persist(true)
 
 func _build_care_panel() -> void:
 	care_panel = PanelContainer.new()

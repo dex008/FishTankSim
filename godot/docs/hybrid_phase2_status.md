@@ -69,6 +69,7 @@ Previews:
 - [Stage-30 eight food varieties + Food selector (mixed or single type)](feeding_variety_stage30.md)
 - [Stage-31 individuals, Add fish capacity warning, overstock death, time/breeding/growth, habitat chemistry](lifecycle_capacity_stage31.md)
 - [Stage-32 water change, rehome/remove fish, Care XP badge, food colour/growth nutrition, time conversions](water_care_gamify_stage32.md)
+- [Stage-33 fish chooser list for exact rehome/remove target](fish_chooser_stage33.md)
 
 ### Reference-led colour pass (after the first Phase 2 commit)
 

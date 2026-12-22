@@ -92,6 +92,14 @@ func _run() -> void:
 	_check(not reh.is_empty() and TSData.fish_count(mg) == n0 - 1 and int(mg["rehomed"]) == 1, "rehome removes one fish and counts rehomed")
 	var rm := TSModel.remove_fish(mg, "remove")
 	_check(not rm.is_empty() and TSData.fish_count(mg) == n0 - 2 and int(mg["removed"]) == 1, "remove fish reduces stocking")
+	var target_rec := TSModel.create_tank_record("standard40")
+	var target_id: String = str(target_rec["individuals"][3]["id"])
+	var picked := TSModel.remove_fish(target_rec, "remove", target_id)
+	var still_there := false
+	for ind in target_rec["individuals"]:
+		if str(ind.get("id", "")) == target_id:
+			still_there = true
+	_check(str(picked.get("id", "")) == target_id and not still_there, "remove_fish(target_id) removes exactly the chosen fish")
 	# Care XP/levels and food nutrition.
 	var xr := TSModel.add_care_xp(mg, 105.0)
 	_check(int(xr["level"]) == 2 and bool(xr["leveled_up"]) and absf(float(mg["careXP"]) - 5.0) < 0.01, "Care XP triggers level-up at 100 XP")

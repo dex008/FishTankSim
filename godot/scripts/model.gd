@@ -582,15 +582,21 @@ static func water_change(record: Dictionary, percent: float) -> Dictionary:
 	sim["temp"] = lerpf(float(sim["temp"]), 25.2, frac * 0.65)
 	return {"percent": percent, "nh3_after": float(sim["nh3"]), "no3_after": float(sim["no3"])}
 
-static func remove_fish(record: Dictionary, mode: String = "rehome") -> Dictionary:
+static func remove_fish(record: Dictionary, mode: String = "rehome", target_id: String = "") -> Dictionary:
 	var inds: Array = record.get("individuals", [])
 	var pick := -1
-	var best_age := -1.0
-	for i in range(inds.size()):
-		var ind = inds[i]
-		if ind is Dictionary and bool(ind.get("alive", true)) and str(ind.get("stage", "")) == "adult" and float(ind.get("age_days", 0.0)) > best_age:
-			best_age = float(ind.get("age_days", 0.0))
-			pick = i
+	if not target_id.is_empty():
+		for i in range(inds.size()):
+			if inds[i] is Dictionary and bool(inds[i].get("alive", true)) and str(inds[i].get("id", "")) == target_id:
+				pick = i
+				break
+	else:
+		var best_age := -1.0
+		for i in range(inds.size()):
+			var ind = inds[i]
+			if ind is Dictionary and bool(ind.get("alive", true)) and str(ind.get("stage", "")) == "adult" and float(ind.get("age_days", 0.0)) > best_age:
+				best_age = float(ind.get("age_days", 0.0))
+				pick = i
 	if pick < 0:
 		for i in range(inds.size()):
 			if inds[i] is Dictionary and bool(inds[i].get("alive", true)):

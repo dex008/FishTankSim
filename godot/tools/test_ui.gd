@@ -47,6 +47,12 @@ func _run() -> void:
 	main._on_add_fish_pressed()
 	check(main.add_fish_dialog != null and main.add_fish_dialog.dialog_text.contains("capacity"), "Add fish opens a capacity warning dialog")
 	main.add_fish_dialog.hide()
+	main._on_remove_fish_pressed()
+	check(main.fish_chooser.visible and main.fish_chooser_list.get_child_count() == 13, "Remove fish opens a chooser listing all 13 living fish")
+	var chosen_id: String = str(main.active_record["individuals"][0]["id"])
+	var before_remove: int = TSData.fish_count(main.active_record)
+	main._on_fish_chosen(chosen_id)
+	check(not main.fish_chooser.visible and TSData.fish_count(main.active_record) == before_remove - 1 and int(main.active_record["removed"]) == 1, "choosing a listed fish removes exactly that individual")
 
 	# Sim + feed
 	var sim: Dictionary = main.active_record["sim"]

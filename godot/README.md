@@ -678,3 +678,7 @@ These are visual/scope differences, not missing simulator logic:
   1×=6h/s (1 day per 4s), 8×=2d/s, 32×=8d/s. Lifecycle suite 21/0; all 14
   suites green. Details:
   [water_care_gamify_stage32.md](docs/water_care_gamify_stage32.md).
+- Stage 33 (2026-12-22): Rehome/Remove now open a scrollable **fish chooser**
+  listing every living fish with sex/stage/age/length/health/generation; tap
+  the exact fish. Target-id removal implemented; lifecycle 22/0, UI chooser
+  test passes. Details: [fish_chooser_stage33.md](docs/fish_chooser_stage33.md).
