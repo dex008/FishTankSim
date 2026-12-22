@@ -1106,8 +1106,11 @@ func _build_stats_panel() -> void:
 	stats_panel.position = Vector2(16, 84)
 	stats_panel.custom_minimum_size = Vector2(258, 0)
 	hud_root.add_child(stats_panel)
+	var rootv := VBoxContainer.new()
+	rootv.add_theme_constant_override("separation", 2)
+	stats_panel.add_child(rootv)
 	var shead := HBoxContainer.new()
-	stats_panel.add_child(shead)
+	rootv.add_child(shead)
 	var stitle := _make_label("WATER & FISH  ⋮⋮", 11, Color(0.66, 0.89, 0.96))
 	stitle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stitle.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -1127,7 +1130,7 @@ func _build_stats_panel() -> void:
 	shead.add_child(stats_toggle_btn)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 2)
-	stats_panel.add_child(v)
+	rootv.add_child(v)
 	stats_body = v
 	_add_stat_row(v, "temp", "Temp", "25.0°C")
 	_add_stat_row(v, "ph", "pH", "7.00")

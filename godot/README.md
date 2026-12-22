@@ -706,3 +706,7 @@ These are visual/scope differences, not missing simulator logic:
 - Stage 38 (2026-12-22): TIME button is now visibly labelled `TIME / 1m=1d`
   (updates with selected ratio) instead of a clock-only icon. Details:
   [time_button_visibility_stage38.md](docs/time_button_visibility_stage38.md).
+- Stage 39 (2026-12-22): wrapped stats panel header + body in one root VBox;
+  WATER & FISH title bar now sits at the top, drag moves whole panel, ▾
+  collapses body while keeping expand button visible. Details:
+  [stats_panel_header_fix_stage39.md](docs/stats_panel_header_fix_stage39.md).
