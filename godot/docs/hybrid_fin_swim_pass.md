@@ -773,6 +773,25 @@ direct lamp/substrate highlights; it remains the hottest profile but is
 visibly less blown and fish retain colour. This is a lamp-gain balance, not a
 geometry/texture change; Stage 20 atlas retouch remains deferred.
 
+## Stage 20 — atlas highlight-rim retouch experiment (rejected, scratch only)
+
+![Stage 20 atlas retouch A/B — rejected: rim remains, dorsal scales lose contrast](../docs/previews/molly_hybrid_atlas_retouch_rejected_stage20.png)
+
+Tried a conservative texture-space retouch on the Balloon detail atlas:
+within tail-root and dorsal-root rectangles, 14,815 pixels brighter than a
+15-px local median + 0.085 (and >0.55 luminance) were blended 82% toward
+`median × 0.94`; alpha untouched. Atlas Normal had 7,012 selected pixels but
+was not rendered because Balloon already failed the A/B.
+
+Four-phase amp-1.0 Balloon swim closeup (top before, bottom after): the bright
+tail/dorsal-root rims did not disappear, while dorsal/back scale contrast and
+silver sparkle visibly dropped. The retouch thus made the photo look duller
+without solving the highlight; rejected. Production atlas restored and hash
+verified (`molly_hybrid_detail_balloon.png` SHA-256 starts `7B1312DC66D53352`).
+No production shader/asset change. Stage 20 remains open/deferred; a future
+attempt needs an accurate per-root UV mask or geometry/seam fix, not broad
+highlight flattening.
+
 ## Stage 1 limits (historical)
 
 - **Pectoral fins still painted on the body.** They do not yet flap or swap to

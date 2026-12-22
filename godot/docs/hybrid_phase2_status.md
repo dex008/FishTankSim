@@ -397,6 +397,10 @@ nanoClip 0.58→0.50 to keep the existing lamp-ordering test. twinBar clipping
 after: 2.461% / 5.145%, mean lum 64.9→62.8; nanoClip mean 49.5→47.3. Other
 profiles unchanged. Full 11-suite regression green. Residual twinBar highlights
 are mostly direct lamp/substrate, less blown; Stage 20 atlas retouch deferred.
+Stage-20 scratch retouch experiment (Balloon root rectangles, bright pixels →
+local median) was rejected: bright root rims remained while dorsal scale
+contrast/silver sparkle dropped; production atlas restored/verified, no asset
+change. A/B linked in `hybrid_fin_swim_pass.md`.
 
 **Stage 22 Android APK rebuild:** exported fresh debug APK from Stage-21
 source; 41,702,314 bytes, arm64-v8a, package `com.dex008.tanksimgodot`,
