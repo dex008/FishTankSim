@@ -25,6 +25,7 @@ Dokumen utama:
 - [Stage 27 — Plant sway vertex shader](plant_flex_stage27.md)
 - [Stage 28 — Emitter lampu](light_emitters_stage28.md)
 - [Stage 44 — Menanam tanaman di substrat](plants_rooted_fix_stage44.md)
+- [Stage 55 — Aquascape Editor v1](aquascape_editor_stage55.md)
 
 ## Pakan, siklus hidup, waktu
 - [Stage 29 — Pakan campuran & feeding](feeding_stage29.md)

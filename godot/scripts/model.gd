@@ -220,6 +220,8 @@ static func normalize_tank_record(raw: Variant) -> Dictionary:
 	var raw_aquascape := str(r.get("aquascape", ""))
 	if TSData.AQUASCAPE_ORDER.has(raw_aquascape):
 		rec["aquascape"] = raw_aquascape
+	if r.get("customLayout", null) is Array:
+		rec["customLayout"] = _sanitize_custom_layout(r["customLayout"])
 
 	# Fish: raw keys overwrite, missing/invalid kinds become 0 (same as JS).
 	var raw_fish = r.get("fish", null)
@@ -272,6 +274,7 @@ static func sanitize_record(record: Dictionary) -> Dictionary:
 	var p: Dictionary = TSData.TANK_PRESETS[pid]
 	if not TSData.AQUASCAPE_ORDER.has(str(record.get("aquascape", ""))):
 		record["aquascape"] = str(p.get("aquascape", "classic"))
+	record["customLayout"] = _sanitize_custom_layout(record.get("customLayout", []))
 	var inds = record.get("individuals", null)
 	if not (inds is Array) or (inds as Array).is_empty():
 		record["individuals"] = _make_starter_individuals(_legacy_total(record))
@@ -321,6 +324,36 @@ static func sanitize_record(record: Dictionary) -> Dictionary:
 	for key in ["light", "filter", "air", "co2On"]:
 		s[key] = bool(s.get(key, false))
 	return record
+
+static func _sanitize_custom_layout(raw: Variant) -> Array:
+	var out: Array = []
+	if not (raw is Array):
+		return out
+	var n := 0
+	for it in raw:
+		if not (it is Dictionary) or n >= 80:
+			continue
+		var kind: String = str((it as Dictionary).get("kind", ""))
+		var type: String = str((it as Dictionary).get("type", ""))
+		if not kind in ["rock", "wood", "plant"]:
+			continue
+		if kind == "rock" and not TSData.STONES.has(type):
+			continue
+		if kind == "wood" and not TSData.WOODS.has(type):
+			continue
+		if kind == "plant" and not TSData.PLANT_CARE.has(type):
+			continue
+		out.append({
+			"id": str((it as Dictionary).get("id", "item_%d" % n)).left(24),
+			"kind": kind, "type": type,
+			"x": clampf(_num_or((it as Dictionary).get("x", 0.0), 0.0), -3.5, 3.5),
+			"z": clampf(_num_or((it as Dictionary).get("z", 0.0), 0.0), -3.5, 3.5),
+			"yaw": _num_or((it as Dictionary).get("yaw", 0.0), 0.0),
+			"scale": clampf(_num_or((it as Dictionary).get("scale", 1.0), 1.0), 0.25, 2.5),
+			"seed": int(_num_or((it as Dictionary).get("seed", 137 + n * 31), 137.0))
+		})
+		n += 1
+	return out
 
 static func clone_tank_record(record: Dictionary) -> Dictionary:
 	var copy: Dictionary = record.duplicate(true)

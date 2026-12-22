@@ -328,6 +328,7 @@ var aquascape_root: Node3D
 var plant_materials: Dictionary = {}
 var plant_sway: Array = []
 var rock_colliders: Array = []
+var custom_nodes: Array = []
 var rock_materials: Dictionary = {}
 var wood_materials: Dictionary = {}
 
@@ -853,6 +854,11 @@ func _build_aquascape() -> void:
 	add_child(aquascape_root)
 	var layout := _aquascape_layout(str(record.get("aquascape", "classic")))
 	rock_colliders.clear()
+	custom_nodes.clear()
+	var custom_items = record.get("customLayout", null)
+	if custom_items is Array and not (custom_items as Array).is_empty():
+		_build_custom_aquascape(custom_items)
+		return
 
 	for rock in layout["rocks"]:
 		var node := _make_rock(str(rock["type"]), int(rock["seed"]))
@@ -910,6 +916,60 @@ func _build_aquascape() -> void:
 	for fb in layout["frog"]:
 		_add_plant_abs("frogbit", int(fb["seed"]), float(fb["x"]), surface_y, float(fb["z"]), float(fb["scale"]), float(fb["ry"]), {"floating": true})
 
+func rebuild_custom_aquascape() -> void:
+	if aquascape_root != null and is_instance_valid(aquascape_root):
+		aquascape_root.queue_free()
+	plant_sway.clear()
+	rock_colliders.clear()
+	custom_nodes.clear()
+	_build_aquascape()
+
+func _build_custom_aquascape(items: Array) -> void:
+	var surface_y: float = (dims.y / 2.0 - 0.22) / s_design.y
+	for idx in range(items.size()):
+		var it = items[idx]
+		if not (it is Dictionary):
+			continue
+		var kind: String = str(it.get("kind", "rock"))
+		var type: String = str(it.get("type", "seiryu_iwa"))
+		var x: float = float(it.get("x", 0.0))
+		var z: float = float(it.get("z", 0.0))
+		var yaw: float = float(it.get("yaw", 0.0))
+		var sc: float = clampf(float(it.get("scale", 1.0)), 0.25, 2.5)
+		var id: String = str(it.get("id", "item_%d" % idx))
+		var seed_value: int = int(it.get("seed", 137 + idx * 31))
+		var node: Node3D = null
+		if kind == "rock":
+			node = _make_rock(type, seed_value)
+			node.position = Vector3(x, height_design(x, z) + sc * 0.65, z)
+			node.scale = Vector3.ONE * sc
+			node.rotation.y = yaw
+			aquascape_root.add_child(node)
+			rock_colliders.append({
+				"center": Vector3(x * s_design.x, (height_design(x, z) + sc * 0.65) * s_design.y, z * s_design.z),
+				"rx": sc * 0.82 * s_design.x, "ry": sc * 0.80 * s_design.y, "rz": sc * 0.82 * s_design.z
+			})
+		elif kind == "wood":
+			node = _make_wood(type, seed_value)
+			node.position = Vector3(x, height_design(x, z), z)
+			node.scale = Vector3.ONE * sc
+			node.rotation.y = yaw
+			aquascape_root.add_child(node)
+		elif kind == "plant":
+			var opts: Dictionary = {"height": 0.72}
+			if type == "montecarlo":
+				var may: float = height_design(x, z) + 0.012
+				opts = {"count": 70, "radius": 0.34, "rect": false, "center_x": x, "center_z": z, "scale_val": sc, "abs_y": may}
+				node = _add_plant_abs("montecarlo", seed_value, x, may, z, sc, yaw, opts)
+			elif type == "frogbit":
+				node = _add_plant_abs("frogbit", seed_value, x, surface_y, z, sc, yaw, {"floating": true})
+			elif type == "javamoss":
+				node = _add_plant_abs("javamoss", seed_value, x, height_design(x, z) + 0.01, z, sc, yaw, opts)
+			else:
+				node = _add_plant_abs(type, seed_value, x, height_design(x, z) - 0.018, z, sc, yaw, opts)
+		if node != null:
+			custom_nodes.append({"id": id, "node": node, "kind": kind, "type": type, "x": x, "z": z, "yaw": yaw, "scale": sc})
+
 func _ensure_plant_material(kind: String) -> StandardMaterial3D:
 	if plant_materials.has(kind):
 		return plant_materials[kind]
@@ -922,10 +982,10 @@ func _ensure_plant_material(kind: String) -> StandardMaterial3D:
 	plant_materials[kind] = m
 	return m
 
-func _add_plant_abs(kind: String, seed_value: int, x: float, abs_y: float, z: float, scale_val: float, yaw: float, opts: Dictionary) -> void:
+func _add_plant_abs(kind: String, seed_value: int, x: float, abs_y: float, z: float, scale_val: float, yaw: float, opts: Dictionary) -> Node3D:
 	var mesh := _make_plant_mesh(kind, seed_value, opts)
 	if mesh == null:
-		return
+		return null
 	var holder := Node3D.new()
 	holder.position = Vector3(x, abs_y, z)
 	holder.rotation.y = yaw
@@ -963,6 +1023,7 @@ func _add_plant_abs(kind: String, seed_value: int, x: float, abs_y: float, z: fl
 	pm.set_shader_parameter("uAmp", local_h * amp * 1.55)
 	pm.set_shader_parameter("uFreq", 0.9 + float(seed_value % 7) * 0.06)
 	pm.set_shader_parameter("uPhase", float(seed_value) * 0.37)
+	return holder
 
 # ------------------------------------------------------------------ plants
 

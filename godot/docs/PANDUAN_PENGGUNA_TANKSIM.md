@@ -276,7 +276,17 @@ Monte Carlo), **jungle** (kayu rapat, stem tinggi, fern/moss), **dutch** (baris
 stem warna merah/oranye/lime/hijau), **biotope** (kayu, river stone, crypt, fern,
 frogbit).
 
-### 8.2 Tanaman (10)
+### 8.2 Editor Aquascape (tombol Editor)
+- Palet berisi 5 batu (Seiryu, Dragon, Lava, Manten, Ryuoh), 4 kayu
+  (Driftwood, Spider, Manzanita, Malaysian), dan 10 tanaman.
+- Pilih objek di palet lalu **tap/klik di dalam tank** untuk menaruh; tap objek
+  yang sudah ada untuk memilih; **drag** untuk memindah.
+- Tombol **Rotate ±45°**, **Scale ±10%**, **Delete selected**, **Clear all**,
+  dan **Done**. HUD kiri/kanan disembunyikan sementara saat editor terbuka.
+- Layout custom disimpan per tank (`customLayout`); **Clear all** mengembalikan
+  layout prosedural preset.
+
+### 8.3 Tanaman (10)
 Bucephalandra, Java fern, Anubias, Java moss, Cryptocoryne, Vallisneria,
 Egeria densa, Amazon frogbit, Rotala, Monte Carlo.
 
@@ -289,7 +299,7 @@ Egeria densa, Amazon frogbit, Rotala, Monte Carlo.
   tertanam di substrat; Monte Carlo mengikuti kontur pasir per helai.
 - Iwagumi/plant layout memakai hardscape + carpet yang dibuat prosedural.
 
-### 8.3 Substrat
+### 8.4 Substrat
 | Substrat | Pengaruh utama |
 |---|---|
 | Natural sand | sedikit menaikkan pH/KH, NO₃ kecil |
@@ -298,7 +308,7 @@ Egeria densa, Amazon frogbit, Rotala, Monte Carlo.
 | Aqua soil | pH/KH turun, melepas NH₃/NO₃ kecil, TDS tinggi |
 | River gravel | pH/KH naik sedikit |
 
-### 8.4 Filter & aliran terlihat
+### 8.5 Filter & aliran terlihat
 | Filter | Flow | Bio | Mekanik |
 |---|---:|---:|---:|
 | Hang-on filter (HOB) | 300 | 0.55 | 0.62 |
@@ -312,7 +322,7 @@ terlihat dari outlet (HOB jet, HOB canister jet, canister jet terkuat, filter
 box seep, fish toilet seep) yang berhenti saat filter OFF. Aliran tetap tampil
 walau efek lampu dimatikan.
 
-### 8.5 Lampu & CO₂
+### 8.6 Lampu & CO₂
 - **Nano clip LED**: 8 W, 1 cone sempit.
 - **Slim LED bar**: 18 W.
 - **Full-spectrum planted LED**: 30 W.
@@ -323,7 +333,7 @@ walau efek lampu dimatikan.
 - CO₂: None (target 0), DIY yeast (target 15 ppm), Pressurised + diffuser
   (target 28 ppm). CO₂ ON/OFF dan gelembung diffuser tersedia.
 
-### 8.6 Parameter air
+### 8.7 Parameter air
 Yang ditampilkan: Temp (°C), pH, O₂ (mg/L), CO₂ (ppm), NH₃ (ppm), NO₂ (ppm),
 NO₃ (ppm). Ada data KH dan TDS di substrat tetapi belum ditampilkan sebagai
 baris terpisah di UI. Water change menurunkan NH₃/NO₂/NO₃/nutrien sesuai %,
@@ -445,8 +455,9 @@ Tombol **Graphics** di title bar membuka panel Settings:
 
 - Genetika masih **dua alel tingkat template** (13 tipe), belum QTL/lokus
   lengkap; forecast menampilkan tipe yang mungkin, bukan persentase eksak.
-- Belum ada **aquascape placement editor** (drag batu/tanaman); yang ada preset
-  dan layout prosedural.
+- Aquascape editor v1 sudah ada (palet batu/kayu/tanaman, place/drag, rotate,
+  scale, delete, clear); belum ada pinch multi-select, snap hardscape, atau
+  share blueprint code.
 - Ikan hanya molly (13 template); belum ada guppy/platy/tetra/shrimp/snail.
 - Rehome/remove langsung menghapus ikan (dengan konfirmasi daftar bergambar);
   belum ada detail adopsi.

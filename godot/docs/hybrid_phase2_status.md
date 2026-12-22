@@ -90,6 +90,7 @@ Previews:
 - [Stage-52 default starter tank: 2 pairs of adult mollies (4 fish)](starter_two_pairs_stage52.md)
 - [Stage-53 Breeder Mode v1: pair selection, forecast, breeding log, strain collection, pedigree](breeder_mode_v1_stage53.md)
 - [Stage-54 Genetics v1 (two-allele inheritance), Strain Collection Book, starter roster migration/reset](genetics_collection_stage54.md)
+- [Stage-55 Aquascape Editor v1: custom batu/kayu/tanaman per tank](aquascape_editor_stage55.md)
 
 ## Dokumentasi lengkap
 - [Panduan Pengguna TankSim (Bahasa Indonesia)](PANDUAN_PENGGUNA_TANKSIM.md)

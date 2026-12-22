@@ -191,6 +191,18 @@ var pedigree_info_label: Label
 var collection_panel: PanelContainer
 var collection_list: GridContainer
 var collection_summary: Label
+var editor_panel: PanelContainer
+var editor_grid: GridContainer
+var editor_status_label: Label
+var editor_selection_label: Label
+var editor_active := false
+var editor_selected_kind := ""
+var editor_selected_type := ""
+var editor_selected_id := ""
+var editor_drag_id := ""
+var editor_hidden_panels: Array = []
+var editor_palette_buttons: Array = []
+var btn_editor: Button
 
 var care_panel: PanelContainer
 var care_list_vbox: VBoxContainer
@@ -357,6 +369,12 @@ func _ensure_world(rec: Dictionary) -> TSWorld:
 func _bind_runtime(rec: Dictionary) -> void:
 	if rec.is_empty():
 		return
+	if editor_active:
+		editor_active = false
+		editor_drag_id = ""
+		if editor_panel != null:
+			editor_panel.visible = false
+		editor_hidden_panels.clear()
 	var world := _ensure_world(rec)
 	active_record = rec
 	active_id = str(rec["id"])
@@ -1041,6 +1059,25 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event is InputEventScreenTouch and event.pressed:
 			wake()
 		return
+	if editor_active:
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			if event.pressed:
+				_editor_press(event.position)
+			else:
+				_editor_release_drag()
+			return
+		elif event is InputEventMouseMotion and not editor_drag_id.is_empty():
+			_editor_drag_to(event.position)
+			return
+		elif event is InputEventScreenTouch:
+			if event.pressed:
+				_editor_press(event.position)
+			else:
+				_editor_release_drag()
+			return
+		elif event is InputEventScreenDrag and not editor_drag_id.is_empty():
+			_editor_drag_to(event.position)
+			return
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			if event.pressed:
@@ -1365,6 +1402,12 @@ func _build_title() -> void:
 	btn_breed.add_theme_font_size_override("font_size", 12)
 	btn_breed.pressed.connect(_open_breed_panel)
 	tools.add_child(btn_breed)
+	btn_editor = Button.new()
+	btn_editor.text = "Editor"
+	btn_editor.custom_minimum_size = Vector2(68, 28)
+	btn_editor.add_theme_font_size_override("font_size", 12)
+	btn_editor.pressed.connect(_open_editor)
+	tools.add_child(btn_editor)
 	var help := _make_label("Drag to look · Scroll / pinch or ± to zoom · F fullscreen · S screensaver · idle 60s auto-hides", 11, MUTED_COLOR)
 	help.modulate.a = 0.85
 	title_block.add_child(help)
@@ -2232,6 +2275,256 @@ func _open_pedigree_for_card() -> void:
 	pedigree_panel.reset_size(); pedigree_panel.size = pedigree_panel.get_combined_minimum_size()
 	pedigree_panel.position = Vector2((vp.x - pedigree_panel.size.x) * 0.5, maxf(10.0, (vp.y - pedigree_panel.size.y) * 0.5))
 	pedigree_panel.visible = true
+
+func _open_editor() -> void:
+	if active_record.is_empty():
+		return
+	if editor_active:
+		_close_editor()
+		return
+	_ensure_editor_panel()
+	editor_active = true
+	editor_drag_id = ""
+	editor_selected_id = ""
+	editor_selected_kind = ""
+	editor_selected_type = ""
+	editor_hidden_panels.clear()
+	for p in [stats_panel, setup_panel, missions_panel, care_panel, fish_card, fish_chooser, add_fish_panel, graphics_overlay, breed_panel, collection_panel, pedigree_panel]:
+		if p != null and p.visible:
+			editor_hidden_panels.append(p)
+			p.visible = false
+	var vp := get_viewport().get_visible_rect().size
+	editor_panel.size = Vector2(minf(350.0 if not mobile_ui else 460.0, vp.x - 24.0), 0.0)
+	editor_panel.reset_size()
+	editor_panel.size = editor_panel.get_combined_minimum_size()
+	editor_panel.position = Vector2(maxf(16.0, vp.x - editor_panel.size.x - 16.0), 136.0 if mobile_ui else 84.0)
+	editor_panel.visible = true
+	_refresh_editor_ui()
+	_set_msg("Aquascape editor: choose an object, then tap inside the tank to place it. Drag placed objects to move.")
+	wake()
+
+func _close_editor() -> void:
+	editor_active = false
+	editor_drag_id = ""
+	if editor_panel != null:
+		editor_panel.visible = false
+	for p in editor_hidden_panels:
+		if p != null:
+			p.visible = true
+	editor_hidden_panels.clear()
+	_set_msg("Aquascape editor closed. Layout saved.")
+	_persist(true)
+
+func _ensure_editor_panel() -> void:
+	if editor_panel != null:
+		return
+	editor_panel = PanelContainer.new()
+	editor_panel.visible = false
+	editor_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	editor_panel.add_theme_stylebox_override("panel", _sb(Color(0.03, 0.075, 0.085, 0.985), Color(0.56, 0.93, 0.70, 0.6), 12, 1, Vector4(12, 12, 10, 10)))
+	hud_root.add_child(editor_panel)
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 5); editor_panel.add_child(v)
+	var head := HBoxContainer.new(); v.add_child(head)
+	var title := _make_label("AQUASCAPE EDITOR", 15, Color(0.78, 1.0, 0.84))
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.mouse_filter = Control.MOUSE_FILTER_STOP; title.mouse_default_cursor_shape = Control.CURSOR_MOVE
+	title.gui_input.connect(_on_drag_header_gui_input.bind(editor_panel)); head.add_child(title)
+	var done := Button.new(); done.text = "Done"; done.custom_minimum_size = Vector2(60, 30); done.pressed.connect(_close_editor); head.add_child(done)
+	var sub := _make_label("Pick an object below, tap inside the tank to place it. Drag a placed object to move. Right/left panels are hidden while editing.", 9, MUTED_COLOR)
+	sub.autowrap_mode = TextServer.AUTOWRAP_OFF
+	v.add_child(sub)
+	var pal_wrap := Control.new(); pal_wrap.custom_minimum_size = Vector2(320, 270); pal_wrap.clip_contents = true
+	v.add_child(pal_wrap)
+	var sc := ScrollContainer.new(); sc.position = Vector2.ZERO; sc.size = Vector2(320, 270); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	pal_wrap.add_child(sc); sc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	editor_grid = GridContainer.new(); editor_grid.columns = 2; editor_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL; editor_grid.add_theme_constant_override("h_separation", 5); editor_grid.add_theme_constant_override("v_separation", 4)
+	sc.add_child(editor_grid)
+	var entries: Array = []
+	for st in [["seiryu_iwa", "Seiryu stone"], ["dragon", "Dragon stone"], ["lava", "Lava rock"], ["manten", "Manten stone"], ["ryuo", "Ryuoh stone"]]:
+		entries.append(["rock", st[0], st[1]])
+	for wd in [["driftwood", "Driftwood"], ["spiderwood", "Spider wood"], ["manzanita", "Manzanita"], ["malaysian", "Malaysian wood"]]:
+		entries.append(["wood", wd[0], wd[1]])
+	for kind in TSData.PLANT_ORDER:
+		entries.append(["plant", str(kind), str(TSData.PLANT_CARE[kind]["label"])])
+	for e in entries:
+		var b := Button.new(); b.text = str(e[2]); b.custom_minimum_size = Vector2(150, 30); b.add_theme_font_size_override("font_size", 9)
+		b.pressed.connect(_editor_pick_palette.bind(str(e[0]), str(e[1])))
+		editor_grid.add_child(b); editor_palette_buttons.append(b)
+	editor_selection_label = _make_label("Selected: none", 10, Color(0.86, 0.96, 1.0))
+	v.add_child(editor_selection_label)
+	var ctl := GridContainer.new(); ctl.columns = 3; ctl.add_theme_constant_override("h_separation", 4); ctl.add_theme_constant_override("v_separation", 4)
+	v.add_child(ctl)
+	for spec in [["Rotate −45°", "rot_l"], ["Rotate +45°", "rot_r"], ["Scale −10%", "sc_d"], ["Scale +10%", "sc_u"], ["Delete selected", "del"], ["Clear all", "clear"]]:
+		var cb := Button.new(); cb.text = str(spec[0]); cb.custom_minimum_size.y = 30; cb.add_theme_font_size_override("font_size", 9)
+		cb.pressed.connect(_editor_action.bind(str(spec[1]))); ctl.add_child(cb)
+	editor_status_label = _make_label("No custom layout yet.", 9, MUTED_COLOR)
+	v.add_child(editor_status_label)
+	var hint := _make_label("Custom layout is saved per tank. Clear all returns to the procedural preset layout.", 9, MUTED_COLOR)
+	hint.autowrap_mode = TextServer.AUTOWRAP_OFF
+	v.add_child(hint)
+	_scale_ui_fonts(editor_panel)
+
+func _editor_pick_palette(kind: String, type_name: String) -> void:
+	editor_selected_kind = kind
+	editor_selected_type = type_name
+	editor_selected_id = ""
+	_refresh_editor_ui()
+	_set_msg("Placement brush: %s. Tap inside the tank to place it." % type_name)
+
+func _editor_items() -> Array:
+	if active_record.is_empty():
+		return []
+	if not (active_record.get("customLayout", null) is Array):
+		active_record["customLayout"] = []
+	return active_record["customLayout"]
+
+func _editor_find_item(id: String) -> Dictionary:
+	if id.is_empty():
+		return {}
+	for it in _editor_items():
+		if it is Dictionary and str(it.get("id", "")) == id:
+			return it
+	return {}
+
+func _editor_ground_point(screen_pos: Vector2) -> Vector2:
+	if active_world == null or camera == null:
+		return Vector2(INF, INF)
+	var origin: Vector3 = camera.project_ray_origin(screen_pos)
+	var dir: Vector3 = camera.project_ray_normal(screen_pos)
+	if absf(dir.y) < 0.0001:
+		return Vector2(INF, INF)
+	var gy: float = active_world.to_global(Vector3(0.0, active_world.height_design(0.0, 0.0), 0.0)).y
+	var t: float = (gy - origin.y) / dir.y
+	if t <= 0.0:
+		return Vector2(INF, INF)
+	var hit: Vector3 = origin + dir * t
+	var local: Vector3 = active_world.aquascape_root.to_local(hit)
+	var max_x: float = maxf(0.35, active_world.dims.x * 0.5 - 0.42)
+	var max_z: float = maxf(0.35, active_world.dims.z * 0.5 - 0.42)
+	return Vector2(clampf(local.x, -max_x, max_x), clampf(local.z, -max_z, max_z))
+
+func _editor_pick_at(screen_pos: Vector2) -> String:
+	if active_world == null or camera == null:
+		return ""
+	var best := ""
+	var best_d := maxf(30.0, get_viewport().get_visible_rect().size.y * 0.05)
+	for cn in active_world.custom_nodes:
+		var node: Node3D = cn.get("node", null)
+		if node == null or not is_instance_valid(node):
+			continue
+		var lift: float = 0.24 if str(cn.get("kind", "")) == "plant" else (0.12 if str(cn.get("kind", "")) == "wood" else 0.07)
+		var gp: Vector3 = node.global_position + Vector3(0.0, lift, 0.0)
+		if camera.is_position_behind(gp):
+			continue
+		var d: float = camera.unproject_position(gp).distance_to(screen_pos)
+		if d < best_d:
+			best_d = d; best = str(cn.get("id", ""))
+	return best
+
+func _editor_add_item(kind: String, type_name: String, x: float, z: float) -> String:
+	var items := _editor_items()
+	var id: String = "c%d" % int(Time.get_ticks_usec() % 1000000000)
+	var sc: float = 0.9 if kind == "rock" else 1.0
+	items.append({"id": id, "kind": kind, "type": type_name, "x": clampf(x, -3.0, 3.0), "z": clampf(z, -2.2, 2.2), "yaw": 0.0, "scale": sc, "seed": 137 + items.size() * 31})
+	active_record["customLayout"] = items
+	editor_selected_id = id
+	editor_selected_kind = kind
+	editor_selected_type = type_name
+	active_world.rebuild_custom_aquascape()
+	_refresh_editor_ui()
+	_persist(true)
+	return id
+
+func _editor_press(screen_pos: Vector2) -> bool:
+	if not editor_active or active_world == null:
+		return false
+	var hit := _editor_pick_at(screen_pos)
+	if not hit.is_empty():
+		editor_selected_id = hit
+		editor_drag_id = hit
+		var it := _editor_find_item(hit)
+		editor_selected_kind = str(it.get("kind", ""))
+		editor_selected_type = str(it.get("type", ""))
+		_refresh_editor_ui()
+		return true
+	if editor_selected_kind.is_empty() or editor_selected_type.is_empty():
+		return false
+	var gp := _editor_ground_point(screen_pos)
+	if gp.x == INF:
+		return false
+	var id := _editor_add_item(editor_selected_kind, editor_selected_type, gp.x, gp.y)
+	editor_drag_id = id
+	return true
+
+func _editor_drag_to(screen_pos: Vector2) -> void:
+	if editor_drag_id.is_empty():
+		return
+	var gp := _editor_ground_point(screen_pos)
+	if gp.x == INF:
+		return
+	var it := _editor_find_item(editor_drag_id)
+	if it.is_empty():
+		return
+	it["x"] = gp.x; it["z"] = gp.y
+	for cn in active_world.custom_nodes:
+		if str(cn.get("id", "")) == editor_drag_id:
+			var node: Node3D = cn.get("node", null)
+			if node != null:
+				var y: float = active_world.height_design(gp.x, gp.y)
+				if str(it.get("kind", "")) == "rock":
+					y += float(it.get("scale", 1.0)) * 0.65
+				node.position.x = gp.x; node.position.z = gp.y; node.position.y = y
+			break
+
+func _editor_release_drag() -> void:
+	if editor_drag_id.is_empty():
+		return
+	editor_drag_id = ""
+	active_world.rebuild_custom_aquascape()
+	_refresh_editor_ui()
+	_persist(true)
+
+func _editor_action(action: String) -> void:
+	if active_record.is_empty():
+		return
+	var items := _editor_items()
+	if action == "clear":
+		active_record["customLayout"] = []
+		editor_selected_id = ""; editor_selected_kind = ""; editor_selected_type = ""
+		active_world.rebuild_custom_aquascape(); _refresh_editor_ui(); _persist(true)
+		_set_msg("Custom layout cleared — procedural preset layout restored.")
+		return
+	var it := _editor_find_item(editor_selected_id)
+	if it.is_empty():
+		_set_msg("Select a placed object first (tap it in the tank).")
+		return
+	if action == "rot_l": it["yaw"] = float(it.get("yaw", 0.0)) - PI * 0.25
+	elif action == "rot_r": it["yaw"] = float(it.get("yaw", 0.0)) + PI * 0.25
+	elif action == "sc_d": it["scale"] = clampf(float(it.get("scale", 1.0)) - 0.1, 0.25, 2.0)
+	elif action == "sc_u": it["scale"] = clampf(float(it.get("scale", 1.0)) + 0.1, 0.25, 2.0)
+	elif action == "del":
+		var new_items: Array = []
+		for x in items:
+			if x is Dictionary and str(x.get("id", "")) != editor_selected_id:
+				new_items.append(x)
+		active_record["customLayout"] = new_items
+		editor_selected_id = ""
+		editor_selected_kind = ""; editor_selected_type = ""
+	active_world.rebuild_custom_aquascape()
+	_refresh_editor_ui()
+	_persist(true)
+
+func _refresh_editor_ui() -> void:
+	if editor_panel == null or active_record.is_empty():
+		return
+	var it := _editor_find_item(editor_selected_id)
+	if not it.is_empty():
+		editor_selection_label.text = "Selected: %s  ·  rotate %d°  ·  scale %.2f" % [str(it.get("type", "")), int(round(rad_to_deg(float(it.get("yaw", 0.0))))), float(it.get("scale", 1.0))]
+	elif not editor_selected_type.is_empty():
+		editor_selection_label.text = "Brush: %s %s — tap tank to place" % [editor_selected_kind, editor_selected_type]
+	else:
+		editor_selection_label.text = "Selected: none (pick an object in the palette)"
+	editor_status_label.text = "Placed objects: %d  ·  layout: %s" % [_editor_items().size(), ("CUSTOM" if not _editor_items().is_empty() else "PRESET")]
 
 func _build_care_level_overlay() -> void:
 	care_level_overlay = PanelContainer.new()

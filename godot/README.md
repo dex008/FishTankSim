@@ -775,3 +775,8 @@ These are visual/scope differences, not missing simulator logic:
   fry types in forecast, persistent **Strain Collection Book** (13 entries),
   and one-time migration/reset of old tanks to 2 pairs + My Tanks Reset fish.
   Details: [genetics_collection_stage54.md](docs/genetics_collection_stage54.md).
+- Stage 55 (2026-12-22): **Aquascape Editor v1**—title-bar Editor opens a
+  palette of 5 stones, 4 woods and 10 plants; tap tank to place, drag to move,
+  rotate/scale/delete/clear, saved per tank as `customLayout`; custom layout
+  rebuilds world (rocks+colliders, wood, swaying plants) and falls back to
+  preset when empty. Details: [aquascape_editor_stage55.md](docs/aquascape_editor_stage55.md).

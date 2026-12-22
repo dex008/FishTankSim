@@ -70,6 +70,7 @@ fish,                   # legacy counts {angel, platy, tetra}; fish_count() paka
 sim,                    # kimia + peralatan + state game
 plantHealth,            # {spesies: 0..1}
 individuals,            # array individu (sumber kebenaran ikan)
+customLayout,           # opsional array item aquascape editor {id,kind,type,x,z,yaw,scale,seed}
 simTimeHours, births, deaths, careXP, careLevel, rehomed, removed
 ```
 
@@ -195,6 +196,12 @@ substep; mode 1s=6h adalah perkiraan.
   `TSData.LIGHTS` (1 cone hanya nanoClip & pendant; lainnya wash/glow).
 - Tanaman: `_build_aquascape` layout per gaya; `_mesh_montecarlo` conform
   substrat per leaf (Stage 44); `_update_plants_anim` mengirim waktu/gust + tint.
+- Aquascape Editor v1 (Stage 55): `record["customLayout"]` (rock/wood/plant),
+  `_build_custom_aquascape` + `rebuild_custom_aquascape`; custom nodes ada di
+  `custom_nodes`; `_add_plant_abs` return Node3D. UI panel/palet di main.gd
+  (`_open_editor`, `_editor_press/_drag_to/_release_drag`, `_editor_action`);
+  `_unhandled_input` mengintersep klik/touch saat `editor_active` (wheel zoom
+  tetap jalan). `_sanitize_custom_layout` whitelist tipe + clamp + max 80 item.
 
 ### 6.1 Shader hybrid — catatan penting
 
