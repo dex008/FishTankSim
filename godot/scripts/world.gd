@@ -345,6 +345,7 @@ var glow_light: OmniLight3D
 var fill_light: OmniLight3D
 var caustics_mat: ShaderMaterial
 var rays: Array = []
+var effects_enabled := true
 var ray_mats: Array = []
 var light_visual_power := 1.0
 var aerator_bubbles: CPUParticles3D
@@ -1466,6 +1467,22 @@ func apply_lighting(sim: Dictionary) -> void:
 		var active_shape: bool = (beam_count >= 3) or (beam_count == 2 and ri != 1) or (beam_count == 1 and ri == 1)
 		var beam_on: bool = on and bri > 0.02 and active_shape
 		ray.visible = beam_on
+	if not effects_enabled:
+		if caustics_mat != null:
+			caustics_mat.set_shader_parameter("uOn", 0.015)
+		for ray in rays:
+			ray.visible = false
+
+func set_graphics_effects(on: bool) -> void:
+	effects_enabled = on
+	if aerator_bubbles != null:
+		aerator_bubbles.visible = on
+	if dust_particles != null:
+		dust_particles.visible = on
+	if co2_bubbles != null:
+		co2_bubbles.visible = on
+	if not record.is_empty():
+		apply_lighting(record["sim"])
 
 func set_substrate(kind: String) -> void:
 	if not TSData.SUBSTRATES.has(kind):

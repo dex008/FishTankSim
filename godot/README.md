@@ -686,3 +686,9 @@ These are visual/scope differences, not missing simulator logic:
   1s=1d / 1s=8d**; per-fish **satiety** declines 0.20/day, feeding refills it,
   starvation below 25% drains health and kills in ~8–9 unfed days. Lifecycle
   suite 25/0. Details: [slow_time_starvation_stage34.md](docs/slow_time_starvation_stage34.md).
+- Stage 35 (2026-12-22): floating HUD panels—drag title bars, −/+ collapse;
+  default setup docks beside stats instead of overlapping; fish chooser shows
+  actual hybrid-molly thumbnails; title-bar **Graphics** settings
+  (Performance/Balanced/High 3D scale+MSAA+shadows, effects toggle, saved).
+  UI tests extended; all 14 suites green. Details:
+  [floating_ui_graphics_stage35.md](docs/floating_ui_graphics_stage35.md).

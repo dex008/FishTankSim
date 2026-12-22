@@ -57,6 +57,33 @@ func _run() -> void:
 	var before_remove: int = TSData.fish_count(main.active_record)
 	main._on_fish_chosen(chosen_id)
 	check(not main.fish_chooser.visible and TSData.fish_count(main.active_record) == before_remove - 1 and int(main.active_record["removed"]) == 1, "choosing a listed fish removes exactly that individual")
+	# Draggable/collapsible panels.
+	check(main.stats_toggle_btn != null and main.setup_toggle_btn != null, "floating panels have collapse buttons")
+	main._toggle_stats_collapsed()
+	check(main.stats_collapsed and not main.stats_body.visible, "stats panel collapses into its title bar")
+	main._toggle_stats_collapsed()
+	check(not main.stats_collapsed and main.stats_body.visible, "stats panel expands again")
+	main._toggle_setup_collapsed()
+	check(main.setup_collapsed and not main.setup_body.visible, "setup panel collapses into its title bar")
+	main._toggle_setup_collapsed()
+	var press := InputEventMouseButton.new(); press.button_index = MOUSE_BUTTON_LEFT; press.pressed = true; press.global_position = Vector2(50, 95)
+	main._on_drag_header_gui_input(press, main.stats_panel)
+	var drag := InputEventMouseMotion.new(); drag.button_mask = MOUSE_BUTTON_MASK_LEFT; drag.global_position = Vector2(250, 200); drag.relative = Vector2(200, 105)
+	main._input(drag)
+	var rel := InputEventMouseButton.new(); rel.button_index = MOUSE_BUTTON_LEFT; rel.pressed = false; main._input(rel)
+	check(main.stats_user_moved and main.stats_panel.position.x > 100.0, "dragging the stats title bar moves the panel")
+	main.stats_panel.position = Vector2(16, 84); main.stats_user_moved = false
+	# Graphics settings.
+	main._open_graphics_settings()
+	check(main.graphics_overlay.visible and main.graphics_preset_btn.item_count == 3, "Graphics button opens Performance/Balanced/High settings")
+	main._on_graphics_preset_selected(0)
+	check(main.graphics_preset == 0 and absf(main.get_viewport().scaling_3d_scale - 0.72) < 0.001 and not main.active_world.dir_light.shadow_enabled, "Performance preset lowers 3D scale and disables shadows")
+	main._on_graphics_effects_pressed()
+	check(not main.graphics_effects and not main.active_world.effects_enabled, "graphics effects toggle disables caustics/rays/particles")
+	main._on_graphics_effects_pressed()
+	main._on_graphics_preset_selected(1)
+	check(main.graphics_preset == 1 and main.get_viewport().msaa_3d == Viewport.MSAA_2X, "Balanced preset restores 2× MSAA and shadows")
+	main.graphics_overlay.visible = false
 
 	# Sim + feed
 	var sim: Dictionary = main.active_record["sim"]

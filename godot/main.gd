@@ -116,6 +116,22 @@ var fish_chooser: PanelContainer
 var fish_chooser_list: VBoxContainer
 var fish_chooser_title: Label
 var fish_chooser_mode := "remove"
+var stats_body: VBoxContainer
+var setup_body: VBoxContainer
+var stats_toggle_btn: Button
+var setup_toggle_btn: Button
+var stats_collapsed := false
+var setup_collapsed := false
+var stats_user_moved := false
+var setup_user_moved := false
+var _drag_panel: Control = null
+var _drag_offset := Vector2.ZERO
+var graphics_overlay: PanelContainer
+var graphics_preset := 1
+var graphics_effects := true
+var graphics_status_label: Label
+var graphics_preset_btn: OptionButton
+var graphics_effects_btn: Button
 
 var care_panel: PanelContainer
 var care_list_vbox: VBoxContainer
@@ -182,6 +198,7 @@ func _ready() -> void:
 	add_child(world_root)
 	_setup_ui()
 	_setup_dialogs()
+	_load_graphics_settings()
 
 	var dbg_preset := OS.get_environment("GODOT_DEBUG_PRESET")
 	if not dbg_preset.is_empty() and TSData.TANK_PRESETS.has(dbg_preset):
@@ -208,6 +225,7 @@ func _ready() -> void:
 	_apply_ui_state()
 	get_viewport().size_changed.connect(_on_viewport_resized)
 	_layout_ui.call_deferred()
+	_apply_graphics_settings()
 	last_active_ms = Time.get_ticks_msec()
 	last_tick_ms = Time.get_ticks_msec()
 
@@ -1053,6 +1071,12 @@ func _build_title() -> void:
 	btn_my_tanks.add_theme_font_size_override("font_size", 12)
 	btn_my_tanks.pressed.connect(_on_my_tanks_pressed)
 	tools.add_child(btn_my_tanks)
+	var btn_gfx := Button.new()
+	btn_gfx.text = "Graphics"
+	btn_gfx.custom_minimum_size = Vector2(76, 28)
+	btn_gfx.add_theme_font_size_override("font_size", 12)
+	btn_gfx.pressed.connect(_open_graphics_settings)
+	tools.add_child(btn_gfx)
 	var help := _make_label("Drag to look · Scroll / pinch or ± to zoom · F fullscreen · S screensaver · idle 60s auto-hides", 11, MUTED_COLOR)
 	help.modulate.a = 0.85
 	title_block.add_child(help)
@@ -1075,9 +1099,29 @@ func _build_stats_panel() -> void:
 	stats_panel.position = Vector2(16, 84)
 	stats_panel.custom_minimum_size = Vector2(258, 0)
 	hud_root.add_child(stats_panel)
+	var shead := HBoxContainer.new()
+	stats_panel.add_child(shead)
+	var stitle := _make_label("WATER & FISH  ⋮⋮", 11, Color(0.66, 0.89, 0.96))
+	stitle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stitle.mouse_filter = Control.MOUSE_FILTER_STOP
+	stitle.mouse_default_cursor_shape = Control.CURSOR_MOVE
+	stitle.tooltip_text = "Drag to move this panel · tap − to collapse into the title bar"
+	stitle.gui_input.connect(_on_drag_header_gui_input.bind(stats_panel))
+	shead.add_child(stitle)
+	stats_toggle_btn = Button.new()
+	stats_toggle_btn.text = "−"
+	stats_toggle_btn.tooltip_text = "Collapse / expand panel"
+	stats_toggle_btn.custom_minimum_size = Vector2(24, 20)
+	stats_toggle_btn.add_theme_font_size_override("font_size", 12)
+	stats_toggle_btn.add_theme_stylebox_override("normal", btn_flat_style)
+	stats_toggle_btn.add_theme_stylebox_override("hover", btn_flat_hover)
+	stats_toggle_btn.add_theme_stylebox_override("pressed", btn_flat_hover)
+	stats_toggle_btn.pressed.connect(_toggle_stats_collapsed)
+	shead.add_child(stats_toggle_btn)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 2)
 	stats_panel.add_child(v)
+	stats_body = v
 	_add_stat_row(v, "temp", "Temp", "25.0°C")
 	_add_stat_row(v, "ph", "pH", "7.00")
 	_add_stat_row(v, "o2", "O₂", "7.6 mg/L")
@@ -1221,8 +1265,26 @@ func _build_setup_panel() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 3)
 	setup_panel.add_child(v)
-	var ttl := _make_label("TANK SETUP", 11, Color(0.66, 0.89, 0.96))
-	v.add_child(ttl)
+	setup_body = v
+	var shead := HBoxContainer.new()
+	v.add_child(shead)
+	var ttl := _make_label("TANK SETUP  ⋮⋮", 11, Color(0.66, 0.89, 0.96))
+	ttl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ttl.mouse_filter = Control.MOUSE_FILTER_STOP
+	ttl.mouse_default_cursor_shape = Control.CURSOR_MOVE
+	ttl.tooltip_text = "Drag to move this panel · tap − to collapse into the title bar"
+	ttl.gui_input.connect(_on_drag_header_gui_input.bind(setup_panel))
+	shead.add_child(ttl)
+	setup_toggle_btn = Button.new()
+	setup_toggle_btn.text = "−"
+	setup_toggle_btn.tooltip_text = "Collapse / expand panel"
+	setup_toggle_btn.custom_minimum_size = Vector2(24, 20)
+	setup_toggle_btn.add_theme_font_size_override("font_size", 12)
+	setup_toggle_btn.add_theme_stylebox_override("normal", btn_flat_style)
+	setup_toggle_btn.add_theme_stylebox_override("hover", btn_flat_hover)
+	setup_toggle_btn.add_theme_stylebox_override("pressed", btn_flat_hover)
+	setup_toggle_btn.pressed.connect(_toggle_setup_collapsed)
+	shead.add_child(setup_toggle_btn)
 	var fields := [
 		["substrate", "Substrate", TSData.SUBSTRATE_ORDER],
 		["filter", "Filter", TSData.FILTER_ORDER],
@@ -1326,6 +1388,10 @@ func _build_fish_chooser() -> void:
 	v.add_child(head)
 	fish_chooser_title = _make_label("Choose a fish", 16, Color(0.875, 0.965, 1.0))
 	fish_chooser_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fish_chooser_title.mouse_filter = Control.MOUSE_FILTER_STOP
+	fish_chooser_title.mouse_default_cursor_shape = Control.CURSOR_MOVE
+	fish_chooser_title.tooltip_text = "Drag this title bar to move the chooser"
+	fish_chooser_title.gui_input.connect(_on_drag_header_gui_input.bind(fish_chooser))
 	head.add_child(fish_chooser_title)
 	var x := Button.new()
 	x.text = "Close"
@@ -1360,12 +1426,15 @@ func _open_fish_chooser(mode: String) -> void:
 	rows.sort_custom(func(a, b): return float(a.get("age_days", 0.0)) > float(b.get("age_days", 0.0)))
 	for ind in rows:
 		var b := Button.new()
+		var icon_path: String = "res://assets/ui/fish_icons/fish_%02d.png" % (int(ind.get("template", 0)) + 1)
+		if ResourceLoader.exists(icon_path):
+			b.icon = load(icon_path)
 		b.text = "%s  ·  %s %s  ·  %.1f d  ·  %.1f cm  ·  health %d%%  ·  gen %d" % [
 			str(ind.get("name", "Molly")), str(ind.get("sex", "F")), str(ind.get("stage", "adult")),
 			float(ind.get("age_days", 0.0)), float(ind.get("length", 0.0)) * 10.0,
 			int(round(float(ind.get("health", 1.0)) * 100.0)), int(ind.get("generation", 0))]
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.custom_minimum_size.y = 34
+		b.custom_minimum_size.y = 62
 		b.add_theme_font_size_override("font_size", 11)
 		b.pressed.connect(_on_fish_chosen.bind(str(ind.get("id", ""))))
 		fish_chooser_list.add_child(b)
@@ -1380,6 +1449,141 @@ func _open_fish_chooser(mode: String) -> void:
 func _close_fish_chooser() -> void:
 	if fish_chooser != null:
 		fish_chooser.visible = false
+
+func _on_drag_header_gui_input(event: InputEvent, panel: Control) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		_drag_panel = panel
+		_drag_offset = panel.position - (event as InputEventMouseButton).global_position
+		get_viewport().set_input_as_handled()
+	elif event is InputEventScreenTouch and event.pressed:
+		_drag_panel = panel
+		_drag_offset = panel.position - (event as InputEventScreenTouch).position
+		get_viewport().set_input_as_handled()
+
+func _input(event: InputEvent) -> void:
+	if _drag_panel == null:
+		return
+	if event is InputEventMouseMotion:
+		if ((event as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+			_drag_panel.position = (event as InputEventMouseMotion).global_position + _drag_offset
+			_mark_panel_moved(_drag_panel)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+		_drag_panel = null
+	elif event is InputEventScreenDrag:
+		_drag_panel.position += (event as InputEventScreenDrag).relative
+		_mark_panel_moved(_drag_panel)
+	elif event is InputEventScreenTouch and not event.pressed:
+		_drag_panel = null
+
+func _mark_panel_moved(panel: Control) -> void:
+	if panel == stats_panel:
+		stats_user_moved = true
+	elif panel == setup_panel:
+		setup_user_moved = true
+
+func _toggle_stats_collapsed() -> void:
+	stats_collapsed = not stats_collapsed
+	stats_body.visible = not stats_collapsed
+	stats_toggle_btn.text = "+" if stats_collapsed else "−"
+	stats_panel.reset_size()
+	_layout_ui()
+
+func _toggle_setup_collapsed() -> void:
+	setup_collapsed = not setup_collapsed
+	setup_body.visible = not setup_collapsed
+	setup_toggle_btn.text = "+" if setup_collapsed else "−"
+	setup_panel.reset_size()
+	_layout_ui()
+
+func _graphics_presets() -> Array:
+	return [
+		{"name": "Performance", "scale": 0.72, "msaa": Viewport.MSAA_DISABLED, "shadows": false},
+		{"name": "Balanced", "scale": 0.88, "msaa": Viewport.MSAA_2X, "shadows": true},
+		{"name": "High", "scale": 1.0, "msaa": Viewport.MSAA_4X, "shadows": true}
+	]
+
+func _open_graphics_settings() -> void:
+	if graphics_overlay == null:
+		graphics_overlay = PanelContainer.new()
+		graphics_overlay.size = Vector2(380, 270)
+		graphics_overlay.add_theme_stylebox_override("panel", _sb(Color(0.016, 0.078, 0.11, 0.98), Color(0.47, 0.86, 1.0, 0.45), 12, 1, Vector4(14, 14, 12, 12)))
+		hud_root.add_child(graphics_overlay)
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", 9)
+		graphics_overlay.add_child(v)
+		var head := HBoxContainer.new()
+		v.add_child(head)
+		var title := _make_label("GRAPHICS SETTINGS", 16, Color(0.875, 0.965, 1.0))
+		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		head.add_child(title)
+		var x := Button.new(); x.text = "Close"; x.custom_minimum_size.y = 24; x.pressed.connect(func(): graphics_overlay.visible = false); head.add_child(x)
+		var row := HBoxContainer.new(); v.add_child(row)
+		var pl := _make_label("Quality", 12, MUTED_COLOR); pl.custom_minimum_size.x = 120; row.add_child(pl)
+		graphics_preset_btn = OptionButton.new(); graphics_preset_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		for p in _graphics_presets():
+			graphics_preset_btn.add_item(str(p["name"]))
+		row.add_child(graphics_preset_btn)
+		graphics_preset_btn.item_selected.connect(_on_graphics_preset_selected)
+		graphics_effects_btn = Button.new(); graphics_effects_btn.custom_minimum_size.y = 30
+		graphics_effects_btn.pressed.connect(_on_graphics_effects_pressed)
+		v.add_child(graphics_effects_btn)
+		graphics_status_label = _make_label("", 11, Color(0.72, 0.9, 1.0))
+		graphics_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(graphics_status_label)
+		var note := _make_label("Performance lowers 3D render scale and turns off shadows. High uses 4× MSAA. Light effects toggles caustics, light rays, bubbles and dust. Saved automatically.", 10, MUTED_COLOR)
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(note)
+	graphics_preset_btn.select(graphics_preset)
+	_refresh_graphics_overlay()
+	graphics_overlay.position = Vector2((get_viewport().get_visible_rect().size.x - graphics_overlay.size.x) * 0.5, 110)
+	graphics_overlay.visible = true
+	wake()
+
+func _refresh_graphics_overlay() -> void:
+	if graphics_effects_btn != null:
+		graphics_effects_btn.text = "Light effects & particles: " + ("ON" if graphics_effects else "OFF")
+	if graphics_status_label != null:
+		var p: Dictionary = _graphics_presets()[graphics_preset]
+		graphics_status_label.text = "Active: %s · 3D scale %d%% · MSAA %s · shadows %s · effects %s" % [
+			str(p["name"]), int(round(float(p["scale"]) * 100.0)), ("OFF" if graphics_preset == 0 else ("2×" if graphics_preset == 1 else "4×")),
+			("ON" if bool(p["shadows"]) else "OFF"), ("ON" if graphics_effects else "OFF")]
+
+func _on_graphics_preset_selected(index: int) -> void:
+	graphics_preset = clampi(index, 0, _graphics_presets().size() - 1)
+	_apply_graphics_settings()
+	_save_graphics_settings()
+
+func _on_graphics_effects_pressed() -> void:
+	graphics_effects = not graphics_effects
+	_apply_graphics_settings()
+	_save_graphics_settings()
+
+func _apply_graphics_settings() -> void:
+	var presets := _graphics_presets()
+	graphics_preset = clampi(graphics_preset, 0, presets.size() - 1)
+	var p: Dictionary = presets[graphics_preset]
+	var vp := get_viewport()
+	if vp != null:
+		vp.scaling_3d_scale = float(p["scale"])
+		vp.msaa_3d = int(p["msaa"])
+	for wid in worlds:
+		var w: TSWorld = worlds[wid]
+		if w.dir_light != null:
+			w.dir_light.shadow_enabled = bool(p["shadows"])
+		w.set_graphics_effects(graphics_effects)
+	_refresh_graphics_overlay()
+
+func _load_graphics_settings() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load("user://tanksim_graphics.cfg") == OK:
+		graphics_preset = clampi(int(cfg.get_value("graphics", "preset", 1)), 0, 2)
+		graphics_effects = bool(cfg.get_value("graphics", "effects", true))
+
+func _save_graphics_settings() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("graphics", "preset", graphics_preset)
+	cfg.set_value("graphics", "effects", graphics_effects)
+	cfg.save("user://tanksim_graphics.cfg")
 
 func _on_fish_chosen(ind_id: String) -> void:
 	if active_record.is_empty():
@@ -1657,11 +1861,17 @@ func _layout_ui() -> void:
 	if hud_root != null:
 		hud_root.position = Vector2.ZERO
 		hud_root.size = vp
-	if stats_panel != null:
+	if stats_panel != null and not stats_user_moved:
 		stats_panel.position = Vector2(16, 84)
-	if setup_panel != null:
+	if setup_panel != null and not setup_user_moved:
 		var setup_h: float = setup_panel.get_combined_minimum_size().y
-		setup_panel.position = Vector2(16, vp.y - 12.0 - setup_h)
+		var below_y: float = (stats_panel.position.y + stats_panel.size.y + 10.0) if stats_panel != null else 84.0
+		if below_y + setup_h <= vp.y - 8.0:
+			setup_panel.position = Vector2(16, below_y)
+		else:
+			# Not enough vertical room on a 720p/phone layout: dock the setup
+			# panel to the right of the status panel instead of overlapping it.
+			setup_panel.position = Vector2(286, 84)
 	if care_panel != null:
 		care_panel.position = Vector2(286, 84)
 		care_panel.size = Vector2(336, clampf(vp.y - 100.0, 180.0, 560.0))

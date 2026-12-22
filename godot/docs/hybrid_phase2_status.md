@@ -71,6 +71,7 @@ Previews:
 - [Stage-32 water change, rehome/remove fish, Care XP badge, food colour/growth nutrition, time conversions](water_care_gamify_stage32.md)
 - [Stage-33 fish chooser list for exact rehome/remove target](fish_chooser_stage33.md)
 - [Stage-34 longer time ratios (default 1 real minute = 1 sim day) + satiety/starvation](slow_time_starvation_stage34.md)
+- [Stage-35 movable/collapsible HUD panels, fish-image chooser, graphics settings](floating_ui_graphics_stage35.md)
 
 ### Reference-led colour pass (after the first Phase 2 commit)
 
