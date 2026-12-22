@@ -65,6 +65,7 @@ Previews:
 - [Stage-26 fish–rock collision + fish-triggered plant sway](aquascape_interactions_stage26.md)
 - [Stage-27 softer per-vertex plant sway shader + fish gust spring](plant_flex_stage27.md)
 - [Stage-28 emitter-specific light: LED bars diffuse/no cones, nanoClip & pendant one cone](light_emitters_stage28.md)
+- [Stage-29 mixed food (flake/pellet/wafer/bloodworm) + real bite/chew feeding](feeding_stage29.md)
 
 ### Reference-led colour pass (after the first Phase 2 commit)
 

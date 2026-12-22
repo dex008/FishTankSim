@@ -17,6 +17,7 @@ func _initialize() -> void:
 	check(TSData.TANK_PRESET_ORDER.size() == 12, "12 tank presets (8 sizes + 4 aquascape styles)")
 	check(TSData.AQUASCAPE_ORDER.size() == 5, "5 aquascape layouts incl. classic")
 	check(TSData.PLANT_ORDER.size() == 10, "10 plant species")
+	check(TSData.FOOD_ORDER.size() == 4 and TSData.FOODS.size() == 4, "4 food types")
 	check(TSData.LIGHT_ORDER.size() == 5, "5 light models")
 	check(TSData.FILTER_ORDER.size() == 5, "5 filters")
 	check(TSData.CO2_ORDER.size() == 3, "3 CO2 systems")

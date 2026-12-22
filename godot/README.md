@@ -653,3 +653,8 @@ These are visual/scope differences, not missing simulator logic:
   discrete cones** (linear multi-LED bars use even diffuse wash/glow/caustics).
   Preview: `docs/previews/molly_lamp_cone_shapes_stage28.png`; details:
   [light_emitters_stage28.md](docs/light_emitters_stage28.md).
+- Stage 29 (2026-12-22): mixed pinch of **flakes, pellets, bloodworms and an
+  algae wafer** with different shapes/sink behavior; fish now claim, lunge,
+  bite, chew and visibly shrink food until consumed (previously food just sank
+  through the floor). New `test_feeding_behavior.gd` 12/0; all 13 suites
+  green. Details: [feeding_stage29.md](docs/feeding_stage29.md).

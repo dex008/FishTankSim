@@ -23,6 +23,12 @@ class Fish:
 	var bank: float = 0.0
 	var solo: bool = false
 	var solo_t: float = 0.0
+	var eating: bool = false
+	var eat_t: float = 0.0
+	var eat_duration: float = 0.5
+	var eat_bites: int = 1
+	var eat_bites_done: int = 0
+	var eat_food_id: int = -1
 
 const FISH_SHADER := preload("res://shaders/molly_fish.gdshader")
 const CAUSTICS_SHADER := preload("res://shaders/caustics.gdshader")
@@ -345,8 +351,9 @@ var dust_particles: CPUParticles3D
 var fish_list: Array[Fish] = []
 var food_items: Array = []
 var _spawn_taken: Array = []
-var _food_mesh: SphereMesh
-var _food_mat: StandardMaterial3D
+var _food_meshes: Dictionary = {}
+var _food_mats: Dictionary = {}
+var _next_food_id: int = 1
 
 func build(rec: Dictionary) -> void:
 	record = rec
@@ -1605,29 +1612,47 @@ func _build_effects() -> void:
 	co2_bubbles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(co2_bubbles)
 
-	# Food pellet template.
-	_food_mesh = SphereMesh.new()
-	_food_mesh.radius = 0.022
-	_food_mesh.height = 0.044
-	_food_mesh.radial_segments = 6
-	_food_mesh.rings = 3
-	_food_mat = _unshaded(Color(0.85, 0.54, 0.29))
-	_food_mesh.material = _food_mat
+	# Food templates: 4 kinds with distinct shape, colour and sinking behavior.
+	var pellet := SphereMesh.new()
+	pellet.radius = 0.022; pellet.height = 0.044; pellet.radial_segments = 7; pellet.rings = 3
+	var flake := BoxMesh.new()
+	flake.size = Vector3(0.058, 0.004, 0.034)
+	var wafer := CylinderMesh.new()
+	wafer.top_radius = 0.055; wafer.bottom_radius = 0.055; wafer.height = 0.014; wafer.radial_segments = 14; wafer.rings = 1
+	var worm := CapsuleMesh.new()
+	worm.radius = 0.013; worm.height = 0.076; worm.radial_segments = 6; worm.rings = 2
+	_food_meshes = {"flake": flake, "pellet": pellet, "wafer": wafer, "bloodworm": worm}
+	_food_mats.clear()
+	for fk in TSData.FOOD_ORDER:
+		_food_mats[fk] = _unshaded(TSData.FOODS[fk]["color"])
 
 func add_food() -> void:
-	var y := dims.y / 2.0 - 0.28
-	for i in range(10):
+	# A pinch of mixed food: 4 flakes, 3 pellets, 2 bloodworms, 1 wafer.
+	var pinch := ["flake", "pellet", "flake", "bloodworm", "pellet", "wafer", "flake", "pellet", "bloodworm", "flake"]
+	for i in range(pinch.size()):
+		var fk: String = pinch[i]
+		var spec: Dictionary = TSData.FOODS[fk]
 		var mi := MeshInstance3D.new()
-		mi.mesh = _food_mesh
-		mi.material_override = _food_mat
+		mi.mesh = _food_meshes[fk]
+		mi.material_override = _food_mats[fk]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var top_y := dims.y / 2.0 - (0.11 if fk == "flake" else 0.28)
 		mi.position = Vector3(
 			(rng.randf() - 0.5) * maxf(0.6, dims.x * 0.35),
-			y,
+			top_y,
 			(rng.randf() - 0.5) * maxf(0.4, dims.z * 0.35)
 		)
+		mi.rotation = Vector3(rng.randf_range(-0.5, 0.5), rng.randf() * TAU, rng.randf_range(-0.5, 0.5))
+		if fk == "bloodworm":
+			mi.scale = Vector3(1.0, 0.8, 1.0)
 		add_child(mi)
-		food_items.append({"node": mi, "vel": 0.25 + rng.randf() * 0.20})
+		food_items.append({
+			"id": _next_food_id, "kind": fk, "node": mi, "age": 0.0, "phase": rng.randf() * TAU,
+			"base_scale": mi.scale, "vel": float(spec["sink"]), "life": float(spec["life"]),
+			"bites": int(spec["bites"]), "eat_time": float(spec["eat_time"]),
+			"eater": null, "resting": false, "start_y": top_y, "base_rot": mi.rotation
+		})
+		_next_food_id += 1
 
 # ------------------------------------------------------------------ fish
 
@@ -1951,13 +1976,24 @@ func _update_fish(delta: float, t: float) -> void:
 				if grad.length_squared() < 0.000001:
 					grad = -f.heading
 				steer += grad.normalized() * ((1.9 - rq) / 0.9) * 4.2
-		# feeding priority
+		# feeding priority / active eating
 		var food_boost := 0.0
-		if not food_items.is_empty():
+		var focus: Dictionary = {}
+		if f.eating:
+			for item in food_items:
+				if int(item["id"]) == f.eat_food_id:
+					focus = item
+					break
+			if focus.is_empty():
+				f.eating = false
+				f.eat_food_id = -1
+		if not f.eating and not food_items.is_empty():
 			var best := Vector3.ZERO
 			var has_best := false
 			var bd := 4.5
 			for item in food_items:
+				if item.get("eater") != null:
+					continue
 				var fp: Vector3 = item["node"].position
 				var fd: Vector3 = fp - p
 				var fd2: float = fd.length_squared()
@@ -1965,10 +2001,31 @@ func _update_fish(delta: float, t: float) -> void:
 					bd = fd2
 					best = fp
 					has_best = true
+					focus = item
 			if has_best:
 				var d: float = sqrt(bd) if bd > 0.0 else 0.001
 				steer += Vector3((best.x - p.x) / d * 1.6, (best.y - p.y) / d * 1.4, (best.z - p.z) / d * 1.6)
 				food_boost = clampf(1.0 - d / 2.5, 0.25, 1.0)
+				var bite_radius: float = 0.17 if str(focus["kind"]) == "wafer" else 0.125
+				if d < bite_radius:
+					# Claim this pellet and begin a real bite/chew sequence.
+					f.eating = true
+					f.eat_t = 0.0
+					f.eat_food_id = int(focus["id"])
+					f.eat_duration = float(focus["eat_time"])
+					f.eat_bites = int(focus["bites"])
+					f.eat_bites_done = 0
+					focus["eater"] = f
+					f.speed = minf(f.speed, 0.10)
+		if not focus.is_empty():
+			var target_p: Vector3 = focus["node"].position
+			var to_food: Vector3 = target_p - p
+			var df: float = maxf(to_food.length(), 0.001)
+			# Strong lunge toward the pellet; during eating keep nudging until it
+			# disappears so the fish stays locked on instead of orbiting it.
+			steer += to_food / df * (3.2 if f.eating else 1.6)
+			if f.eating:
+				food_boost = 0.8
 		if low_o2:
 			steer.y += 1.7
 		if steer.length_squared() < 0.000001:
@@ -1988,6 +2045,8 @@ func _update_fish(delta: float, t: float) -> void:
 			else:
 				f.heading = f.heading.normalized()
 		var target_speed: float = f.cruise * (0.82 if low_o2 else 1.0) * (1.35 if stressed else 1.0) * (1.0 + food_boost * 0.75)
+		if f.eating:
+			target_speed = minf(target_speed, 0.105)
 		if f.solo:
 			target_speed *= 0.88
 		target_speed *= 0.92 + 0.08 * sin(t * 0.35 + f.phase * 1.7)
@@ -2065,6 +2124,13 @@ func _update_fish(delta: float, t: float) -> void:
 		var bank_target: float = clampf(-yaw_rate * 0.20, -0.32, 0.32)
 		f.bank += (bank_target - f.bank) * minf(1.0, delta * 3.5)
 		_face_heading(f)
+		if f.eating:
+			# Visible feeding motion: nose dips into the pellet in rapid bites,
+			# with a slower chewing roll between bites.
+			var bite_pulse: float = absf(sin(f.eat_t * 19.0))
+			var chew_roll: float = sin(f.eat_t * 9.5) * 0.08
+			f.node.rotate_object_local(Vector3.RIGHT, -0.36 * bite_pulse)
+			f.node.rotate_object_local(Vector3.FORWARD, chew_roll)
 		var throttle_target: float = clampf(0.30 + (f.speed / maxf(f.cruise, 0.001)) * 0.45 + food_boost * 0.20, 0.25, 1.05)
 		f.throttle += (throttle_target - f.throttle) * minf(1.0, delta * 3.0)
 		var beat: float = 7.2 + f.throttle * 4.2
@@ -2084,8 +2150,51 @@ func _update_food(delta: float) -> void:
 	for i in range(food_items.size() - 1, -1, -1):
 		var item: Dictionary = food_items[i]
 		var node: MeshInstance3D = item["node"]
-		node.position.y -= float(item["vel"]) * delta * 2.0
-		if node.position.y < fish_floor_y - 0.18:
+		item["age"] = float(item.get("age", 0.0)) + delta
+		var age: float = float(item["age"])
+		var kind: String = str(item["kind"])
+		var eater = item.get("eater")
+		var consumed := false
+		if eater != null and eater.eating:
+			eater.eat_t += delta
+			var bite_dur: float = maxf(0.05, eater.eat_duration / float(maxi(1, eater.eat_bites)))
+			var done: int = clampi(int(floor(eater.eat_t / bite_dur)), 0, eater.eat_bites)
+			if done > eater.eat_bites_done:
+				eater.eat_bites_done = done
+				# Every bite visibly takes a chunk off the food.
+				var shrink: float = pow(0.68, float(done))
+				node.scale = (item["base_scale"] as Vector3) * shrink
+			if eater.eat_t >= eater.eat_duration:
+				eater.eating = false
+				eater.eat_food_id = -1
+				eater.eat_t = 0.0
+				consumed = true
+		if consumed:
+			node.queue_free()
+			food_items.remove_at(i)
+			continue
+		var phase: float = float(item["phase"])
+		if kind == "flake" and age < 3.2:
+			# Flakes float and drift on the surface before becoming waterlogged.
+			node.position.x += sin(age * 1.7 + phase) * 0.055 * delta
+			node.position.z += cos(age * 1.3 + phase) * 0.04 * delta
+			node.position.y = float(item["start_y"]) + sin(age * 3.2 + phase) * 0.006
+			node.rotation.y += delta * 0.55
+		elif not bool(item["resting"]):
+			var rate: float = float(item["vel"]) * (1.7 if kind == "flake" else 1.0)
+			node.position.y -= rate * delta
+			node.position.x += sin(age * 2.4 + phase) * (0.035 if kind == "bloodworm" else 0.022) * delta
+			node.position.z += cos(age * 2.0 + phase) * 0.018 * delta
+			if kind == "bloodworm":
+				node.rotation.z = float((item["base_rot"] as Vector3).z) + sin(age * 7.0 + phase) * 0.55
+				node.rotation.x = float((item["base_rot"] as Vector3).x) + cos(age * 6.0 + phase) * 0.30
+			else:
+				node.rotation.x = float((item["base_rot"] as Vector3).x) + sin(age * 1.9 + phase) * 0.35
+				node.rotation.z = float((item["base_rot"] as Vector3).z) + cos(age * 1.6 + phase) * 0.30
+			if node.position.y <= fish_floor_y + 0.028:
+				node.position.y = fish_floor_y + 0.028
+				item["resting"] = true
+		if age > float(item["life"]) and eater == null:
 			node.queue_free()
 			food_items.remove_at(i)
 

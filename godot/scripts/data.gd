@@ -19,6 +19,13 @@ const MOLLY_CATALOG := [
 const MOLLY_SIZE_MIN := 0.50
 const MOLLY_SIZE_MAX := 0.70
 const FISH_ORDER := ["angel", "platy", "tetra"]
+const FOOD_ORDER := ["flake", "pellet", "wafer", "bloodworm"]
+const FOODS := {
+	"flake": {"label": "Tropical flakes", "color": Color(0.92, 0.42, 0.16), "bites": 1, "eat_time": 0.36, "sink": 0.055, "life": 14.0},
+	"pellet": {"label": "Sinking pellets", "color": Color(0.64, 0.42, 0.18), "bites": 2, "eat_time": 0.64, "sink": 0.22, "life": 18.0},
+	"wafer": {"label": "Algae wafer", "color": Color(0.32, 0.43, 0.16), "bites": 4, "eat_time": 1.70, "sink": 0.075, "life": 28.0},
+	"bloodworm": {"label": "Bloodworms", "color": Color(0.68, 0.12, 0.10), "bites": 1, "eat_time": 0.46, "sink": 0.085, "life": 14.0}
+}
 
 const TANK_PRESET_ORDER := [
 	"nano", "mini", "stream", "standard30", "standard40", "standard45",

@@ -337,7 +337,7 @@ func _on_feed_pressed() -> void:
 	wake()
 	var ws := TSModel.feed(active_record)
 	active_world.add_food()
-	_set_msg("Fed! Watch NH₃ — %d L of water means a bigger or smaller spike." % TSModel.water_liters(active_record))
+	_set_msg("Fed! Mixed pinch: flakes, pellets, bloodworms and an algae wafer. Watch NH₃ — %d L of water means a bigger or smaller spike." % TSModel.water_liters(active_record))
 	_tick_active(false)
 	_persist(true)
 
