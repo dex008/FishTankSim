@@ -87,7 +87,7 @@ static func _make_starter_individuals(total: int) -> Array:
 			"age_days": float(TSData.STAGE_AGE_DAYS[st]), "length": float(a["length"]),
 			"adult_length": 0.62, "health": 1.0, "alive": true, "parents": [],
 			"generation": 0, "gravid_days": 0.0, "gravid_sire": "", "breed_cooldown": 0.0,
-			"color_boost": 0.0, "growth_boost": 0.0,
+			"color_boost": 0.0, "growth_boost": 0.0, "satiety": 1.0,
 			"lifespan_days": 80.0 + float((i * 7) % 20)
 		})
 	return out
@@ -256,6 +256,7 @@ static func sanitize_record(record: Dictionary) -> Dictionary:
 			ind["breed_cooldown"] = maxf(0.0, _num_or(ind.get("breed_cooldown", 0.0), 0.0))
 			ind["color_boost"] = clampf(_num_or(ind.get("color_boost", 0.0), 0.0), 0.0, 1.0)
 			ind["growth_boost"] = clampf(_num_or(ind.get("growth_boost", 0.0), 0.0), 0.0, 1.0)
+			ind["satiety"] = clampf(_num_or(ind.get("satiety", 1.0), 1.0), 0.0, 1.0)
 			fixed.append(ind)
 		record["individuals"] = fixed if not fixed.is_empty() else _make_starter_individuals(_legacy_total(record))
 	var s: Dictionary = record["sim"]
@@ -551,6 +552,16 @@ static func tick_sim(record: Dictionary, tank_dims: Vector3, step: bool = true) 
 	if bool(stock_end["over"]):
 		status_text = "overstocked — water fouling"
 		status_color = Color(1.0, 0.482, 0.482)
+	var min_sat := 1.0
+	for ind in record.get("individuals", []):
+		if ind is Dictionary and bool(ind.get("alive", true)):
+			min_sat = minf(min_sat, float(ind.get("satiety", 1.0)))
+	if min_sat < 0.25:
+		status_text = "STARVING — feed now!"
+		status_color = Color(1.0, 0.35, 0.35)
+	elif min_sat < 0.5:
+		status_text = "hungry — feed soon"
+		status_color = Color(1.0, 0.76, 0.42)
 	return {"plants": plants, "fishStatus": status_text, "fishColor": status_color}
 
 static func water_liters(record: Dictionary) -> int:
@@ -562,12 +573,13 @@ static func feed(record: Dictionary, food_kind: String = "mix") -> float:
 	sim["nh3"] = float(sim["nh3"]) + 0.03 * ws
 	sim["no3"] = float(sim["no3"]) + 0.3 * ws
 	sim["foodClock"] = 1.0
-	var eff: Dictionary = TSData.FOOD_EFFECTS.get(food_kind, {"color": 0.040, "growth": 0.045})
+	var eff: Dictionary = TSData.FOOD_EFFECTS.get(food_kind, {"color": 0.040, "growth": 0.045, "satiety": 0.55})
 	for ind in record.get("individuals", []):
 		if ind is Dictionary and bool(ind.get("alive", true)):
 			ind["color_boost"] = clampf(float(ind.get("color_boost", 0.0)) + float(eff["color"]), 0.0, 1.0)
 			ind["growth_boost"] = clampf(float(ind.get("growth_boost", 0.0)) + float(eff["growth"]), 0.0, 1.0)
 			ind["health"] = minf(1.0, float(ind.get("health", 1.0)) + 0.015)
+			ind["satiety"] = minf(1.0, float(ind.get("satiety", 0.0)) + float(eff.get("satiety", 0.5)))
 	return ws
 
 static func water_change(record: Dictionary, percent: float) -> Dictionary:
@@ -674,7 +686,7 @@ static func add_fish(record: Dictionary, template_index: int = -1, sex_override:
 		"sex": sex, "stage": "adult", "age_days": 30.0, "length": 0.60,
 		"adult_length": 0.62, "health": 0.95, "alive": true, "parents": [],
 		"generation": 0, "gravid_days": 0.0, "gravid_sire": "", "breed_cooldown": 0.0,
-		"color_boost": 0.0, "growth_boost": 0.0,
+		"color_boost": 0.0, "growth_boost": 0.0, "satiety": 1.0,
 		"lifespan_days": 88.0 + float(randi() % 14)
 	}
 	(record["individuals"] as Array).append(ind)
@@ -729,6 +741,19 @@ static func advance_life(record: Dictionary, days: float) -> Dictionary:
 			health -= days * (0.05 + 0.35 * over) * (1.25 if st_new in ["fry", "juvenile"] else 1.0)
 		else:
 			health = minf(1.0, health + 0.012 * days)
+		var sat0: float = float(ind.get("satiety", 1.0))
+		var sat: float = maxf(0.0, sat0 - days * (0.20 + 0.03 * over))
+		ind["satiety"] = sat
+		if sat < 0.25:
+			# Starvation integrated over the interval: only the time spent below
+			# 25% satiety drains health, at up to 0.28 health/day at zero.
+			var t_below: float = days
+			var avg_below: float = (sat0 + sat) * 0.5
+			if sat0 > 0.25 and sat0 > sat:
+				t_below = days * (sat0 - 0.25) / (sat0 - sat)
+				avg_below = (0.25 + sat) * 0.5
+			var deficiency: float = clampf(1.0 - avg_below / 0.25, 0.0, 1.0)
+			health -= t_below * 0.28 * deficiency
 		if age > float(ind.get("lifespan_days", 90.0)):
 			health -= days * 0.16
 		health = clampf(health, 0.0, 1.0)
@@ -759,6 +784,7 @@ static func advance_life(record: Dictionary, days: float) -> Dictionary:
 							"generation": maxi(int(ind.get("generation", 0)), int(sire.get("generation", 0))) + 1,
 							"gravid_days": 0.0, "gravid_sire": "", "breed_cooldown": 0.0,
 							"color_boost": float(ind.get("color_boost", 0.0)) * 0.5, "growth_boost": float(ind.get("growth_boost", 0.0)) * 0.5,
+							"satiety": 1.0,
 							"lifespan_days": 80.0 + float(hb % 20)
 						}
 						new_births.append(child)

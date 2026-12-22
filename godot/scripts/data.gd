@@ -35,17 +35,21 @@ const STAGE_WEIGHT := {"fry": 0.18, "juvenile": 0.45, "subadult": 0.76, "adult":
 const STAGE_MATURITY := {"fry": 0.0, "juvenile": 0.45, "subadult": 0.80, "adult": 1.0}
 const STAGE_SPEED := {"fry": 0.32, "juvenile": 0.64, "subadult": 0.86, "adult": 1.0}
 const STAGE_AGE_DAYS := {"fry": 0.8, "juvenile": 4.5, "subadult": 9.0, "adult": 30.0}
-const TIME_SPEEDS := [1.0, 8.0, 32.0]
-const TIME_SPEED_LABELS := ["1× · 6h/s", "8× · 2d/s", "32× · 8d/s"]
+const TIME_SPEEDS := [0.0166666667, 0.0416666667, 0.25, 1.0, 8.0]  # simulated days per real second
+const TIME_SPEED_LABELS := ["1m=1d", "1s=1h", "1s=6h", "1s=1d", "1s=8d"]
+const TIME_SPEED_NOTES := [
+	"1 real minute = 1 simulated day (24 min for a 24-day month)", "1 real second = 1 simulated hour (1 day per 24 s)",
+	"1 real second = 6 simulated hours (1 day per 4 s)", "1 real second = 1 simulated day", "1 real second = 8 simulated days"
+]
 const FOOD_EFFECTS := {
-	"flake": {"color": 0.040, "growth": 0.020},
-	"pellet": {"color": 0.015, "growth": 0.060},
-	"wafer": {"color": 0.010, "growth": 0.035},
-	"bloodworm": {"color": 0.060, "growth": 0.050},
-	"earthworm": {"color": 0.030, "growth": 0.080},
-	"mosquito": {"color": 0.045, "growth": 0.040},
-	"daphnia": {"color": 0.055, "growth": 0.035},
-	"brine_shrimp": {"color": 0.065, "growth": 0.030}
+	"flake": {"color": 0.040, "growth": 0.020, "satiety": 0.45},
+	"pellet": {"color": 0.015, "growth": 0.060, "satiety": 0.60},
+	"wafer": {"color": 0.010, "growth": 0.035, "satiety": 0.85},
+	"bloodworm": {"color": 0.060, "growth": 0.050, "satiety": 0.55},
+	"earthworm": {"color": 0.030, "growth": 0.080, "satiety": 0.75},
+	"mosquito": {"color": 0.045, "growth": 0.040, "satiety": 0.45},
+	"daphnia": {"color": 0.055, "growth": 0.035, "satiety": 0.40},
+	"brine_shrimp": {"color": 0.065, "growth": 0.030, "satiety": 0.40}
 }
 const STARTER_ARCHETYPES := [
 	{"stage": "adult", "sex": "F", "length": 0.64}, {"stage": "adult", "sex": "M", "length": 0.60},

@@ -104,7 +104,7 @@ var food_opt: OptionButton
 var food_ids: Array = ["mix"]
 var food_choice := "mix"
 var time_scale_index := 0
-var time_scale := 1.0
+var time_scale := 1.0 / 60.0
 var add_fish_dialog: ConfirmationDialog
 var water_pct_ids: Array = [10, 25, 50, 75]
 var water_pct := 25.0
@@ -337,7 +337,7 @@ func _tick_active(step: bool) -> void:
 	fish_status = {"text": result["fishStatus"], "color": result["fishColor"]}
 	active_world.set_plant_health(active_record["plantHealth"])
 	if step:
-		var life := TSModel.advance_life(active_record, 0.25 * time_scale)
+		var life := TSModel.advance_life(active_record, time_scale)
 		active_world.sync_individuals(bool(life["changed"]))
 		if int(life["births"]) > 0 or int(life["deaths"]) > 0:
 			var bits: Array = []
@@ -380,9 +380,9 @@ func _on_time_pressed() -> void:
 	time_scale_index = (time_scale_index + 1) % TSData.TIME_SPEEDS.size()
 	time_scale = float(TSData.TIME_SPEEDS[time_scale_index])
 	if btn_power.has("time"):
-		(btn_power["time"] as Button).text = "Time: %d×" % int(time_scale)
-	var speed_note: String = ["1 real second = 6 sim hours (1 day per 4 s)", "1 real second = 2 sim days", "1 real second = 8 sim days"][time_scale_index]
-	_set_msg("Simulation time %d×: %s. Fish grow, breed and age; poor water or overstocking kills them." % [int(time_scale), speed_note])
+		(btn_power["time"] as Button).text = "Time: " + str(TSData.TIME_SPEED_LABELS[time_scale_index])
+	var speed_note: String = str(TSData.TIME_SPEED_NOTES[time_scale_index])
+	_set_msg("Simulation time: %s. Fish need food regularly — fasting too long is fatal." % speed_note)
 
 func _on_add_fish_pressed() -> void:
 	if active_record.is_empty():
@@ -1148,7 +1148,7 @@ func _build_stats_panel() -> void:
 	var specs := [
 		["feed", "Feed", _on_feed_pressed],
 		["addfish", "Add fish", _on_add_fish_pressed],
-		["time", "Time: 1×", _on_time_pressed],
+		["time", "Time: 1m=1d", _on_time_pressed],
 		["water", "Change water", _on_water_change_pressed],
 		["rehome", "Rehome fish", _on_rehome_pressed],
 		["remove", "Remove fish", _on_remove_fish_pressed],
@@ -1589,16 +1589,19 @@ func _update_stats_ui() -> void:
 	if nutrition_label != null:
 		var cb := 0.0
 		var gb := 0.0
+		var sb := 0.0
 		var nfish := 0
 		for ind in active_record.get("individuals", []):
 			if ind is Dictionary and bool(ind.get("alive", true)):
 				cb += float(ind.get("color_boost", 0.0))
 				gb += float(ind.get("growth_boost", 0.0))
+				sb += float(ind.get("satiety", 1.0))
 				nfish += 1
 		if nfish > 0:
 			cb /= float(nfish)
 			gb /= float(nfish)
-		nutrition_label.text = "Diet colour %d%% · growth %d%%" % [int(round(cb * 100.0)), int(round(gb * 100.0))]
+			sb /= float(nfish)
+		nutrition_label.text = "Diet colour %d%% · growth %d%% · satiety %d%%" % [int(round(cb * 100.0)), int(round(gb * 100.0)), int(round(sb * 100.0))]
 
 func _refresh_tank_select() -> void:
 	if tank_select == null or library.is_empty():

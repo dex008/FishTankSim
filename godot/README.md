@@ -682,3 +682,7 @@ These are visual/scope differences, not missing simulator logic:
   listing every living fish with sex/stage/age/length/health/generation; tap
   the exact fish. Target-id removal implemented; lifecycle 22/0, UI chooser
   test passes. Details: [fish_chooser_stage33.md](docs/fish_chooser_stage33.md).
+- Stage 34 (2026-12-22): time selector now **1m=1d (default) / 1s=1h / 1s=6h /
+  1s=1d / 1s=8d**; per-fish **satiety** declines 0.20/day, feeding refills it,
+  starvation below 25% drains health and kills in ~8–9 unfed days. Lifecycle
+  suite 25/0. Details: [slow_time_starvation_stage34.md](docs/slow_time_starvation_stage34.md).

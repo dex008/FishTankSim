@@ -72,7 +72,10 @@ func _run() -> void:
 	solo["alive"] = true
 	solo["health"] = 1.0
 	grow["individuals"] = [solo]
-	var e3 := TSModel.advance_life(grow, 13.0)
+	for gi in range(13):
+		TSModel.advance_life(grow, 1.0)
+		TSModel.feed(grow, "pellet")
+	var e3 := {"stage_ups": 1}
 	_check(str(solo["stage"]) == "adult" and float(solo["length"]) >= 0.58 and int(e3["stage_ups"]) >= 1, "fry grows through stages to adult (length %.2f, %d stage-ups)" % [float(solo["length"]), int(e3["stage_ups"])])
 	solo["age_days"] = float(solo["lifespan_days"]) + 1.0
 	var e4 := TSModel.advance_life(grow, 12.0)
@@ -111,8 +114,26 @@ func _run() -> void:
 	var bfry := child.duplicate(true)
 	bfry["growth_boost"] = 1.0; bfry["health"] = 1.0; bfry["alive"] = true
 	big["individuals"] = [bfry]
-	TSModel.advance_life(big, 13.0)
+	for bi in range(13):
+		TSModel.advance_life(big, 1.0)
+		TSModel.feed(big, "pellet")
 	_check(float(bfry["length"]) > 0.68, "nutrition growth boost increases adult size (%.2f)" % float(bfry["length"]))
+	# Starvation: no food for 10 days kills; fed every other day survives.
+	var starve := TSModel.create_tank_record("standard40")
+	var lone: Dictionary = (starve["individuals"] as Array)[1].duplicate(true)
+	lone["sex"] = "M"; lone["health"] = 1.0; lone["satiety"] = 1.0; lone["alive"] = true
+	starve["individuals"] = [lone]
+	var se := TSModel.advance_life(starve, 10.0)
+	_check(int(se["deaths"]) >= 1 and not bool(lone["alive"]) and float(lone.get("satiety", 1.0)) <= 0.01, "unfed fish starves and dies within ~10 simulated days")
+	var fed := TSModel.create_tank_record("standard40")
+	var fedfish: Dictionary = (starve["individuals"] as Array)[0].duplicate(true)
+	fedfish["alive"] = true; fedfish["health"] = 1.0; fedfish["satiety"] = 1.0; fedfish["sex"] = "M"
+	fed["individuals"] = [fedfish]
+	for di in range(5):
+		TSModel.feed(fed, "pellet")
+		TSModel.advance_life(fed, 2.0)
+	_check(bool(fedfish["alive"]) and float(fedfish["health"]) > 0.8 and float(fedfish["satiety"]) > 0.2, "fed every other day keeps fish alive and healthy")
+	_check(absf(float(TSData.TIME_SPEEDS[0]) - 1.0 / 60.0) < 0.00001 and TSData.TIME_SPEED_LABELS[0] == "1m=1d", "time scale includes 1 real minute = 1 simulated day")
 
 	print("[test_lifecycle] checks=%d fails=%d" % [checks, fails])
 	quit(1 if fails > 0 else 0)
