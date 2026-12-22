@@ -6,6 +6,17 @@ Android WebView app (which is unchanged). All simulator features from the web
 version are present: tank library, presets, simulation, fish, aquascape,
 equipment, lighting, plant care, screensaver, autosave and backup/restore.
 
+## Dokumentasi lengkap (Bahasa Indonesia)
+
+- **[Panduan Pengguna TankSim](docs/PANDUAN_PENGGUNA_TANKSIM.md)** — semua fitur
+  yang bisa dimainkan: starter 2 pasang, pakan/satiety, waktu, breeding &
+  genetika, Breeding Mode, Fish Card, misi, Care XP, grafis/audio, mobile,
+  reset roster, dan batasan.
+- **[Referensi Teknis TankSim](docs/REFERENSI_TEKNIS_TANKSIM.md)** — arsitektur,
+  skema data, model runtime, shader, UI, audio, test suite, dan proses rilis.
+- **[Indeks semua dokumen](docs/INDEX_DOKUMENTASI.md)** — katalog dokumen per
+  topik dan per stage.
+
 ![Full TankSim HUD in Godot](<../screenshots/godot-desktop.png>)
 
 ![Plant care popover](<../screenshots/godot-care.png>)

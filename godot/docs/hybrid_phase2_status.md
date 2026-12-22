@@ -91,6 +91,11 @@ Previews:
 - [Stage-53 Breeder Mode v1: pair selection, forecast, breeding log, strain collection, pedigree](breeder_mode_v1_stage53.md)
 - [Stage-54 Genetics v1 (two-allele inheritance), Strain Collection Book, starter roster migration/reset](genetics_collection_stage54.md)
 
+## Dokumentasi lengkap
+- [Panduan Pengguna TankSim (Bahasa Indonesia)](PANDUAN_PENGGUNA_TANKSIM.md)
+- [Referensi Teknis TankSim](REFERENSI_TEKNIS_TANKSIM.md)
+- [Indeks seluruh dokumentasi](INDEX_DOKUMENTASI.md)
+
 ### Reference-led colour pass (after the first Phase 2 commit)
 
 After visual review the muted/grey-blue coloration was reworked against real
