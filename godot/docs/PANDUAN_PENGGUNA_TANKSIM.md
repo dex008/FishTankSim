@@ -168,17 +168,22 @@ mengapung/tenggelam sesuai jenisnya, tidak menembus dasar.
 
 ## 6. Genetika, breeding, dan koleksi
 
-### 6.1 Genetika v1
-- Setiap ikan punya **2 alel template** (`genome.alleles`). `template` adalah
-  alel yang tampak (expressed).
-- Anak mewarisi **satu alel acak dari sire** dan **satu dari dam**; salah satu
-  dari dua alel anak diekspresikan (50/50). Alel carrier dari kakek/nenek bisa
-  muncul lagi.
-- Starter pairs adalah carrier heterozigot (lihat tabel §2).
-- Add fish membuat ikan homozigot [template, template].
-- Sex fry 50/50; boost warna/pertumbuhan anak sebagian diwarisi dari dam.
-- **Forecast** menampilkan daftar kemungkinan tipe fry dari alel kedua parent
-  (bukan persentase QTL penuh; masih model dua alel).
+### 6.1 Genetika v2 (multi-lokus)
+- Setiap ikan punya **5 lokus diploid**: `color`, `pattern`, `tail`, `dorsal`,
+  `body`, plus QTL `size` (dua alel angka 0..1). `template` adalah visual
+  terdekat dari kombinasi sifat yang diekspresikan.
+- Dominansi: color `silver < sakura < gold < sunkist < platinum < blue`;
+  pattern `dalmatian < calico < solid` (calico membuat warna efektif calico);
+  tail `lyre < veil < round`; dorsal `sail < short`; body `balloon` dominan
+  atas `normal`.
+- Anak mewarisi **satu alel acak per lokus dari sire dan satu dari dam**
+  (1024 kombinasi fenotipe pada forecast). Carrier resesif dari kakek/nenek
+  bisa muncul lagi. Sex fry 50/50; size QTL memengaruhi panjang dewasa.
+- Starter pairs adalah carrier heterozigot (lihat tabel §2; detail alel per
+  lokus di `genetics_v2_stage56.md`).
+- Add fish membuat lokus homozigot dari template pilihan.
+- **Forecast** kini menampilkan **persentase** tiap kemungkinan tipe fry
+  (total 100%) dan label potensi ukuran small/medium/large.
 
 ### 6.2 Panel BREEDER MODE (tombol Breed)
 - Baris **Active pair** menampilkan pasangan aktif dan perkiraan due date.
@@ -453,8 +458,9 @@ Tombol **Graphics** di title bar membuka panel Settings:
 
 ## 15. Batasan yang diketahui (jujur)
 
-- Genetika masih **dua alel tingkat template** (13 tipe), belum QTL/lokus
-  lengkap; forecast menampilkan tipe yang mungkin, bukan persentase eksak.
+- Genetika v2 memakai 5 lokus + QTL ukuran dan forecast persentase; visual
+  tetap template terdekat dari 13 tipe (belum model pigmen kontinu), belum ada
+  mutasi de novo atau tes DNA carrier terpisah.
 - Aquascape editor v1 sudah ada (palet batu/kayu/tanaman, place/drag, rotate,
   scale, delete, clear); belum ada pinch multi-select, snap hardscape, atau
   share blueprint code.

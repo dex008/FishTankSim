@@ -85,12 +85,14 @@ rosterVersion`.
 id, template (0..12), name, sex ("M"/"F"), stage (fry/juvenile/subadult/adult),
 age_days, length, adult_length, health, alive, parents [id...],
 generation, gravid_days (0..3), gravid_sire, breed_cooldown, lifespan_days,
-color_boost, growth_boost, satiety (0..1), genome {alleles:[a,b]}
+color_boost, growth_boost, satiety (0..1),
+genome {loci:{color:[a,b], pattern:[a,b], tail:[a,b], dorsal:[a,b], body:[a,b], size:[x,y]}}
 ```
 
-- `template` adalah alel terekspresi yang dipakai `TSWorld._spawn_fish()`.
-- `genome.alleles` dua indeks 0..12. Sanitize menambah `[template,template]`
-  untuk data lama.
+- `template` adalah hasil `resolve_template_from_loci(genome.loci)` yang
+  dipakai `TSWorld._spawn_fish()`. `individual_loci(ind)` mengembalikan lokus
+  tervalidasi; genome v1 `{alleles:[expressed,hidden]}` di-upgrade ke lokus
+  dengan `_loci_from_template_pair()`.
 - Stage thresholds: `<3 fry, <7 juvenile, <12 subadult, >=12 adult`.
 - Bobot bioload: fry .18, juvenile .45, subadult .76, adult 1.0.
 
@@ -360,8 +362,9 @@ Ringkasan topik penting:
 
 ## 12. Batasan & backlog teknis
 
-- Genetika dua alel template; belum QTL/locus penuh seperti
-  `genetics_spec_v1.md`. Forecast hanya daftar tipe mungkin.
+- Genetika v2: 5 lokus diploid + size QTL, `cross_forecast` enumerasi 1024
+  kombinasi untuk persentase fenotipe; visual masih template terdekat (belum
+  pigmen kontinu/mutasi de novo). Lihat `genetics_v2_stage56.md`.
 - Belum ada editor penempatan aquascape (hanya preset/layout prosedural).
 - Hanya molly (13 template); belum ada spesies lain.
 - Kimia pada timescale tinggi memakai chunk `advance_life`/tick; perkiraan.

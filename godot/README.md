@@ -780,3 +780,8 @@ These are visual/scope differences, not missing simulator logic:
   rotate/scale/delete/clear, saved per tank as `customLayout`; custom layout
   rebuilds world (rocks+colliders, wood, swaying plants) and falls back to
   preset when empty. Details: [aquascape_editor_stage55.md](docs/aquascape_editor_stage55.md).
+- Stage 56 (2026-12-22): **Genetics v2**—five diploid loci (colour, pattern,
+  tail, dorsal, body) + quantitative size QTL, dominance resolver to visual
+  template, exact percentage cross forecast (1024 states), full Fish Card
+  loci display and automatic upgrade of v1 genomes. Lifecycle 31/0. Details:
+  [genetics_v2_stage56.md](docs/genetics_v2_stage56.md).

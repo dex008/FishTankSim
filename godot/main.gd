@@ -1852,9 +1852,11 @@ func _refresh_fish_card(force_name := false) -> void:
 	var sat: float = float(ind.get("satiety", 1.0))
 	var hp: float = float(ind.get("health", 1.0))
 	var mood: String = _mood_for_ind(ind)
-	var gd: Dictionary = ind.get("genome", {}) if ind.get("genome", null) is Dictionary else {}
-	var ga: Array = gd.get("alleles", [int(ind.get("template", 0)), int(ind.get("template", 0))]) if gd.get("alleles", null) is Array else [int(ind.get("template", 0)), int(ind.get("template", 0))]
-	var genome_txt: String = "%s / %s (expressed: %s)" % [_template_label(int(ga[0])), _template_label(int(ga[1])), _template_label(int(ind.get("template", 0)))]
+	var lx: Dictionary = TSModel.individual_loci(ind)
+	var genome_txt: String = "colour %s/%s · pattern %s/%s · tail %s/%s · dorsal %s/%s · body %s/%s · size %.2f/%.2f" % [
+		str(lx["color"][0]), str(lx["color"][1]), str(lx["pattern"][0]), str(lx["pattern"][1]),
+		str(lx["tail"][0]), str(lx["tail"][1]), str(lx["dorsal"][0]), str(lx["dorsal"][1]),
+		str(lx["body"][0]), str(lx["body"][1]), float(lx["size"][0]), float(lx["size"][1])]
 	var raw_info: String = "%s %s  ·  %s  ·  %.1f days  ·  %.1f cm\nHealth %d%%  ·  Satiety %d%%  ·  Generation %d\nDiet colour boost %d%%  ·  Growth boost %d%%\nGenome: %s\nParents: %s\nMood / breeding: %s\nID: %s" % [
 		str(ind.get("sex", "F")), str(ind.get("stage", "adult")), _template_label(int(ind.get("template", 0))), float(ind.get("age_days", 0.0)), float(ind.get("length", 0.0)) * 10.0,
 		int(round(hp * 100.0)), int(round(sat * 100.0)), int(ind.get("generation", 0)),
@@ -1886,17 +1888,9 @@ func _template_label(ti: int) -> String:
 	return "Molly %02d" % (ti + 1)
 
 func _possible_fry_templates(sire: Dictionary, dam: Dictionary) -> Array:
-	var sg: Dictionary = sire.get("genome", {}) if sire.get("genome", null) is Dictionary else {}
-	var dg: Dictionary = dam.get("genome", {}) if dam.get("genome", null) is Dictionary else {}
-	var sa: Array = sg.get("alleles", [int(sire.get("template", 0)), int(sire.get("template", 0))]) if sg.get("alleles", null) is Array else [int(sire.get("template", 0)), int(sire.get("template", 0))]
-	var da: Array = dg.get("alleles", [int(dam.get("template", 0)), int(dam.get("template", 0))]) if dg.get("alleles", null) is Array else [int(dam.get("template", 0)), int(dam.get("template", 0))]
 	var out: Array = []
-	for a in sa:
-		for b in da:
-			for v in [int(a), int(b)]:
-				if not out.has(v):
-					out.append(v)
-	out.sort()
+	for oc in TSModel.cross_forecast(sire, dam).get("outcomes", []):
+		out.append(int(oc.get("template", 0)))
 	return out
 
 func _mood_for_ind(ind: Dictionary) -> String:
@@ -2126,12 +2120,12 @@ func _refresh_breed_forecast() -> void:
 	var tpls: Array = active_world._hybrid_templates() if active_world != null else []
 	var sl := str(tpls[int(s.get("template", 0))].get("label", "sire")) if int(s.get("template", 0)) < tpls.size() else "sire"
 	var dl := str(tpls[int(d.get("template", 0))].get("label", "dam")) if int(d.get("template", 0)) < tpls.size() else "dam"
-	var possible: Array = _possible_fry_templates(s, d)
+	var fc: Dictionary = TSModel.cross_forecast(s, d)
 	var pnames: Array = []
-	for ti in possible:
-		pnames.append(_template_label(int(ti)))
-	var raw := "Forecast: ~%d fry (litter 1–7) · dam %s\nGenetics: 1 allele from sire + 1 from dam; possible expressed types: %s. Sex 50/50.\nHealth %d%% × %d%% · satiety %d%% × %d%% · overstock %s" % [
-		litter, gravid_note, ", ".join(pnames), int(round(float(s.get("health", 1.0)) * 100.0)), int(round(float(d.get("health", 1.0)) * 100.0)),
+	for oc in fc.get("outcomes", []):
+		pnames.append("%s %.1f%%" % [_template_label(int(oc.get("template", 0))), float(oc.get("percent", 0.0))])
+	var raw := "Forecast: ~%d fry (litter 1–7) · dam %s\nGenetics (5 loci): %s · sex 50/50 · growth QTL: %s.\nHealth %d%% × %d%% · satiety %d%% × %d%% · overstock %s" % [
+		litter, gravid_note, ", ".join(pnames), str(fc.get("size_label", "medium")), int(round(float(s.get("health", 1.0)) * 100.0)), int(round(float(d.get("health", 1.0)) * 100.0)),
 		int(round(float(s.get("satiety", 1.0)) * 100.0)), int(round(float(d.get("satiety", 1.0)) * 100.0)), ("YES — fry survival reduced" if over > 0.0 else "no")]
 	breed_forecast_label.text = _wrap_card_text(raw, 94)
 	if breed_confirm_btn != null:

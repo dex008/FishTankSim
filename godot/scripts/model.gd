@@ -5,6 +5,26 @@ extends RefCounted
 # simulation, ported from src/tanks.js + src/main.js (TankSim v0.2.3).
 
 const LIBRARY_PATH := "user://tanksim_library.json"
+const COLOR_RANK := {"silver": 0, "sakura": 1, "gold": 2, "sunkist": 3, "platinum": 4, "blue": 5}
+const PATTERN_RANK := {"dalmatian": 0, "calico": 1, "solid": 2}
+const TAIL_RANK := {"lyre": 0, "veil": 1, "round": 2}
+const DORSAL_RANK := {"sail": 0, "short": 2}
+const LOCUS_KEYS := ["color", "pattern", "tail", "dorsal", "body", "size"]
+const TEMPLATE_TRAITS := [
+	{"color": "platinum", "pattern": "solid", "tail": "round", "dorsal": "short", "body": "balloon"},
+	{"color": "blue", "pattern": "solid", "tail": "round", "dorsal": "short", "body": "balloon"},
+	{"color": "sunkist", "pattern": "solid", "tail": "round", "dorsal": "short", "body": "balloon"},
+	{"color": "platinum", "pattern": "dalmatian", "tail": "veil", "dorsal": "sail", "body": "balloon"},
+	{"color": "gold", "pattern": "solid", "tail": "round", "dorsal": "short", "body": "normal"},
+	{"color": "sakura", "pattern": "solid", "tail": "round", "dorsal": "short", "body": "balloon"},
+	{"color": "calico", "pattern": "calico", "tail": "round", "dorsal": "short", "body": "balloon"},
+	{"color": "silver", "pattern": "solid", "tail": "lyre", "dorsal": "sail", "body": "normal"},
+	{"color": "silver", "pattern": "dalmatian", "tail": "round", "dorsal": "short", "body": "balloon"},
+	{"color": "gold", "pattern": "solid", "tail": "round", "dorsal": "short", "body": "normal"},
+	{"color": "sakura", "pattern": "solid", "tail": "round", "dorsal": "short", "body": "balloon"},
+	{"color": "silver", "pattern": "solid", "tail": "round", "dorsal": "short", "body": "normal"},
+	{"color": "gold", "pattern": "solid", "tail": "round", "dorsal": "short", "body": "normal"}
+]
 
 static func now_ms() -> int:
 	return int(Time.get_unix_time_from_system() * 1000.0)
@@ -76,6 +96,123 @@ static func _base36(value: int) -> String:
 		n = n / 36
 	return out
 
+static func _loci_from_template_pair(expressed_ti: int, hidden_ti: int = -1) -> Dictionary:
+	var t: Dictionary = TEMPLATE_TRAITS[clampi(expressed_ti, 0, TEMPLATE_TRAITS.size() - 1)]
+	var h: Dictionary = TEMPLATE_TRAITS[clampi(hidden_ti if hidden_ti >= 0 else expressed_ti, 0, TEMPLATE_TRAITS.size() - 1)]
+	return {
+		"color": [str(t["color"]), str(h["color"])],
+		"pattern": [str(t["pattern"]), str(h["pattern"])],
+		"tail": [str(t["tail"]), str(h["tail"])],
+		"dorsal": [str(t["dorsal"]), str(h["dorsal"])],
+		"body": [str(t["body"]), str(h["body"])],
+		"size": [0.5, 0.5]
+	}
+
+static func _normalize_loci(raw: Variant, template: int) -> Dictionary:
+	var base := _loci_from_template_pair(template)
+	if not (raw is Dictionary):
+		return base
+	for key in ["color", "pattern", "tail", "dorsal", "body"]:
+		var arr = (raw as Dictionary).get(key, null)
+		if not (arr is Array) or (arr as Array).size() != 2:
+			continue
+		var a: String = str(arr[0]); var b: String = str(arr[1])
+		var valid := false
+		if key == "color": valid = COLOR_RANK.has(a) and COLOR_RANK.has(b)
+		elif key == "pattern": valid = PATTERN_RANK.has(a) and PATTERN_RANK.has(b)
+		elif key == "tail": valid = TAIL_RANK.has(a) and TAIL_RANK.has(b)
+		elif key == "dorsal": valid = DORSAL_RANK.has(a) and DORSAL_RANK.has(b)
+		elif key == "body": valid = a in ["balloon", "normal"] and b in ["balloon", "normal"]
+		if valid:
+			base[key] = [a, b]
+	var sz = (raw as Dictionary).get("size", null)
+	if sz is Array and (sz as Array).size() == 2:
+		base["size"] = [clampf(_num_or(sz[0], 0.5), 0.0, 1.0), clampf(_num_or(sz[1], 0.5), 0.0, 1.0)]
+	return base
+
+static func individual_loci(ind: Dictionary) -> Dictionary:
+	var gd = ind.get("genome", null)
+	if gd is Dictionary and (gd as Dictionary).get("loci", null) is Dictionary:
+		return _normalize_loci((gd as Dictionary)["loci"], int(ind.get("template", 0)))
+	# Upgrade v1 genome {alleles:[expressed,hidden]} to multi-locus pairs.
+	if gd is Dictionary and (gd as Dictionary).get("alleles", null) is Array and ((gd as Dictionary)["alleles"] as Array).size() == 2:
+		var al: Array = (gd as Dictionary)["alleles"]
+		return _loci_from_template_pair(int(al[0]), int(al[1]))
+	return _loci_from_template_pair(int(ind.get("template", 0)))
+
+static func _locus_winner(pair: Array, ranks: Dictionary) -> String:
+	var a: String = str(pair[0]) if pair.size() > 0 else "silver"
+	var b: String = str(pair[1]) if pair.size() > 1 else a
+	var ra: int = int(ranks.get(a, 0))
+	var rb: int = int(ranks.get(b, 0))
+	return a if ra >= rb else b
+
+static func traits_from_loci(loci: Dictionary) -> Dictionary:
+	var color: String = _locus_winner(loci.get("color", ["silver", "silver"]), COLOR_RANK)
+	var pattern: String = _locus_winner(loci.get("pattern", ["solid", "solid"]), PATTERN_RANK)
+	var tail: String = _locus_winner(loci.get("tail", ["round", "round"]), TAIL_RANK)
+	var dorsal: String = _locus_winner(loci.get("dorsal", ["short", "short"]), DORSAL_RANK)
+	var body: String = "balloon" if ("balloon" in (loci.get("body", ["normal", "normal"]) as Array)) else "normal"
+	# Calico pattern presents as the calico composite colour phenotype.
+	if pattern == "calico":
+		color = "calico"
+	return {"color": color, "pattern": pattern, "tail": tail, "dorsal": dorsal, "body": body}
+
+static func resolve_template_from_loci(loci: Dictionary) -> int:
+	var tr := traits_from_loci(loci)
+	var best := 0
+	var best_score := -1
+	for i in range(TEMPLATE_TRAITS.size()):
+		var t: Dictionary = TEMPLATE_TRAITS[i]
+		var score := 0
+		if str(t["color"]) == str(tr["color"]): score += 3
+		if str(t["pattern"]) == str(tr["pattern"]): score += 3
+		if str(t["tail"]) == str(tr["tail"]): score += 2
+		if str(t["dorsal"]) == str(tr["dorsal"]): score += 2
+		if str(t["body"]) == str(tr["body"]): score += 2
+		if score > best_score:
+			best_score = score
+			best = i
+	return best
+
+static func _gametes(loci: Dictionary) -> Array:
+	var gs: Array = [{}]
+	for key in ["color", "pattern", "tail", "dorsal", "body"]:
+		var arr: Array = loci.get(key, ["silver", "silver"])
+		var nxt: Array = []
+		for g in gs:
+			for allele in arr:
+				var c: Dictionary = (g as Dictionary).duplicate()
+				c[key] = str(allele)
+				nxt.append(c)
+		gs = nxt
+	return gs
+
+static func cross_forecast(sire: Dictionary, dam: Dictionary) -> Dictionary:
+	var sl := individual_loci(sire)
+	var dl := individual_loci(dam)
+	var sg := _gametes(sl)
+	var dg := _gametes(dl)
+	var counts := {}
+	var total_states: int = maxi(1, sg.size() * dg.size())
+	for a in sg:
+		for b in dg:
+			var child_loci := {}
+			for key in ["color", "pattern", "tail", "dorsal", "body"]:
+				child_loci[key] = [str((a as Dictionary).get(key, "")), str((b as Dictionary).get(key, ""))]
+			var ti := resolve_template_from_loci(child_loci)
+			counts[ti] = int(counts.get(ti, 0)) + 1
+	var outcomes: Array = []
+	for ti in counts.keys():
+		var chance: float = float(counts[ti]) / float(total_states)
+		outcomes.append({"template": int(ti), "chance": chance, "percent": chance * 100.0})
+	outcomes.sort_custom(func(x, y): return float(x["chance"]) > float(y["chance"]))
+	var sz_sum := 0.0
+	for v in sl["size"]: sz_sum += float(v)
+	for v in dl["size"]: sz_sum += float(v)
+	var size_score: float = sz_sum / 4.0
+	return {"outcomes": outcomes, "size_score": size_score, "size_label": ("large" if size_score >= 0.62 else ("small" if size_score <= 0.38 else "medium"))}
+
 static func _make_starter_individuals(total: int) -> Array:
 	var out: Array = []
 	if total <= 0:
@@ -84,10 +221,10 @@ static func _make_starter_individuals(total: int) -> Array:
 	# Default stocking: two adult pairs (2 males + 2 females) of mollies.
 	# Pair A: platinum female + blue-electric male; Pair B: gold male + sunkist female.
 	var pairs := [
-		{"template": 0, "sex": "F", "length": 0.64, "alleles": [0, 5]},
-		{"template": 1, "sex": "M", "length": 0.60, "alleles": [1, 4]},
-		{"template": 4, "sex": "M", "length": 0.60, "alleles": [4, 3]},
-		{"template": 2, "sex": "F", "length": 0.62, "alleles": [2, 6]}
+		{"template": 0, "sex": "F", "length": 0.64, "loci": {"color": ["platinum", "sakura"], "pattern": ["solid", "calico"], "tail": ["round", "veil"], "dorsal": ["short", "sail"], "body": ["balloon", "normal"], "size": [0.45, 0.55]}},
+		{"template": 1, "sex": "M", "length": 0.60, "loci": {"color": ["blue", "gold"], "pattern": ["solid", "dalmatian"], "tail": ["round", "lyre"], "dorsal": ["short", "short"], "body": ["balloon", "normal"], "size": [0.50, 0.60]}},
+		{"template": 4, "sex": "M", "length": 0.60, "loci": {"color": ["gold", "silver"], "pattern": ["solid", "dalmatian"], "tail": ["round", "veil"], "dorsal": ["short", "sail"], "body": ["normal", "normal"], "size": [0.50, 0.55]}},
+		{"template": 2, "sex": "F", "length": 0.62, "loci": {"color": ["sunkist", "gold"], "pattern": ["solid", "calico"], "tail": ["round", "lyre"], "dorsal": ["short", "sail"], "body": ["balloon", "balloon"], "size": [0.45, 0.50]}}
 	]
 	for i in range(pairs.size()):
 		var a: Dictionary = pairs[i]
@@ -99,7 +236,7 @@ static func _make_starter_individuals(total: int) -> Array:
 			"adult_length": 0.62, "health": 1.0, "alive": true, "parents": [],
 			"generation": 0, "gravid_days": 0.0, "gravid_sire": "", "breed_cooldown": 0.0,
 			"color_boost": 0.0, "growth_boost": 0.0, "satiety": 1.0,
-			"genome": {"alleles": [int(a["alleles"][0]), int(a["alleles"][1])]},
+			"genome": {"loci": (a["loci"] as Dictionary).duplicate(true)},
 			"lifespan_days": 80.0 + float((i * 7) % 20)
 		})
 	return out
@@ -290,13 +427,7 @@ static func sanitize_record(record: Dictionary) -> Dictionary:
 				ind["stage"] = "adult"
 			ind["alive"] = bool(ind.get("alive", true))
 			ind["template"] = clampi(int(_num_or(ind.get("template", 0), 0.0)), 0, TSData.STARTER_ARCHETYPES.size() - 1)
-			var gd = ind.get("genome", null)
-			if not (gd is Dictionary) or not ((gd as Dictionary).get("alleles", null) is Array) or ((gd as Dictionary)["alleles"] as Array).size() != 2:
-				ind["genome"] = {"alleles": [int(ind["template"]), int(ind["template"])]}
-			else:
-				var ga0: int = int(_num_or((gd as Dictionary)["alleles"][0], float(ind["template"])))
-				var ga1: int = int(_num_or((gd as Dictionary)["alleles"][1], float(ind["template"])))
-				ind["genome"]["alleles"] = [clampi(ga0, 0, TSData.STARTER_ARCHETYPES.size() - 1), clampi(ga1, 0, TSData.STARTER_ARCHETYPES.size() - 1)]
+			ind["genome"] = {"loci": individual_loci(ind)}
 			ind["age_days"] = maxf(0.0, _num_or(ind.get("age_days", 0.0), 0.0))
 			ind["length"] = clampf(_num_or(ind.get("length", 0.3), 0.3), 0.10, 1.0)
 			ind["adult_length"] = clampf(_num_or(ind.get("adult_length", 0.62), 0.62), 0.35, 0.95)
@@ -791,7 +922,7 @@ static func add_fish(record: Dictionary, template_index: int = -1, sex_override:
 		"adult_length": 0.62, "health": 0.95, "alive": true, "parents": [],
 		"generation": 0, "gravid_days": 0.0, "gravid_sire": "", "breed_cooldown": 0.0,
 		"color_boost": 0.0, "growth_boost": 0.0, "satiety": 1.0,
-		"genome": {"alleles": [ti, ti]},
+		"genome": {"loci": _loci_from_template_pair(ti)},
 		"lifespan_days": 88.0 + float(randi() % 14)
 	}
 	(record["individuals"] as Array).append(ind)
@@ -897,25 +1028,35 @@ static func advance_life(record: Dictionary, days: float) -> Dictionary:
 					var litter: int = clampi(2 + int(health * 4.0) - int(over * 5.0), 1, 7)
 					for b in range(litter):
 						var hb: int = int(absf(float(hash(str(ind["id"]) + str(b) + str(int(record["simTimeHours"]))))))
-						var sg: Dictionary = sire.get("genome", {}) if sire.get("genome", null) is Dictionary else {}
-						var dg: Dictionary = ind.get("genome", {}) if ind.get("genome", null) is Dictionary else {}
-						var sa: Array = sg.get("alleles", [int(sire["template"]), int(sire["template"])]) if sg.get("alleles", null) is Array else [int(sire["template"]), int(sire["template"])]
-						var da: Array = dg.get("alleles", [int(ind["template"]), int(ind["template"])]) if dg.get("alleles", null) is Array else [int(ind["template"]), int(ind["template"])]
-						var allele_s: int = int(sa[int(absf(float(hb / 3))) % 2])
-						var allele_d: int = int(da[int(absf(float(hb / 11))) % 2])
-						var tmpl: int = allele_s if (hb / 5) % 2 == 0 else allele_d
+						var sloci := individual_loci(sire)
+						var dlocl := individual_loci(ind)
+						var child_loci := {}
+						for lk in ["color", "pattern", "tail", "dorsal", "body"]:
+							var sa: Array = sloci.get(lk, ["", ""])
+							var da: Array = dlocl.get(lk, ["", ""])
+							var ia: int = int(absf(float(hash(str(ind["id"]) + str(b) + lk + "s")))) % 2
+							var ib: int = int(absf(float(hash(str(ind["id"]) + str(b) + lk + "d")))) % 2
+							child_loci[lk] = [str(sa[ia]), str(da[ib])]
+						var ssz: Array = sloci.get("size", [0.5, 0.5])
+						var dsz: Array = dlocl.get("size", [0.5, 0.5])
+						var ssz_pick: float = float(ssz[int(absf(float(hb / 3))) % 2])
+						var dsz_pick: float = float(dsz[int(absf(float(hb / 11))) % 2])
+						child_loci["size"] = [ssz_pick, dsz_pick]
+						var tmpl: int = resolve_template_from_loci(child_loci)
+						var sz_score: float = (ssz_pick + dsz_pick) * 0.5
+						var adult_len: float = clampf((float(ind.get("adult_length", 0.62)) + float(sire.get("adult_length", 0.62))) * 0.5 * (0.88 + 0.24 * sz_score), 0.45, 0.78)
 						var child := {
 							"id": ("i%s_%d" % [_base36(hb % 46656), inds.size() + new_births.size()]),
 							"template": tmpl, "name": "Fry %d" % (new_births.size() + 1),
 							"sex": "M" if (hb / 7) % 2 == 0 else "F", "stage": "fry",
 							"age_days": 0.0, "length": 0.165,
-							"adult_length": clampf((float(ind.get("adult_length", 0.62)) + float(sire.get("adult_length", 0.62))) * 0.5, 0.45, 0.75),
+							"adult_length": adult_len,
 							"health": 0.9, "alive": true, "parents": [str(ind["id"]), str(sire["id"])],
 							"generation": maxi(int(ind.get("generation", 0)), int(sire.get("generation", 0))) + 1,
 							"gravid_days": 0.0, "gravid_sire": "", "breed_cooldown": 0.0,
 							"color_boost": float(ind.get("color_boost", 0.0)) * 0.5, "growth_boost": float(ind.get("growth_boost", 0.0)) * 0.5,
 							"satiety": 1.0,
-							"genome": {"alleles": [allele_s, allele_d]},
+							"genome": {"loci": child_loci},
 							"lifespan_days": 80.0 + float(hb % 20)
 						}
 						new_births.append(child)

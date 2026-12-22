@@ -74,13 +74,23 @@ func _run() -> void:
 	var log: Array = pr["sim"].get("breedingLog", [])
 	_check(int(pe["births"]) > 0 and not log.is_empty() and str(log[log.size() - 1].get("sire_id", "")) == pm and str(log[log.size() - 1].get("dam_id", "")) == pf, "chosen sire/dam produce fry and breeding log records them")
 	var last_child: Dictionary = (pr["individuals"] as Array)[(pr["individuals"] as Array).size() - 1]
-	var ca: Array = last_child["genome"]["alleles"]
 	var sire_rec := {}
 	var dam_rec := {}
 	for ind in pr["individuals"]:
 		if str(ind.get("id", "")) == pm: sire_rec = ind
 		if str(ind.get("id", "")) == pf: dam_rec = ind
-	_check(ca.size() == 2 and (sire_rec["genome"]["alleles"] as Array).has(int(ca[0])) and (dam_rec["genome"]["alleles"] as Array).has(int(ca[1])), "child inherits one allele from sire and one from dam")
+	var cloci: Dictionary = last_child["genome"]["loci"]
+	var sloci := TSModel.individual_loci(sire_rec)
+	var dloc := TSModel.individual_loci(dam_rec)
+	var loci_ok: bool = cloci.size() >= 6
+	for lk in ["color", "pattern", "tail", "dorsal", "body", "size"]:
+		loci_ok = loci_ok and (sloci[lk] as Array).has(cloci[lk][0]) and (dloc[lk] as Array).has(cloci[lk][1])
+	_check(loci_ok, "child inherits one allele per multi-locus gene from each parent")
+	var fc := TSModel.cross_forecast(sire_rec, dam_rec)
+	var psum := 0.0
+	for oc in fc["outcomes"]:
+		psum += float(oc["percent"])
+	_check((fc["outcomes"] as Array).size() >= 2 and absf(psum - 100.0) < 0.01, "cross forecast probabilities sum to 100%% across %d outcomes" % (fc["outcomes"] as Array).size())
 	_check(int(pr["sim"].get("discovered", {}).size()) >= 4, "strain discoveries persist after breeding")
 	var child: Dictionary = {}
 	for ind in fam["individuals"]:
