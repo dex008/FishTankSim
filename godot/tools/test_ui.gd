@@ -178,6 +178,18 @@ func _run() -> void:
 	check(main._editor_items().is_empty() and main.active_world.custom_nodes.is_empty(), "Clear all restores procedural preset layout")
 	main._close_editor()
 	check(not main.editor_panel.visible and main.stats_panel.visible, "Closing Aquascape Editor restores HUD panels")
+	main.active_record["sim"]["coins"] = 0
+	main._open_daily_panel()
+	check(main.daily_panel.visible and main.daily_missions_box.get_child_count() == 3 and main.daily_summary_label.text.contains("Coins"), "Daily panel shows 3 missions, coins and streak")
+	for dk in ["feed", "water", "dose", "add", "birth"]:
+		TSModel.daily_progress(main.active_record, dk, 2 if dk == "feed" else 1)
+	main._refresh_daily_panel()
+	main._on_daily_claim(0)
+	check(int(main.active_record["sim"].get("coins", 0)) > 0 and bool(main.active_record["sim"]["dailyMissions"][0]["claimed"]), "Claiming completed daily mission awards coins")
+	main.active_record["sim"]["coins"] = 100
+	main._on_daily_buy("polish")
+	check(int(main.active_record["sim"]["coins"]) == 70, "Care shop purchase deducts coins")
+	main.daily_panel.visible = false
 	check(main.food_opt != null and main.food_opt.item_count == 9, "food selector lists Mixed variety + 8 foods")
 	main._on_food_selected(7)
 	check(main.food_choice == "daphnia" and str(main.food_ids[7]) == "daphnia", "selecting daphnia sets the next feed type")

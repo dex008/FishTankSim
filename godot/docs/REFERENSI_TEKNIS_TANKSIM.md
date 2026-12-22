@@ -176,6 +176,23 @@ substep; mode 1s=6h adalah perkiraan.
   `sim.discovered`; dipanggil saat create, kelahiran, reset, dan saat membuka
   Breeder/Collection.
 
+### 5.5 Daily Care & ekonomi (Stage 57)
+- `TSModel.ensure_daily_missions(record, date)` membuat 3 misi harian dari hash
+  tanggal (feed target2 reward15, water target1 reward20, satu rotasi
+  dose/add/birth). State `sim.dailyDate/dailyMissions/dailyProgress/
+  dailyBonusClaimed/coins/careStreak/lastClaimDayNum`.
+- `daily_progress(record,key,amount,date)` dipanggil dari feed, water change,
+  add fish, fertilizer/root tabs, dan kelahiran.
+- `daily_claim(record,index,date)` memvalidasi progress, menambah koin + bonus
+  semua misi (+20) + streak bonus (min(streak×2,20)); streak memakai nomor hari
+  UTC dari tanggal misi.
+- `SHOP_ITEMS` dan `buy_shop_item`: polish 30 (NH3/NO2 ×.6, NO3 ×.7, O2 +.6),
+  tonic 35 (health +.10 semua hidup), colorboost 40 (colour/growth +.05).
+- UI Daily di title bar: `_open_daily_panel`, `_ensure_daily_panel`,
+  `_refresh_daily_panel` (rebuild baris misi+shop), `_on_daily_claim`,
+  `_on_daily_buy`, `_daily_after_action`. Refresh otomatis saat tanggal berubah
+  di `_tick_active`.
+
 ## 6. World 3D (`scripts/world.gd`)
 
 - `TSWorld.build(record)` membangun tank: kaca, substrat ber-height map

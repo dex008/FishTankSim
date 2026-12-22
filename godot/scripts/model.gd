@@ -1131,6 +1131,110 @@ static func clear_breed_pair(record: Dictionary) -> void:
 	if record["sim"].get("breedPair", null) is Dictionary:
 		record["sim"].erase("breedPair")
 
+# ------------------------------------------------------------------ daily care / economy
+
+const SHOP_ITEMS := {
+	"polish": {"label": "Water polish", "cost": 30, "desc": "Lowers NH₃/NO₂/NO₃ by 30–40% and raises O₂."},
+	"tonic": {"label": "Health tonic", "cost": 35, "desc": "All living fish gain +10% health."},
+	"colorboost": {"label": "Colour & growth feed", "cost": 40, "desc": "All living fish gain +5% colour and growth boost."}
+}
+
+static func daily_date() -> String:
+	return Time.get_date_string_from_system()
+
+static func ensure_daily_missions(record: Dictionary, date: String = "") -> bool:
+	var d: String = date if not date.is_empty() else daily_date()
+	var sim: Dictionary = record["sim"]
+	if str(sim.get("dailyDate", "")) == d and sim.get("dailyMissions", null) is Array and not (sim["dailyMissions"] as Array).is_empty():
+		return false
+	var h: int = int(absf(float(hash(d))))
+	var extras := ["dose", "add", "birth"]
+	var pick: String = extras[h % extras.size()]
+	var missions: Array = [
+		{"id": "feed", "key": "feed", "label": "Feed the fish twice", "target": 2, "reward": 15, "claimed": false},
+		{"id": "water", "key": "water", "label": "Change water once", "target": 1, "reward": 20, "claimed": false}
+	]
+	if pick == "dose":
+		missions.append({"id": "dose", "key": "dose", "label": "Dose fertilizer or root tabs once", "target": 1, "reward": 12, "claimed": false})
+	elif pick == "add":
+		missions.append({"id": "add", "key": "add", "label": "Add one new fish", "target": 1, "reward": 18, "claimed": false})
+	else:
+		missions.append({"id": "birth", "key": "birth", "label": "Welcome a newborn fry", "target": 1, "reward": 30, "claimed": false})
+	sim["dailyDate"] = d
+	sim["dailyMissions"] = missions
+	sim["dailyProgress"] = {}
+	sim["dailyBonusClaimed"] = false
+	if not sim.has("coins"): sim["coins"] = 0
+	if not sim.has("careStreak"): sim["careStreak"] = 0
+	if not sim.has("lastClaimDayNum"): sim["lastClaimDayNum"] = -999
+	return true
+
+static func daily_progress(record: Dictionary, key: String, amount: int = 1, date: String = "") -> void:
+	ensure_daily_missions(record, date)
+	var prog: Dictionary = record["sim"].get("dailyProgress", {}) if record["sim"].get("dailyProgress", null) is Dictionary else {}
+	prog[key] = int(prog.get(key, 0)) + amount
+	record["sim"]["dailyProgress"] = prog
+
+static func daily_claim(record: Dictionary, index: int, date: String = "") -> Dictionary:
+	ensure_daily_missions(record, date)
+	var sim: Dictionary = record["sim"]
+	var ms: Array = sim.get("dailyMissions", [])
+	if index < 0 or index >= ms.size():
+		return {"ok": false, "reason": "Invalid mission"}
+	var m: Dictionary = ms[index]
+	if bool(m.get("claimed", false)):
+		return {"ok": false, "reason": "Already claimed"}
+	var prog: Dictionary = sim.get("dailyProgress", {})
+	if int(prog.get(str(m.get("key", "")), 0)) < int(m.get("target", 1)):
+		return {"ok": false, "reason": "Mission not complete yet"}
+	m["claimed"] = true
+	var reward: int = int(m.get("reward", 10))
+	var bonus := 0
+	var streak_bonus := 0
+	var d: String = date if not date.is_empty() else str(sim.get("dailyDate", daily_date()))
+	var day_num: int = int(floor(Time.get_unix_time_from_datetime_string(d + "T12:00:00") / 86400.0))
+	var last_num: int = int(sim.get("lastClaimDayNum", -999))
+	if last_num != day_num:
+		var streak: int = int(sim.get("careStreak", 0))
+		streak = streak + 1 if last_num == day_num - 1 else 1
+		sim["careStreak"] = streak
+		sim["lastClaimDayNum"] = day_num
+		streak_bonus = mini(streak * 2, 20)
+		sim["coins"] = int(sim.get("coins", 0)) + streak_bonus
+	var all_claimed := true
+	for mm in ms:
+		if not bool(mm.get("claimed", false)):
+			all_claimed = false
+	if all_claimed and not bool(sim.get("dailyBonusClaimed", false)):
+		sim["dailyBonusClaimed"] = true
+		bonus = 20
+	sim["coins"] = int(sim.get("coins", 0)) + reward + bonus
+	return {"ok": true, "reward": reward, "bonus": bonus, "streak_bonus": streak_bonus, "coins": int(sim.get("coins", 0)), "streak": int(sim.get("careStreak", 0))}
+
+static func buy_shop_item(record: Dictionary, item_id: String) -> Dictionary:
+	if not SHOP_ITEMS.has(item_id):
+		return {"ok": false, "reason": "Unknown item"}
+	var sim: Dictionary = record["sim"]
+	var cost: int = int(SHOP_ITEMS[item_id]["cost"])
+	if int(sim.get("coins", 0)) < cost:
+		return {"ok": false, "reason": "Not enough care coins"}
+	sim["coins"] = int(sim.get("coins", 0)) - cost
+	if item_id == "polish":
+		sim["nh3"] = float(sim.get("nh3", 0.0)) * 0.6
+		sim["no2"] = float(sim.get("no2", 0.0)) * 0.6
+		sim["no3"] = float(sim.get("no3", 0.0)) * 0.7
+		sim["o2"] = minf(9.2, float(sim.get("o2", 7.5)) + 0.6)
+	elif item_id == "tonic":
+		for ind in record.get("individuals", []):
+			if ind is Dictionary and bool(ind.get("alive", true)):
+				ind["health"] = minf(1.0, float(ind.get("health", 1.0)) + 0.10)
+	elif item_id == "colorboost":
+		for ind in record.get("individuals", []):
+			if ind is Dictionary and bool(ind.get("alive", true)):
+				ind["color_boost"] = clampf(float(ind.get("color_boost", 0.0)) + 0.05, 0.0, 1.0)
+				ind["growth_boost"] = clampf(float(ind.get("growth_boost", 0.0)) + 0.05, 0.0, 1.0)
+	return {"ok": true, "coins": int(sim["coins"]), "cost": cost}
+
 static func dose_liquid_fertilizer(record: Dictionary) -> void:
 	var sim: Dictionary = record["sim"]
 	sim["fert"] = minf(1.0, float(sim["fert"]) + 0.45)

@@ -785,3 +785,7 @@ These are visual/scope differences, not missing simulator logic:
   template, exact percentage cross forecast (1024 states), full Fish Card
   loci display and automatic upgrade of v1 genomes. Lifecycle 31/0. Details:
   [genetics_v2_stage56.md](docs/genetics_v2_stage56.md).
+- Stage 57 (2026-12-22): **Daily Care**—Daily button panel with 3 rotating
+  daily missions, claimable coins, all-mission bonus, care streak, and Care
+  Shop (water polish, health tonic, colour/growth feed). Lifecycle 34/0.
+  Details: [daily_economy_stage57.md](docs/daily_economy_stage57.md).

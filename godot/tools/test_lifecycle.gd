@@ -169,6 +169,20 @@ func _run() -> void:
 		TSModel.advance_life(fed, 2.0)
 	_check(bool(fedfish["alive"]) and float(fedfish["health"]) > 0.8 and float(fedfish["satiety"]) > 0.2, "fed every other day keeps fish alive and healthy")
 	_check(absf(float(TSData.TIME_SPEEDS[0]) - 1.0 / 60.0) < 0.00001 and TSData.TIME_SPEED_LABELS[0] == "1m=1d", "time scale includes 1 real minute = 1 simulated day")
+	var eco := TSModel.create_tank_record("standard40")
+	TSModel.ensure_daily_missions(eco, "2026-12-20")
+	_check((eco["sim"]["dailyMissions"] as Array).size() == 3, "daily care generates 3 missions")
+	for ddk in ["feed", "water", "dose", "add", "birth"]:
+		TSModel.daily_progress(eco, ddk, 2 if ddk == "feed" else 1, "2026-12-20")
+	var claim1 := TSModel.daily_claim(eco, 0, "2026-12-20")
+	TSModel.daily_claim(eco, 1, "2026-12-20")
+	TSModel.daily_claim(eco, 2, "2026-12-20")
+	_check(bool(claim1.get("ok", false)) and int(eco["sim"]["coins"]) >= 55 and int(eco["sim"]["careStreak"]) == 1, "daily claim awards coins + all-mission bonus + streak 1")
+	TSModel.ensure_daily_missions(eco, "2026-12-21")
+	for ddk in ["feed", "water", "dose", "add", "birth"]:
+		TSModel.daily_progress(eco, ddk, 2 if ddk == "feed" else 1, "2026-12-21")
+	TSModel.daily_claim(eco, 0, "2026-12-21")
+	_check(int(eco["sim"]["careStreak"]) == 2, "claiming on the next day increments care streak to 2")
 
 	print("[test_lifecycle] checks=%d fails=%d" % [checks, fails])
 	quit(1 if fails > 0 else 0)

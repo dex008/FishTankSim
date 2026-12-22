@@ -56,6 +56,7 @@ Dokumen utama:
 - [Stage 53 — Breeder Mode v1](breeder_mode_v1_stage53.md)
 - [Stage 54 — Genetics v1, Strain Collection Book, migrasi roster](genetics_collection_stage54.md)
 - [Stage 56 — Genetics v2 (multi-lokus + QTL ukuran)](genetics_v2_stage56.md)
+- [Stage 57 — Daily Care, streak, koin, Care Shop](daily_economy_stage57.md)
 
 ## Audio & aliran filter
 - [Stage 42 — Sound manager + visible filter flow](sound_filterflow_stage42.md)

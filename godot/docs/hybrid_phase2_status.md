@@ -92,6 +92,7 @@ Previews:
 - [Stage-54 Genetics v1 (two-allele inheritance), Strain Collection Book, starter roster migration/reset](genetics_collection_stage54.md)
 - [Stage-55 Aquascape Editor v1: custom batu/kayu/tanaman per tank](aquascape_editor_stage55.md)
 - [Stage-56 Genetics v2: 5 loci + size QTL, phenotype resolver, percentage forecast](genetics_v2_stage56.md)
+- [Stage-57 Daily Care: daily missions, streak, coins, Care Shop](daily_economy_stage57.md)
 
 ## Dokumentasi lengkap
 - [Panduan Pengguna TankSim (Bahasa Indonesia)](PANDUAN_PENGGUNA_TANKSIM.md)

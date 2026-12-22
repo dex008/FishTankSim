@@ -361,7 +361,25 @@ mengembalikan O₂/CO₂/pH/temp ke kisaran normal, dan memberi +18 Care XP.
 
 ---
 
-## 10. Onboarding FIRST AQUARIUM
+## 10. Daily Care, streak, koin, dan Care Shop
+
+Tombol **Daily** di title bar membuka panel **DAILY CARE**:
+- 3 misi harian (reset tiap tanggal nyata):
+  - **Feed the fish twice** — +15 koin
+  - **Change water once** — +20 koin
+  - Tantangan ketiga berotasi: dose fertilizer/root tabs (+12), add one new
+    fish (+18), atau welcome a newborn fry (+30).
+- Progress muncul otomatis (`1 / 2`, dst.); setelah target tercapai tombol
+  berubah menjadi **Claim +N**. Semua 3 misi diklaim memberi **+20 bonus koin**.
+- **Care streak**: klaim pertama di hari berurutan menaikkan streak; bonus
+  min(streak×2, 20) koin per hari klaim pertama. Gap mereset streak ke 1.
+- **Coins** dipakai di **Care Shop**:
+  - Water polish (30): NH₃/NO₂ ×0.6, NO₃ ×0.7, O₂ +0.6.
+  - Health tonic (35): semua ikan hidup +10% health.
+  - Colour & growth feed (40): semua ikan hidup +5% colour & growth boost.
+- Shop hanya boost opsional; semua care action gratis tetap tersedia.
+
+## 11. Onboarding FIRST AQUARIUM
 
 Panel hijau di kanan atas (bisa di-drag/collapse; tombol **Missions** show/hide):
 1. Feed the fish once
@@ -384,7 +402,7 @@ Setelah selesai:
 
 ---
 
-## 11. Audio dan Settings
+## 12. Audio dan Settings
 
 Tombol **Graphics** di title bar membuka panel Settings:
 
@@ -412,7 +430,7 @@ Tombol **Graphics** di title bar membuka panel Settings:
 
 ---
 
-## 12. Library, save, backup, dan reset
+## 13. Library, save, backup, dan reset
 
 - Semua tank disimpan di `user://tanksim_library.json`; pengaturan grafis/audio
   di `user://tanksim_graphics.cfg`.
@@ -427,7 +445,7 @@ Tombol **Graphics** di title bar membuka panel Settings:
 
 ---
 
-## 13. Android & tampilan mobile
+## 14. Android & tampilan mobile
 
 - Font UI Android diskalakan **1.55×** untuk semua label (termasuk override
   10–12px) dan panel diperlebar; teks terbaca di layar 2436×1080.
@@ -441,7 +459,7 @@ Tombol **Graphics** di title bar membuka panel Settings:
 
 ---
 
-## 14. Tips bermain
+## 15. Tips bermain
 
 1. Mulai default 1m=1d; beri pakan tiap 1–2 hari simulasi. Jangan biarkan
    satiety di bawah 25%.
@@ -456,7 +474,7 @@ Tombol **Graphics** di title bar membuka panel Settings:
 
 ---
 
-## 15. Batasan yang diketahui (jujur)
+## 16. Batasan yang diketahui (jujur)
 
 - Genetika v2 memakai 5 lokus + QTL ukuran dan forecast persentase; visual
   tetap template terdekat dari 13 tipe (belum model pigmen kontinu), belum ada

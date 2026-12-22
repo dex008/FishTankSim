@@ -203,6 +203,11 @@ var editor_drag_id := ""
 var editor_hidden_panels: Array = []
 var editor_palette_buttons: Array = []
 var btn_editor: Button
+var daily_panel: PanelContainer
+var daily_summary_label: Label
+var daily_missions_box: VBoxContainer
+var daily_shop_box: VBoxContainer
+var daily_hint_label: Label
 
 var care_panel: PanelContainer
 var care_list_vbox: VBoxContainer
@@ -462,6 +467,7 @@ func _tick_active(step: bool) -> void:
 			_set_msg("Life cycle: " + ", ".join(bits) + ". %s" % ("Water is foul from overstocking — reduce fish or upgrade filtration." if float(life["over"]) > 0.0 else ""))
 		if int(life["births"]) > 0:
 			_complete_mission("fry")
+			TSModel.daily_progress(active_record, "birth", int(life["births"]))
 	var stxt: String = str(fish_status.get("text", ""))
 	if stxt.contains("hungry") or stxt.contains("STARVING"):
 		if not _hunger_warned and sound != null:
@@ -471,6 +477,8 @@ func _tick_active(step: bool) -> void:
 		_hunger_warned = false
 	if float(plant_summary.get("avg", 0.0)) >= 0.80:
 		_complete_mission("plants")
+	if TSModel.ensure_daily_missions(active_record) and daily_panel != null and daily_panel.visible:
+		_refresh_daily_panel()
 	_update_stats_ui()
 	_refresh_fish_card()
 	if care_open:
@@ -500,6 +508,8 @@ func _on_feed_pressed() -> void:
 	var lvl_txt: String = " · LEVEL UP! Lv %d" % int(reward["level"]) if bool(reward["leveled_up"]) else ""
 	_set_msg("Fed! %s — colour +%.0f%%, growth potential +%.0f%% · +%d Care XP%s" % [fname, float(eff["color"]) * 100.0, float(eff["growth"]) * 100.0, 12 if not bool(TSModel.stocking_status(active_record)["over"]) else 2, lvl_txt])
 	_complete_mission("feed")
+	TSModel.daily_progress(active_record, "feed")
+	_daily_after_action()
 	_tick_active(false)
 	_persist(true)
 
@@ -675,6 +685,8 @@ func _confirm_add_fish() -> void:
 	var label: String = str(add_fish_templates[ti].get("label", "Molly")) if ti < add_fish_templates.size() else "Molly"
 	_set_msg("Added %s at %d days (%s). Stocking %.1f / %.1f — %s." % [label, int(round(age)), TSModel.stage_for_age(age), float(st["load"]), float(st["capacity"]), str(st["label"])])
 	_complete_mission("add")
+	TSModel.daily_progress(active_record, "add")
+	_daily_after_action()
 	if add_fish_panel != null:
 		add_fish_panel.visible = false
 	_persist(true)
@@ -696,6 +708,8 @@ func _on_water_change_pressed() -> void:
 	var lvl_txt: String = " · LEVEL UP! Lv %d" % int(reward["level"]) if bool(reward["leveled_up"]) else ""
 	_set_msg("Water change %.0f%%: NH₃ %.3f, NO₃ %.2f · +18 Care XP%s" % [water_pct, float(active_record["sim"]["nh3"]), float(active_record["sim"]["no3"]), lvl_txt])
 	_complete_mission("water")
+	TSModel.daily_progress(active_record, "water")
+	_daily_after_action()
 	_persist(true)
 
 func _on_rehome_pressed() -> void:
@@ -768,6 +782,8 @@ func _on_fert_pressed() -> void:
 		return
 	wake()
 	TSModel.dose_liquid_fertilizer(active_record)
+	TSModel.daily_progress(active_record, "dose")
+	_daily_after_action()
 	var rw := TSModel.add_care_xp(active_record, 8.0)
 	_set_msg("Liquid fertilizer dosed — nutrients up · +8 Care XP%s" % (" · LEVEL UP!" if bool(rw["leveled_up"]) else ""))
 	_tick_active(false)
@@ -967,6 +983,8 @@ func _on_care_fert() -> void:
 		return
 	wake()
 	TSModel.dose_liquid_fertilizer(active_record)
+	TSModel.daily_progress(active_record, "dose")
+	_daily_after_action()
 	var rw := TSModel.add_care_xp(active_record, 8.0)
 	_set_msg("Liquid fertilizer dosed — nutrients up · +8 Care XP%s" % (" · LEVEL UP!" if bool(rw["leveled_up"]) else ""))
 	_tick_active(false)
@@ -977,6 +995,8 @@ func _on_care_root() -> void:
 		return
 	wake()
 	TSModel.add_root_tabs(active_record)
+	TSModel.daily_progress(active_record, "dose")
+	_daily_after_action()
 	var rw := TSModel.add_care_xp(active_record, 8.0)
 	_set_msg("Root tabs pushed under the root feeders — nutrients up · +8 Care XP%s" % (" · LEVEL UP!" if bool(rw["leveled_up"]) else ""))
 	_tick_active(false)
@@ -1408,6 +1428,12 @@ func _build_title() -> void:
 	btn_editor.add_theme_font_size_override("font_size", 12)
 	btn_editor.pressed.connect(_open_editor)
 	tools.add_child(btn_editor)
+	var btn_daily := Button.new()
+	btn_daily.text = "Daily"
+	btn_daily.custom_minimum_size = Vector2(62, 28)
+	btn_daily.add_theme_font_size_override("font_size", 12)
+	btn_daily.pressed.connect(_open_daily_panel)
+	tools.add_child(btn_daily)
 	var help := _make_label("Drag to look · Scroll / pinch or ± to zoom · F fullscreen · S screensaver · idle 60s auto-hides", 11, MUTED_COLOR)
 	help.modulate.a = 0.85
 	title_block.add_child(help)
@@ -2519,6 +2545,125 @@ func _refresh_editor_ui() -> void:
 	else:
 		editor_selection_label.text = "Selected: none (pick an object in the palette)"
 	editor_status_label.text = "Placed objects: %d  ·  layout: %s" % [_editor_items().size(), ("CUSTOM" if not _editor_items().is_empty() else "PRESET")]
+
+func _open_daily_panel() -> void:
+	if active_record.is_empty():
+		return
+	_ensure_daily_panel()
+	TSModel.ensure_daily_missions(active_record)
+	_refresh_daily_panel()
+	var vp := get_viewport().get_visible_rect().size
+	daily_panel.size = Vector2(minf(560.0, vp.x - 24.0), minf(700.0, vp.y - 30.0))
+	daily_panel.reset_size()
+	var actual: Vector2 = daily_panel.size
+	daily_panel.position = Vector2(maxf(4.0, (vp.x - actual.x) * 0.5), maxf(4.0, (vp.y - actual.y) * 0.5))
+	daily_panel.visible = true
+	wake()
+
+func _ensure_daily_panel() -> void:
+	if daily_panel != null:
+		return
+	daily_panel = PanelContainer.new()
+	daily_panel.visible = false
+	daily_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	daily_panel.add_theme_stylebox_override("panel", _sb(Color(0.045, 0.075, 0.085, 0.985), Color(1.0, 0.82, 0.42, 0.55), 12, 1, Vector4(14, 14, 12, 12)))
+	hud_root.add_child(daily_panel)
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 6); daily_panel.add_child(v)
+	var head := HBoxContainer.new(); v.add_child(head)
+	var title := _make_label("DAILY CARE", 17, Color(1.0, 0.90, 0.64))
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.mouse_filter = Control.MOUSE_FILTER_STOP; title.mouse_default_cursor_shape = Control.CURSOR_MOVE
+	title.gui_input.connect(_on_drag_header_gui_input.bind(daily_panel)); head.add_child(title)
+	var x := Button.new(); x.text = "Close"; x.custom_minimum_size = Vector2(68, 32); x.pressed.connect(func(): daily_panel.visible = false); head.add_child(x)
+	daily_summary_label = _make_label("", 13, Color(0.88, 1.0, 0.80))
+	v.add_child(daily_summary_label)
+	v.add_child(_make_label("DAILY MISSIONS — reset each real day", 10, Color(0.74, 0.90, 1.0)))
+	daily_missions_box = VBoxContainer.new(); daily_missions_box.add_theme_constant_override("separation", 5)
+	v.add_child(daily_missions_box)
+	v.add_child(_make_label("CARE SHOP — spend coins on optional boosts", 10, Color(1.0, 0.86, 0.62)))
+	daily_shop_box = VBoxContainer.new(); daily_shop_box.add_theme_constant_override("separation", 5)
+	v.add_child(daily_shop_box)
+	daily_hint_label = _make_label("Earn coins by claiming daily missions. Streak bonus grows up to +20 coins/day. Shop items never block free care actions.", 9, MUTED_COLOR)
+	v.add_child(daily_hint_label)
+	_scale_ui_fonts(daily_panel)
+
+func _refresh_daily_panel() -> void:
+	if daily_panel == null or active_record.is_empty():
+		return
+	var sim: Dictionary = active_record["sim"]
+	TSModel.ensure_daily_missions(active_record)
+	var ms: Array = sim.get("dailyMissions", [])
+	var prog: Dictionary = sim.get("dailyProgress", {}) if sim.get("dailyProgress", null) is Dictionary else {}
+	daily_summary_label.text = "Coins: %d  ·  Care streak: %d day%s  ·  %s" % [int(sim.get("coins", 0)), int(sim.get("careStreak", 0)), ("" if int(sim.get("careStreak", 0)) == 1 else "s"), str(sim.get("dailyDate", ""))]
+	for ch in daily_missions_box.get_children():
+		daily_missions_box.remove_child(ch); ch.queue_free()
+	for i in range(ms.size()):
+		var m: Dictionary = ms[i]
+		var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 6)
+		var lab := _make_label(str(m.get("label", "Mission")), 11, Color(0.86, 0.95, 1.0))
+		lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(lab)
+		var cur: int = int(prog.get(str(m.get("key", "")), 0))
+		var target: int = int(m.get("target", 1))
+		var btn := Button.new(); btn.custom_minimum_size = Vector2(108, 32)
+		if bool(m.get("claimed", false)):
+			btn.text = "Claimed ✓"; btn.disabled = true
+		elif cur >= target:
+			btn.text = "Claim +%d" % int(m.get("reward", 10))
+			btn.pressed.connect(_on_daily_claim.bind(i))
+		else:
+			btn.text = "%d / %d" % [mini(cur, target), target]; btn.disabled = true
+		row.add_child(btn)
+		daily_missions_box.add_child(row)
+	for ch in daily_shop_box.get_children():
+		daily_shop_box.remove_child(ch); ch.queue_free()
+	for item_id in TSModel.SHOP_ITEMS.keys():
+		var it: Dictionary = TSModel.SHOP_ITEMS[item_id]
+		var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 6)
+		var info := VBoxContainer.new(); info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.add_child(_make_label("%s  ·  %d coins" % [str(it["label"]), int(it["cost"])], 11, Color(1.0, 0.90, 0.68)))
+		info.add_child(_make_label(str(it["desc"]), 9, MUTED_COLOR))
+		row.add_child(info)
+		var buy := Button.new(); buy.text = "Buy"; buy.custom_minimum_size = Vector2(74, 32)
+		buy.disabled = int(sim.get("coins", 0)) < int(it["cost"])
+		buy.pressed.connect(_on_daily_buy.bind(str(item_id)))
+		row.add_child(buy)
+		daily_shop_box.add_child(row)
+	_scale_ui_fonts(daily_panel)
+
+func _on_daily_claim(index: int) -> void:
+	if active_record.is_empty():
+		return
+	var res := TSModel.daily_claim(active_record, index)
+	if not bool(res.get("ok", false)):
+		_set_msg("Daily: %s" % str(res.get("reason", "Cannot claim yet.")))
+	else:
+		var msg: String = "Daily reward +%d coins" % int(res.get("reward", 0))
+		if int(res.get("bonus", 0)) > 0: msg += " · all-missions bonus +%d" % int(res["bonus"])
+		if int(res.get("streak_bonus", 0)) > 0: msg += " · streak %d (+%d)" % [int(res.get("streak", 0)), int(res["streak_bonus"])]
+		_set_msg(msg + " · Balance %d coins." % int(res.get("coins", 0)))
+		if sound != null: sound.play("ui_click")
+	_refresh_daily_panel()
+	_update_stats_ui()
+	_persist(true)
+
+func _on_daily_buy(item_id: String) -> void:
+	if active_record.is_empty():
+		return
+	var res := TSModel.buy_shop_item(active_record, item_id)
+	if not bool(res.get("ok", false)):
+		_set_msg("Shop: " + str(res.get("reason", "Purchase failed.")))
+	else:
+		_set_msg("Bought %s for %d coins · balance %d." % [str(TSModel.SHOP_ITEMS[item_id]["label"]), int(res.get("cost", 0)), int(res.get("coins", 0))])
+		if sound != null: sound.play("feed_plop")
+		active_world.sync_individuals(true)
+		_tick_active(false)
+	_refresh_daily_panel()
+	_persist(true)
+
+func _daily_after_action() -> void:
+	if daily_panel != null and daily_panel.visible:
+		_refresh_daily_panel()
 
 func _build_care_level_overlay() -> void:
 	care_level_overlay = PanelContainer.new()
