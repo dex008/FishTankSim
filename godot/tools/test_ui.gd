@@ -196,6 +196,13 @@ func _run() -> void:
 	main._on_daily_buy("polish")
 	check(int(main.active_record["sim"]["coins"]) == 70, "Care shop purchase deducts coins")
 	main.daily_panel.visible = false
+	main._open_photo_mode()
+	check(main.photo_mode and main.photo_bar.visible and not main.title_block.visible, "Photo mode hides HUD and shows photo toolbar")
+	main._photo_camera_preset("front")
+	main._toggle_photo_orbit()
+	check(main.photo_auto_orbit, "Photo mode auto orbit toggle works")
+	main._close_photo_mode()
+	check(not main.photo_mode and main.title_block.visible, "Exit photo mode restores HUD")
 	check(main.food_opt != null and main.food_opt.item_count == 9, "food selector lists Mixed variety + 8 foods")
 	main._on_food_selected(7)
 	check(main.food_choice == "daphnia" and str(main.food_ids[7]) == "daphnia", "selecting daphnia sets the next feed type")

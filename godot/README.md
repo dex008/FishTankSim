@@ -793,3 +793,7 @@ These are visual/scope differences, not missing simulator logic:
   overstock, hunger and bad water; Fish Card condition + Treat (15 coins,
   2–3 day treatment), health log, 3D mood bubbles ICH/FIN ROT/DROPSY/treating.
   Lifecycle 36/0. Details: [fish_health_stage58.md](docs/fish_health_stage58.md).
+- Stage 59 (2026-12-22): **Photo Mode**—Photo button hides HUD, pauses
+  simulation, camera presets Front/Side/Top/Close, auto orbit, and Take photo
+  saves a HUD-free PNG to `user://photos/`. Details:
+  [photo_mode_stage59.md](docs/photo_mode_stage59.md).

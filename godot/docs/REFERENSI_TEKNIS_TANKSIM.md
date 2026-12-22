@@ -205,6 +205,17 @@ substep; mode 1s=6h adalah perkiraan.
 - Fish Card `_treat_fish_from_card` / tombol Treat; mood 3D world menampilkan
   ICH/FIN ROT/DROPSY/treating; `_mood_for_ind` di kartu.
 
+### 5.7 Photo Mode (Stage 59)
+- `photo_mode` + `photo_bar` (hud_root). `_open_photo_mode` menyembunyikan semua
+  child hud_root yang terlihat kecuali photo_bar dan mencatatnya di
+  `photo_hidden`; `_close_photo_mode` restore. `_process` skip tick simulasi
+  dan idle auto-hide saat photo_mode.
+- Preset kamera `_photo_camera_preset(front/side/top/close)` mengubah yaw/pitch/
+  dist; `_toggle_photo_orbit` mengatur auto_orbit.
+- `_take_photo` async: hide bar → await 2× RenderingServer.frame_post_draw →
+  capture viewport image → simpan PNG ke `user://photos/` → restore bar dan
+  status path. QA env `GODOT_UI_STATE=photo` memicu ini.
+
 ## 6. World 3D (`scripts/world.gd`)
 
 - `TSWorld.build(record)` membangun tank: kaca, substrat ber-height map

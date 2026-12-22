@@ -469,7 +469,20 @@ Tombol **Graphics** di title bar membuka panel Settings:
 
 ---
 
-## 15. Tips bermain
+## 15. Photo Mode & Tank Snapshot
+
+### Photo Mode
+Tombol **Photo** di title bar menyembunyikan seluruh HUD, menjeda simulasi
+(umur/satiety/kimia/breeding berhenti; ikan dan tanaman tetap beranimasi), dan
+menampilkan toolbar foto di bawah:
+- **Front / Side / Top / Close** — preset sudut kamera; drag / wheel / pinch
+  tetap bisa mengatur kamera.
+- **Auto orbit** — toggle kamera berputar otomatis.
+- **Take photo** — menyimpan PNG tanpa toolbar ke `user://photos/`
+  (`tanksim_<nama_tank>_<waktu>_<seq>.png`); path lengkap tampil di status.
+- **Exit** — memulihkan HUD dan melanjutkan simulasi.
+
+## 16. Tips bermain
 
 1. Mulai default 1m=1d; beri pakan tiap 1–2 hari simulasi. Jangan biarkan
    satiety di bawah 25%.
@@ -484,7 +497,7 @@ Tombol **Graphics** di title bar membuka panel Settings:
 
 ---
 
-## 16. Batasan yang diketahui (jujur)
+## 17. Batasan yang diketahui (jujur)
 
 - Genetika v2 memakai 5 lokus + QTL ukuran dan forecast persentase; visual
   tetap template terdekat dari 13 tipe (belum model pigmen kontinu), belum ada

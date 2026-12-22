@@ -209,6 +209,13 @@ var daily_missions_box: VBoxContainer
 var daily_shop_box: VBoxContainer
 var daily_hint_label: Label
 var fish_card_treat_btn: Button
+var photo_mode := false
+var photo_bar: PanelContainer
+var photo_status_label: Label
+var photo_hidden: Array = []
+var photo_auto_orbit := false
+var _photo_seq := 0
+var last_photo_path := ""
 
 var care_panel: PanelContainer
 var care_list_vbox: VBoxContainer
@@ -1208,7 +1215,7 @@ func _process(delta: float) -> void:
 	delta = minf(delta, 0.05)
 	clock_time += delta
 	var now := Time.get_ticks_msec()
-	if not screen_mode and not library_open and now - last_active_ms > 60000:
+	if not screen_mode and not library_open and not photo_mode and now - last_active_ms > 60000:
 		set_screen(true)
 	if screen_mode:
 		yaw += delta * 0.12
@@ -1222,7 +1229,7 @@ func _process(delta: float) -> void:
 	camera.position = Vector3(sin(yaw) * cos(cy) * cd, sin(cy) * cd + 0.35, cos(yaw) * cos(cy) * cd)
 	camera.look_at(Vector3.ZERO, Vector3.UP)
 
-	if library_open:
+	if library_open or photo_mode:
 		last_tick_ms = now
 	elif active_world != null and now - last_tick_ms >= 1000:
 		last_tick_ms = now
@@ -1253,6 +1260,9 @@ func _apply_ui_state() -> void:
 			_toggle_new_tank_form()
 		"screen":
 			set_screen(true)
+		"photo":
+			_open_photo_mode()
+			_take_photo.call_deferred()
 
 # ------------------------------------------------------------------ UI helpers / theme
 
@@ -1435,6 +1445,12 @@ func _build_title() -> void:
 	btn_daily.add_theme_font_size_override("font_size", 12)
 	btn_daily.pressed.connect(_open_daily_panel)
 	tools.add_child(btn_daily)
+	var btn_photo := Button.new()
+	btn_photo.text = "Photo"
+	btn_photo.custom_minimum_size = Vector2(64, 28)
+	btn_photo.add_theme_font_size_override("font_size", 12)
+	btn_photo.pressed.connect(_open_photo_mode)
+	tools.add_child(btn_photo)
 	var help := _make_label("Drag to look · Scroll / pinch or ± to zoom · F fullscreen · S screensaver · idle 60s auto-hides", 11, MUTED_COLOR)
 	help.modulate.a = 0.85
 	title_block.add_child(help)
@@ -2701,6 +2717,115 @@ func _daily_after_action() -> void:
 	if daily_panel != null and daily_panel.visible:
 		_refresh_daily_panel()
 
+func _ensure_photo_bar() -> void:
+	if photo_bar != null:
+		return
+	photo_bar = PanelContainer.new()
+	photo_bar.visible = false
+	photo_bar.mouse_filter = Control.MOUSE_FILTER_STOP
+	photo_bar.add_theme_stylebox_override("panel", _sb(Color(0.02, 0.06, 0.085, 0.90), Color(0.55, 0.88, 1.0, 0.45), 14, 1, Vector4(12, 12, 9, 9)))
+	hud_root.add_child(photo_bar)
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 5); photo_bar.add_child(v)
+	photo_status_label = _make_label("Photo mode · simulation paused · drag to orbit, wheel/pinch to zoom", 10, Color(0.84, 0.95, 1.0))
+	v.add_child(photo_status_label)
+	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 6); v.add_child(row)
+	for spec in [["Front", "front"], ["Side", "side"], ["Top", "top"], ["Close", "close"], ["Auto orbit", "orbit"], ["Take photo", "shoot"], ["Exit", "exit"]]:
+		var b := Button.new(); b.text = str(spec[0]); b.custom_minimum_size = Vector2(86, 34); b.add_theme_font_size_override("font_size", 10)
+		var act: String = str(spec[1])
+		if act == "exit":
+			b.pressed.connect(_close_photo_mode)
+		elif act == "shoot":
+			b.pressed.connect(_take_photo)
+		elif act == "orbit":
+			b.pressed.connect(_toggle_photo_orbit)
+		else:
+			b.pressed.connect(_photo_camera_preset.bind(act))
+		row.add_child(b)
+	_scale_ui_fonts(photo_bar)
+
+func _open_photo_mode() -> void:
+	if active_record.is_empty() or photo_mode:
+		return
+	_ensure_photo_bar()
+	_release_focus()
+	photo_hidden.clear()
+	for ch in hud_root.get_children():
+		if ch == photo_bar:
+			continue
+		if ch is CanvasItem and (ch as CanvasItem).visible:
+			photo_hidden.append(ch)
+			(ch as CanvasItem).visible = false
+	photo_mode = true
+	photo_auto_orbit = false
+	auto_orbit = false
+	photo_bar.visible = true
+	photo_status_label.text = "Photo mode · simulation paused · drag to orbit, wheel/pinch to zoom"
+	_layout_ui()
+
+func _close_photo_mode() -> void:
+	if not photo_mode:
+		return
+	photo_mode = false
+	photo_auto_orbit = false
+	auto_orbit = false
+	if photo_bar != null:
+		photo_bar.visible = false
+	for ch in photo_hidden:
+		if ch != null and is_instance_valid(ch):
+			(ch as CanvasItem).visible = true
+	photo_hidden.clear()
+	_set_msg("Photo mode closed — simulation resumed.")
+	_persist(false)
+
+func _toggle_photo_orbit() -> void:
+	photo_auto_orbit = not photo_auto_orbit
+	auto_orbit = photo_auto_orbit
+	if photo_status_label != null:
+		photo_status_label.text = "Photo mode · auto orbit %s · simulation paused" % ("ON" if photo_auto_orbit else "OFF")
+
+func _photo_camera_preset(which: String) -> void:
+	photo_auto_orbit = false
+	auto_orbit = false
+	if which == "front":
+		yaw = 0.0; pitch = 0.32; dist = fit_dist * 0.95
+	elif which == "side":
+		yaw = -1.05; pitch = 0.30; dist = fit_dist * 0.92
+	elif which == "top":
+		yaw = 0.25; pitch = 0.98; dist = fit_dist * 0.85
+	elif which == "close":
+		yaw = -0.55; pitch = 0.24; dist = fit_dist * 0.68
+	if photo_status_label != null:
+		photo_status_label.text = "Photo mode · camera: %s · simulation paused · drag / zoom to compose" % which
+
+func _take_photo() -> void:
+	if not photo_mode:
+		return
+	_photo_seq += 1
+	var seq := _photo_seq
+	if photo_bar != null:
+		photo_bar.visible = false
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image() if get_viewport() != null else null
+	var dir_abs: String = ProjectSettings.globalize_path("user://photos")
+	DirAccess.make_dir_recursive_absolute(dir_abs)
+	var safe_name: String = str(active_record.get("name", "tank")).to_lower().replace(" ", "_")
+	var fname: String = "tanksim_%s_%d_%d.png" % [safe_name, Time.get_unix_time_from_system(), seq]
+	var path_abs: String = dir_abs.path_join(fname)
+	var err: int = ERR_UNAVAILABLE
+	if img != null:
+		err = img.save_png(path_abs)
+	if photo_bar != null:
+		photo_bar.visible = true
+	if err == OK:
+		last_photo_path = path_abs
+		if photo_status_label != null:
+			photo_status_label.text = "Photo saved: " + path_abs
+		print("[tanksim] photo saved: ", path_abs)
+	else:
+		if photo_status_label != null:
+			photo_status_label.text = "Photo capture failed (error %d)." % err
+
 func _build_care_level_overlay() -> void:
 	care_level_overlay = PanelContainer.new()
 	care_level_overlay.visible = false
@@ -3570,6 +3695,9 @@ func _layout_ui() -> void:
 	if zoom_hbox != null:
 		var zsize: Vector2 = zoom_hbox.get_combined_minimum_size()
 		zoom_hbox.position = Vector2((vp.x - zsize.x) * 0.5, vp.y - 52.0)
+	if photo_bar != null:
+		var psz: Vector2 = photo_bar.get_combined_minimum_size()
+		photo_bar.position = Vector2((vp.x - psz.x) * 0.5, maxf(12.0, vp.y - psz.y - 16.0))
 	if wake_label != null:
 		wake_label.position = Vector2(0, vp.y - 34.0)
 		wake_label.size = Vector2(vp.x, 24)

@@ -94,6 +94,7 @@ Previews:
 - [Stage-56 Genetics v2: 5 loci + size QTL, phenotype resolver, percentage forecast](genetics_v2_stage56.md)
 - [Stage-57 Daily Care: daily missions, streak, coins, Care Shop](daily_economy_stage57.md)
 - [Stage-58 Fish Health & Treatments: ich/fin rot/dropsy, Treat 15 coins, health log](fish_health_stage58.md)
+- [Stage-59 Photo Mode: hide HUD, pause simulation, camera presets, auto orbit, PNG snapshot](photo_mode_stage59.md)
 
 ## Dokumentasi lengkap
 - [Panduan Pengguna TankSim (Bahasa Indonesia)](PANDUAN_PENGGUNA_TANKSIM.md)
