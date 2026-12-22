@@ -65,8 +65,8 @@ func _run() -> void:
 	for s in signatures:
 		uniq[s] = true
 	_check(uniq.size() == 5, "all five lamp profiles are visibly distinct")
-	_check(beam_width["nanoClip"] < beam_width["slimLed"] and beam_width["slimLed"] < beam_width["fullSpectrum"] and beam_width["fullSpectrum"] < beam_width["pendant"] and beam_width["pendant"] < beam_width["twinBar"], "lamp beams have distinct widths nano<slim<full<pendant<twin")
-	_check(beam_visible["nanoClip"] == 1 and beam_visible["fullSpectrum"] == 3 and beam_visible["twinBar"] == 3, "nanoClip casts one narrow cone; larger lamps cast three")
+	_check(beam_width["nanoClip"] < beam_width["slimLed"] and beam_width["fullSpectrum"] < beam_width["pendant"] and beam_width["fullSpectrum"] > beam_width["slimLed"] and beam_width["twinBar"] > beam_width["slimLed"], "lamp beams have distinct widths (pendant widest single cone, twin bars wide, nano narrow)")
+	_check(beam_visible["nanoClip"] == 1 and beam_visible["pendant"] == 1 and beam_visible["slimLed"] == 0 and beam_visible["fullSpectrum"] == 0 and beam_visible["twinBar"] == 0, "only directed nanoClip and pendant have a visible cone; multi-LED bars use even diffuse wash (1/0/0/1/0)")
 	_check(beam_alpha["twinBar"] > beam_alpha["fullSpectrum"] and beam_alpha["fullSpectrum"] > beam_alpha["slimLed"] and beam_alpha["slimLed"] > beam_alpha["nanoClip"], "beam alpha rises with lamp output")
 	var cool := TSData.LIGHTS["nanoClip"]["tint"]
 	var warm := TSData.LIGHTS["pendant"]["tint"]

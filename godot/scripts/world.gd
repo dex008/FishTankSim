@@ -1451,7 +1451,10 @@ func apply_lighting(sim: Dictionary) -> void:
 			var a: float = beam_alpha * ((0.35 + 0.65 * bri) if on else 0.0)
 			rm_mat.albedo_color = Color(ray_color.r, ray_color.g, ray_color.b, a)
 		# A single centre cone for nanoClip; three cones for the larger fixtures.
-		var beam_on: bool = on and bri > 0.02 and (beam_count >= 3 or ri == 1)
+		# One centre cone for single-emitter lamps; two side-by-side cones for
+		# the linear slim/twin bars; legacy 3-cone layout only for count >= 3.
+		var active_shape: bool = (beam_count >= 3) or (beam_count == 2 and ri != 1) or (beam_count == 1 and ri == 1)
+		var beam_on: bool = on and bri > 0.02 and active_shape
 		ray.visible = beam_on
 
 func set_substrate(kind: String) -> void:

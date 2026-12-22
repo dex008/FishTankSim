@@ -648,3 +648,8 @@ These are visual/scope differences, not missing simulator logic:
   per-leaf flutter, softer spring gust (18/4.2) with overshoot. Interaction
   suite now 11/0; all 12 suites green. Details:
   [plant_flex_stage27.md](docs/plant_flex_stage27.md).
+- Stage 28 (2026-12-22): light cones now follow emitter type—nanoClip one
+  narrow cone, pendant one broad cone, slimLed/fullSpectrum/twinBar **no
+  discrete cones** (linear multi-LED bars use even diffuse wash/glow/caustics).
+  Preview: `docs/previews/molly_lamp_cone_shapes_stage28.png`; details:
+  [light_emitters_stage28.md](docs/light_emitters_stage28.md).
