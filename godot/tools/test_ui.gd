@@ -50,8 +50,13 @@ func _run() -> void:
 	check(absf(main.time_scale - 1.0 / 60.0) < 0.0001, "time button wraps back to 1 real minute = 1 sim day")
 	check(main.btn_power["time"].text.contains("TIME") and main.btn_power["time"].text.contains("1m=1d"), "TIME button visibly shows its current ratio label")
 	main._on_add_fish_pressed()
-	check(main.add_fish_dialog != null and main.add_fish_dialog.dialog_text.contains("capacity"), "Add fish opens a capacity warning dialog")
-	main.add_fish_dialog.hide()
+	check(main.add_fish_panel != null and main.add_fish_panel.visible and main.add_fish_type_list.get_child_count() == 13, "Add fish opens a panel listing 13 fish types with icons")
+	check(main.add_fish_capacity_label.text.contains("capacity"), "Add fish panel shows capacity preview")
+	main._on_add_fish_type_selected(4)
+	main.add_fish_age_slider.value = 5.0
+	main._on_add_fish_age_changed(5.0)
+	check(main.add_fish_age_label.text.contains("juvenile") and main.add_fish_capacity_label.text.contains("weight 0.45"), "choosing age 5 days previews juvenile stage and bioload weight")
+	main.add_fish_panel.visible = false
 	main._on_remove_fish_pressed()
 	check(main.fish_chooser.visible and main.fish_chooser_list.get_child_count() == 13, "Remove fish opens a chooser listing all 13 living fish")
 	var chosen_id: String = str(main.active_record["individuals"][0]["id"])

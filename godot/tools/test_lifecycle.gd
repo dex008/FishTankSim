@@ -103,6 +103,9 @@ func _run() -> void:
 		if str(ind.get("id", "")) == target_id:
 			still_there = true
 	_check(str(picked.get("id", "")) == target_id and not still_there, "remove_fish(target_id) removes exactly the chosen fish")
+	var aged := TSModel.create_tank_record("standard40")
+	var young := TSModel.add_fish(aged, 4, "F", 5.0)
+	_check(str(young["stage"]) == "juvenile" and float(young["age_days"]) == 5.0 and float(young["length"]) > 0.3 and float(young["length"]) < 0.46, "add_fish accepts chosen type and age (5 days → juvenile, length %.2f)" % float(young["length"]))
 	# Care XP/levels and food nutrition.
 	var xr := TSModel.add_care_xp(mg, 105.0)
 	_check(int(xr["level"]) == 2 and bool(xr["leveled_up"]) and absf(float(mg["careXP"]) - 5.0) < 0.01, "Care XP triggers level-up at 100 XP")

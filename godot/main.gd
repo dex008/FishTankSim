@@ -133,6 +133,15 @@ var graphics_status_label: Label
 var graphics_preset_btn: OptionButton
 var graphics_effects_btn: Button
 var mobile_ui := false
+var add_fish_panel: PanelContainer
+var add_fish_type_list: VBoxContainer
+var add_fish_templates: Array = []
+var add_fish_template_index := 0
+var add_fish_age_slider: HSlider
+var add_fish_age_label: Label
+var add_fish_capacity_label: Label
+var add_fish_confirm_btn: Button
+var add_fish_type_group: ButtonGroup
 
 var care_panel: PanelContainer
 var care_list_vbox: VBoxContainer
@@ -408,26 +417,126 @@ func _on_time_pressed() -> void:
 func _on_add_fish_pressed() -> void:
 	if active_record.is_empty():
 		return
+	_ensure_add_fish_panel()
+	var vp := get_viewport().get_visible_rect().size
+	add_fish_panel.size = Vector2(minf(760.0, vp.x - 24.0), minf(610.0, vp.y - 36.0))
+	add_fish_panel.position = Vector2((vp.x - add_fish_panel.size.x) * 0.5, (vp.y - add_fish_panel.size.y) * 0.5)
+	add_fish_panel.visible = true
+	_refresh_add_fish_preview()
+	wake()
+
+func _ensure_add_fish_panel() -> void:
+	if add_fish_panel != null:
+		return
+	add_fish_templates = active_world._hybrid_templates()
+	add_fish_panel = PanelContainer.new()
+	add_fish_panel.visible = false
+	add_fish_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_fish_panel.add_theme_stylebox_override("panel", _sb(Color(0.016, 0.078, 0.11, 0.98), Color(0.47, 0.86, 1.0, 0.45), 12, 1, Vector4(14, 14, 12, 12)))
+	hud_root.add_child(add_fish_panel)
+	var rootv := VBoxContainer.new()
+	rootv.add_theme_constant_override("separation", 8)
+	add_fish_panel.add_child(rootv)
+	var head := HBoxContainer.new()
+	rootv.add_child(head)
+	var title := _make_label("ADD FISH — choose type & age", 17, Color(0.875, 0.965, 1.0))
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.mouse_filter = Control.MOUSE_FILTER_STOP
+	title.mouse_default_cursor_shape = Control.CURSOR_MOVE
+	title.tooltip_text = "Drag to move this panel"
+	title.gui_input.connect(_on_drag_header_gui_input.bind(add_fish_panel))
+	head.add_child(title)
+	var x := Button.new(); x.text = "Close"; x.custom_minimum_size.y = 30; x.pressed.connect(func(): add_fish_panel.visible = false); head.add_child(x)
+	var cols := HBoxContainer.new()
+	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cols.add_theme_constant_override("separation", 10)
+	rootv.add_child(cols)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	cols.add_child(scroll)
+	add_fish_type_list = VBoxContainer.new()
+	add_fish_type_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	add_fish_type_list.add_theme_constant_override("separation", 4)
+	scroll.add_child(add_fish_type_list)
+	add_fish_type_group = ButtonGroup.new()
+	for i in range(add_fish_templates.size()):
+		var item: Dictionary = add_fish_templates[i]
+		var b := Button.new()
+		b.toggle_mode = true
+		b.button_group = add_fish_type_group
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.custom_minimum_size.y = 60
+		b.add_theme_font_size_override("font_size", 12)
+		var ip := "res://assets/ui/fish_icons/fish_%02d.png" % (i + 1)
+		if ResourceLoader.exists(ip):
+			b.icon = load(ip)
+		b.text = "%02d  ·  %s" % [i + 1, str(item.get("label", "Molly"))]
+		b.pressed.connect(_on_add_fish_type_selected.bind(i))
+		add_fish_type_list.add_child(b)
+		if i == add_fish_template_index:
+			b.button_pressed = true
+	var side := VBoxContainer.new()
+	side.custom_minimum_size.x = 250
+	side.add_theme_constant_override("separation", 8)
+	cols.add_child(side)
+	add_fish_age_label = _make_label("Age: 30 days · adult", 14, Color(0.78, 0.94, 1.0))
+	side.add_child(add_fish_age_label)
+	add_fish_age_slider = HSlider.new()
+	add_fish_age_slider.min_value = 0.0
+	add_fish_age_slider.max_value = 60.0
+	add_fish_age_slider.step = 1.0
+	add_fish_age_slider.value = 30.0
+	add_fish_age_slider.custom_minimum_size.y = 32
+	add_fish_age_slider.value_changed.connect(_on_add_fish_age_changed)
+	side.add_child(add_fish_age_slider)
+	var age_note := _make_label("0–2 d fry · 3–6 d juvenile · 7–11 d subadult · 12+ d adult. Age sets stage, length and bioload weight.", 10, MUTED_COLOR)
+	age_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	side.add_child(age_note)
+	add_fish_capacity_label = _make_label("", 12, Color(0.78, 0.94, 1.0))
+	add_fish_capacity_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	add_fish_capacity_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	side.add_child(add_fish_capacity_label)
+	add_fish_confirm_btn = Button.new()
+	add_fish_confirm_btn.custom_minimum_size.y = 42
+	add_fish_confirm_btn.pressed.connect(_confirm_add_fish)
+	side.add_child(add_fish_confirm_btn)
+	var cancel := Button.new(); cancel.text = "Cancel"; cancel.custom_minimum_size.y = 34
+	cancel.pressed.connect(func(): add_fish_panel.visible = false)
+	side.add_child(cancel)
+
+func _on_add_fish_type_selected(index: int) -> void:
+	if index >= 0 and index < add_fish_templates.size():
+		add_fish_template_index = index
+		_refresh_add_fish_preview()
+
+func _on_add_fish_age_changed(value: float) -> void:
+	_refresh_add_fish_preview()
+
+func _refresh_add_fish_preview() -> void:
+	if add_fish_panel == null or active_record.is_empty():
+		return
+	var age: float = add_fish_age_slider.value if add_fish_age_slider != null else 30.0
+	var stage: String = TSModel.stage_for_age(age)
+	if add_fish_age_label != null:
+		add_fish_age_label.text = "Age: %d days · %s · %.1f cm" % [int(round(age)), stage, TSModel.length_for_age(age) * 10.0]
 	var st := TSModel.stocking_status(active_record)
-	var new_ratio: float = (float(st["load"]) + 1.0) / maxf(1.0, float(st["capacity"]))
-	var warning := "Comfortable: this adult molly still fits the tank's biological capacity."
-	if new_ratio > 1.0:
-		warning = "WARNING: this will OVERSTOCK the tank. Ammonia will climb, water quality will foul, and fish can become sick and die. You can still add it if you accept that risk."
-	elif new_ratio > 0.85:
-		warning = "CAUTION: the tank will be nearing its biological capacity. Keep the filter, aeration and plants healthy."
-	var body := "Tank: %d L · filter bio %.2f · plant health %.0f%%\nCurrent load %.1f / capacity %.1f (%s)\nAfter adding 1 adult molly: %.1f / %.1f (%.0f%%)\n\n%s" % [
-		TSModel.water_liters(active_record), float(TSData.FILTERS.get(str(active_record["sim"]["filterType"]), TSData.FILTERS["hob"])["bio"]),
-		_avg_plant_health() * 100.0, float(st["load"]), float(st["capacity"]), str(st["label"]),
-		float(st["load"]) + 1.0, float(st["capacity"]), new_ratio * 100.0, warning]
-	if add_fish_dialog == null:
-		add_fish_dialog = ConfirmationDialog.new()
-		add_fish_dialog.title = "Add fish — capacity check"
-		add_fish_dialog.ok_button_text = "Add fish anyway"
-		add_fish_dialog.cancel_button_text = "Cancel"
-		add_fish_dialog.confirmed.connect(_confirm_add_fish)
-		add_child(add_fish_dialog)
-	add_fish_dialog.dialog_text = body
-	add_fish_dialog.popup_centered(Vector2i(520, 260))
+	var w: float = float(TSData.STAGE_WEIGHT.get(stage, 1.0))
+	var ratio: float = (float(st["load"]) + w) / maxf(1.0, float(st["capacity"]))
+	var warning := "Comfortable — this fish still fits the tank's biological capacity."
+	if ratio > 1.0:
+		warning = "WARNING: OVERSTOCKED. Ammonia will climb, water will foul, and fish can die. You may still add it if you accept the risk."
+	elif ratio > 0.85:
+		warning = "CAUTION: nearing capacity. Keep filter, aeration and plants healthy."
+	if add_fish_capacity_label != null:
+		add_fish_capacity_label.text = "Tank %d L · filter bio %.2f · plant health %.0f%%\nCurrent load %.1f / capacity %.1f (%s)\nAfter adding 1 %s (%s, weight %.2f): %.1f / %.1f = %.0f%%\n\n%s" % [
+			TSModel.water_liters(active_record), float(TSData.FILTERS.get(str(active_record["sim"]["filterType"]), TSData.FILTERS["hob"])["bio"]), _avg_plant_health() * 100.0,
+			float(st["load"]), float(st["capacity"]), str(st["label"]), stage, "adult" if stage == "adult" else "immature", w,
+			float(st["load"]) + w, float(st["capacity"]), ratio * 100.0, warning]
+		add_fish_capacity_label.add_theme_color_override("font_color", Color(1.0, 0.48, 0.48) if ratio > 1.0 else (Color(1.0, 0.82, 0.48) if ratio > 0.85 else Color(0.78, 0.94, 1.0)))
+	if add_fish_confirm_btn != null:
+		add_fish_confirm_btn.text = "Add fish anyway (overstock warning)" if ratio > 1.0 else "Add this fish"
 
 func _avg_plant_health() -> float:
 	var total := 0.0
@@ -438,11 +547,16 @@ func _avg_plant_health() -> float:
 func _confirm_add_fish() -> void:
 	if active_record.is_empty():
 		return
-	TSModel.add_fish(active_record)
+	var ti: int = add_fish_template_index
+	var age: float = add_fish_age_slider.value if add_fish_age_slider != null else 30.0
+	TSModel.add_fish(active_record, ti, "", age)
 	active_world.sync_individuals(true)
 	_tick_active(false)
 	var st := TSModel.stocking_status(active_record)
-	_set_msg("Added an adult molly. Stocking %.1f / %.1f — %s." % [float(st["load"]), float(st["capacity"]), str(st["label"])])
+	var label: String = str(add_fish_templates[ti].get("label", "Molly")) if ti < add_fish_templates.size() else "Molly"
+	_set_msg("Added %s at %d days (%s). Stocking %.1f / %.1f — %s." % [label, int(round(age)), TSModel.stage_for_age(age), float(st["load"]), float(st["capacity"]), str(st["label"])])
+	if add_fish_panel != null:
+		add_fish_panel.visible = false
 	_persist(true)
 
 func _on_water_pct_selected(index: int) -> void:

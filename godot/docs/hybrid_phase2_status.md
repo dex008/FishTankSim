@@ -76,6 +76,7 @@ Previews:
 - [Stage-37 fix TANK SETUP collapse hiding its own header/expand button](setup_panel_reopen_fix_stage37.md)
 - [Stage-38 visible TIME ratio button label](time_button_visibility_stage38.md)
 - [Stage-39 fix WATER & FISH header at top, stats panel movable/collapsible properly](stats_panel_header_fix_stage39.md)
+- [Stage-40 Add fish panel: choose 13 fish types with thumbnails + age 0–60 days + capacity preview](add_fish_type_age_stage40.md)
 
 ### Reference-led colour pass (after the first Phase 2 commit)
 

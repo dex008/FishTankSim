@@ -710,3 +710,7 @@ These are visual/scope differences, not missing simulator logic:
   WATER & FISH title bar now sits at the top, drag moves whole panel, ▾
   collapses body while keeping expand button visible. Details:
   [stats_panel_header_fix_stage39.md](docs/stats_panel_header_fix_stage39.md).
+- Stage 40 (2026-12-22): Add fish now opens a selection panel—13 fish types
+  with thumbnails, age slider 0–60 days (stage/length/bioload change), live
+  capacity preview and overstock warning. Lifecycle 26/0. Details:
+  [add_fish_type_age_stage40.md](docs/add_fish_type_age_stage40.md).

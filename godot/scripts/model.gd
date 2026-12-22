@@ -672,7 +672,25 @@ static func stocking_status(record: Dictionary) -> Dictionary:
 		color = Color(1.0, 0.816, 0.478)
 	return {"load": load, "capacity": cap, "ratio": ratio, "label": label, "color": color, "over": ratio > 1.0}
 
-static func add_fish(record: Dictionary, template_index: int = -1, sex_override: String = "") -> Dictionary:
+static func stage_for_age(age_days: float) -> String:
+	if age_days < 3.0:
+		return "fry"
+	if age_days < 7.0:
+		return "juvenile"
+	if age_days < 12.0:
+		return "subadult"
+	return "adult"
+
+static func length_for_age(age_days: float, adult_length: float = 0.62) -> float:
+	if age_days < 3.0:
+		return lerpf(0.165, 0.32, clampf(age_days / 3.0, 0.0, 1.0))
+	if age_days < 7.0:
+		return lerpf(0.32, 0.46, (age_days - 3.0) / 4.0)
+	if age_days < 12.0:
+		return lerpf(0.46, adult_length, (age_days - 7.0) / 5.0)
+	return adult_length
+
+static func add_fish(record: Dictionary, template_index: int = -1, sex_override: String = "", age_days: float = 30.0) -> Dictionary:
 	if not (record.get("individuals", null) is Array):
 		record["individuals"] = _make_starter_individuals(_legacy_total(record))
 	var ti: int = template_index
@@ -680,10 +698,12 @@ static func add_fish(record: Dictionary, template_index: int = -1, sex_override:
 		ti = randi() % 6
 	var a: Dictionary = TSData.STARTER_ARCHETYPES[ti]
 	var sex: String = sex_override if sex_override in ["M", "F"] else str(a.get("sex", "F"))
+	var age: float = clampf(age_days, 0.0, 80.0)
+	var stage: String = stage_for_age(age)
 	var ind := {
 		"id": "i%s" % _base36(randi() % 46656), "template": ti,
 		"name": "New molly %d" % (int(record.get("births", 0)) + (record["individuals"] as Array).size() + 1),
-		"sex": sex, "stage": "adult", "age_days": 30.0, "length": 0.60,
+		"sex": sex, "stage": stage, "age_days": age, "length": length_for_age(age, 0.62),
 		"adult_length": 0.62, "health": 0.95, "alive": true, "parents": [],
 		"generation": 0, "gravid_days": 0.0, "gravid_sire": "", "breed_cooldown": 0.0,
 		"color_boost": 0.0, "growth_boost": 0.0, "satiety": 1.0,
