@@ -881,13 +881,23 @@ func _build_aquascape() -> void:
 	for pl in layout["plants"]:
 		var x: float = float(pl["x"])
 		var z: float = float(pl["z"])
-		var abs_y: float = height_design(x, z) + float(pl["off"])
+		var off_v: float = float(pl["off"])
+		# Ground-rooted plants are pushed a little below the substrate surface
+		# so their bases are visibly planted, not sitting on top of the sand.
+		var abs_y: float = height_design(x, z) + off_v - (0.018 if off_v <= 0.05 else 0.0)
 		_add_plant_abs(str(pl["kind"]), int(pl["seed"]), x, abs_y, z, float(pl["scale"]), float(pl["ry"]), pl["opts"])
 
 	for mc in layout["monte"]:
 		var x: float = float(mc["x"])
 		var z: float = float(mc["z"])
-		_add_plant_abs("montecarlo", int(mc["seed"]), x, height_design(x, z) + 0.012, z, float(mc.get("scale", 1.0)), 0.0, mc["opts"])
+		var mopts: Dictionary = (mc["opts"] as Dictionary).duplicate(true)
+		var mscale: float = float(mc.get("scale", 1.0))
+		var may: float = height_design(x, z) + 0.012
+		mopts["center_x"] = x
+		mopts["center_z"] = z
+		mopts["scale_val"] = mscale
+		mopts["abs_y"] = may
+		_add_plant_abs("montecarlo", int(mc["seed"]), x, may, z, mscale, 0.0, mopts)
 
 	for moss in layout["moss"]:
 		var x: float = float(moss["x"])
@@ -1165,6 +1175,11 @@ func _mesh_montecarlo(seed_value: int, opts: Dictionary) -> ArrayMesh:
 	var rz: float = float(opts.get("radiusZ", 0.2))
 	var count: int = int(opts.get("count", 220))
 	var rect: bool = bool(opts.get("rect", false))
+	var conform: bool = opts.has("center_x")
+	var cx: float = float(opts.get("center_x", 0.0))
+	var cz: float = float(opts.get("center_z", 0.0))
+	var sv: float = maxf(float(opts.get("scale_val", 1.0)), 0.001)
+	var abs_y: float = float(opts.get("abs_y", 0.0))
 	for i in range(count):
 		var bx: float
 		var bz: float
@@ -1179,7 +1194,13 @@ func _mesh_montecarlo(seed_value: int, opts: Dictionary) -> ArrayMesh:
 		var yaw := r.randf() * TAU
 		var dir := Vector3(sin(yaw) * 0.25, 0.9, cos(yaw) * 0.25).normalized()
 		var side := Vector3(cos(yaw), 0.0, -sin(yaw))
-		var base := Vector3(bx, 0.012 + r.randf() * 0.035, bz)
+		var base_y: float = 0.012 + r.randf() * 0.035
+		if conform:
+			# Follow the actual contoured substrate under every leaf; embed the
+			# root ~1.2 cm into the sand so no carpet leaf floats above a dip.
+			var ground: float = height_design(cx + bx * sv, cz + bz * sv)
+			base_y = (ground - 0.012 + r.randf() * 0.010 - abs_y) / sv
+		var base := Vector3(bx, base_y, bz)
 		_leaf_ribbon(st, base, dir, side, r.randf_range(0.07, 0.12), r.randf_range(0.055, 0.08), pair[0], pair[1], 2, Vector3.ZERO)
 	return _commit_plant(st)
 

@@ -725,3 +725,7 @@ These are visual/scope differences, not missing simulator logic:
   label min heights; constrained side labels + scroll wrapper, panel now fits
   viewport, header/Close visible and Close verified by UI test. Details:
   [add_fish_close_fix_stage43.md](docs/add_fish_close_fix_stage43.md).
+- Stage 44 (2026-12-22): Monte Carlo carpet leaves now sample substrate height
+  per leaf and embed ~1.2 cm; other ground-rooted plants pushed 1.8 cm into
+  substrate, so plants no longer float above the sand. Details:
+  [plants_rooted_fix_stage44.md](docs/plants_rooted_fix_stage44.md).
