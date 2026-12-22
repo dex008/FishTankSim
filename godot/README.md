@@ -610,3 +610,9 @@ These are visual/scope differences, not missing simulator logic:
   regression/parity tests.
 - `export_presets.cfg` — Android preset (`com.dex008.tanksimgodot`, arm64-v8a,
   versionCode 2, versionName `0.2.3-godot`).
+- Stage 22 Android rebuild (2026-12-22): `dist/TankSimGodot-0.2.3-debug.apk`
+  refreshed (41.7 MB, SHA-256 `96baae21…03feb4`, apksigner v2/v3 OK);
+  `godot/icon.png` added and wired to project + Android preset. No ADB device
+  or emulator was attached, so new-APK phone testing is pending—the 60 FPS /
+  touch / SAF evidence above is from the Dec-17 APK. Details:
+  [android_stage22_verification.md](docs/android_stage22_verification.md).
