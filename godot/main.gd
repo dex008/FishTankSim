@@ -175,6 +175,7 @@ var fish_card_id := ""
 var _tap_pos := Vector2.ZERO
 var _tap_moved := false
 var _tap_candidate := false
+var ui_scale := 1.0
 
 var care_panel: PanelContainer
 var care_list_vbox: VBoxContainer
@@ -517,7 +518,7 @@ func _ensure_add_fish_panel() -> void:
 	# Fixed-height wrapper: ScrollContainer must not expand the PanelContainer
 	# to the full 13-row list height (which pushed the header/Close off-screen).
 	var left_wrap := Control.new()
-	left_wrap.custom_minimum_size = Vector2(430, 360)
+	left_wrap.custom_minimum_size = Vector2(430, 440) if mobile_ui else Vector2(430, 360)
 	left_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	left_wrap.clip_contents = true
@@ -551,7 +552,7 @@ func _ensure_add_fish_panel() -> void:
 			b.button_pressed = true
 	var side := VBoxContainer.new()
 	side.custom_minimum_size.x = 250
-	side.custom_minimum_size.y = 360
+	side.custom_minimum_size.y = 440 if mobile_ui else 360
 	side.add_theme_constant_override("separation", 8)
 	cols.add_child(side)
 	add_fish_age_label = _make_label("Age: 30 days · adult", 14, Color(0.78, 0.94, 1.0))
@@ -566,12 +567,12 @@ func _ensure_add_fish_panel() -> void:
 	side.add_child(add_fish_age_slider)
 	var age_note := _make_label("0–2 d fry · 3–6 d juvenile · 7–11 d subadult · 12+ d adult. Age sets stage, length and bioload weight.", 10, MUTED_COLOR)
 	age_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	age_note.custom_minimum_size = Vector2(230, 52)
+	age_note.custom_minimum_size = Vector2(230, 86) if mobile_ui else Vector2(230, 52)
 	side.add_child(age_note)
 	add_fish_capacity_label = _make_label("", 12, Color(0.78, 0.94, 1.0))
 	add_fish_capacity_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_fish_capacity_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	add_fish_capacity_label.custom_minimum_size = Vector2(230, 170)
+	add_fish_capacity_label.custom_minimum_size = Vector2(230, 240) if mobile_ui else Vector2(230, 170)
 	side.add_child(add_fish_capacity_label)
 	add_fish_confirm_btn = Button.new()
 	add_fish_confirm_btn.custom_minimum_size.y = 42
@@ -580,6 +581,7 @@ func _ensure_add_fish_panel() -> void:
 	var cancel := Button.new(); cancel.text = "Cancel"; cancel.custom_minimum_size.y = 34
 	cancel.pressed.connect(func(): add_fish_panel.visible = false)
 	side.add_child(cancel)
+	_scale_ui_fonts(add_fish_panel)
 
 func _on_add_fish_type_selected(index: int) -> void:
 	if index >= 0 and index < add_fish_templates.size():
@@ -916,6 +918,7 @@ func _render_care_panel() -> void:
 			b_light.text = "Light MAX"
 			b_light.disabled = true
 			_set_button_on(b_light, true)
+	_scale_ui_fonts(care_list_vbox)
 
 func _on_care_fert() -> void:
 	if active_record.is_empty():
@@ -1237,6 +1240,7 @@ func _build_theme() -> Theme:
 
 func _setup_ui() -> void:
 	mobile_ui = OS.get_name() == "Android"
+	ui_scale = 1.55 if mobile_ui else 1.0
 	theme_res = _build_theme()
 	if mobile_ui:
 		theme_res.default_base_scale = 1.22
@@ -1264,7 +1268,19 @@ func _setup_ui() -> void:
 	_build_zoom_controls()
 	_build_wake_label()
 	_build_library_overlay()
+	_scale_ui_fonts(self)
 	_hook_button_sounds(hud_root)
+
+func _scale_ui_fonts(node: Node) -> void:
+	if ui_scale <= 1.001:
+		return
+	if node is Control and not node.has_meta("_ts_font_scaled"):
+		var fs: int = int((node as Control).get_theme_font_size("font_size"))
+		if fs > 0:
+			(node as Control).add_theme_font_size_override("font_size", int(round(float(fs) * ui_scale)))
+		node.set_meta("_ts_font_scaled", true)
+	for child in node.get_children():
+		_scale_ui_fonts(child)
 
 func _hook_button_sounds(node: Node) -> void:
 	for child in node.get_children():
@@ -1339,7 +1355,7 @@ func _add_stat_row(parent: VBoxContainer, key: String, label: String, initial: S
 func _build_stats_panel() -> void:
 	stats_panel = PanelContainer.new()
 	stats_panel.position = Vector2(16, 84)
-	stats_panel.custom_minimum_size = Vector2(258, 0)
+	stats_panel.custom_minimum_size = Vector2(390 if mobile_ui else 258, 0)
 	hud_root.add_child(stats_panel)
 	var rootv := VBoxContainer.new()
 	rootv.add_theme_constant_override("separation", 2)
@@ -1515,7 +1531,7 @@ func _opt_id(opt: OptionButton, ids: Array) -> String:
 
 func _build_setup_panel() -> void:
 	setup_panel = PanelContainer.new()
-	setup_panel.custom_minimum_size = Vector2(258, 0)
+	setup_panel.custom_minimum_size = Vector2(390 if mobile_ui else 258, 0)
 	setup_panel.add_theme_stylebox_override("panel", _sb(Color(0.016, 0.078, 0.11, 0.84), Color(0.47, 0.86, 1.0, 0.28), 12, 1, Vector4(10, 10, 8, 8)))
 	hud_root.add_child(setup_panel)
 	var v := VBoxContainer.new()
@@ -1686,7 +1702,7 @@ func _ensure_fish_card() -> void:
 	top.add_theme_constant_override("separation", 8)
 	v.add_child(top)
 	fish_card_thumb = TextureRect.new()
-	fish_card_thumb.custom_minimum_size = Vector2(96, 64)
+	fish_card_thumb.custom_minimum_size = Vector2(120, 80) if mobile_ui else Vector2(96, 64)
 	fish_card_thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	fish_card_thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	top.add_child(fish_card_thumb)
@@ -1705,11 +1721,12 @@ func _ensure_fish_card() -> void:
 	right.add_child(rename)
 	fish_card_info = _make_label("", 11, Color(0.82, 0.94, 0.96))
 	fish_card_info.autowrap_mode = TextServer.AUTOWRAP_OFF
-	fish_card_info.custom_minimum_size = Vector2(300, 0)
+	fish_card_info.custom_minimum_size = Vector2(420 if mobile_ui else 300, 0)
 	v.add_child(fish_card_info)
 	var hint := _make_label("Tap another fish to inspect it.\nBubbles show hunger, illness, crowding or pregnancy.", 9, MUTED_COLOR)
 	hint.autowrap_mode = TextServer.AUTOWRAP_OFF
 	v.add_child(hint)
+	_scale_ui_fonts(fish_card)
 
 func _open_fish_card(ind_id: String) -> void:
 	if active_record.is_empty():
@@ -1719,7 +1736,7 @@ func _open_fish_card(ind_id: String) -> void:
 		return
 	_ensure_fish_card()
 	fish_card_id = ind_id
-	fish_card.size = Vector2(minf(360.0, get_viewport().get_visible_rect().size.x - 24.0), 0.0)
+	fish_card.size = Vector2(minf(480.0 if mobile_ui else 360.0, get_viewport().get_visible_rect().size.x - 24.0), 0.0)
 	fish_card.reset_size()
 	fish_card.size = fish_card.get_combined_minimum_size()
 	var vp := get_viewport().get_visible_rect().size
@@ -1822,7 +1839,7 @@ func _rename_fish_from_card() -> void:
 func _build_care_level_overlay() -> void:
 	care_level_overlay = PanelContainer.new()
 	care_level_overlay.visible = false
-	care_level_overlay.size = Vector2(430, 280)
+	care_level_overlay.size = Vector2(580, 380) if mobile_ui else Vector2(430, 280)
 	care_level_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	care_level_overlay.add_theme_stylebox_override("panel", _sb(Color(0.045, 0.13, 0.11, 0.98), Color(1.0, 0.84, 0.38, 0.85), 16, 2, Vector4(22, 22, 18, 18)))
 	hud_root.add_child(care_level_overlay)
@@ -1910,7 +1927,7 @@ func _tank_grade_text() -> String:
 
 func _build_missions_panel() -> void:
 	missions_panel = PanelContainer.new()
-	missions_panel.custom_minimum_size = Vector2(310, 0)
+	missions_panel.custom_minimum_size = Vector2(470 if mobile_ui else 310, 0)
 	missions_panel.add_theme_stylebox_override("panel", _sb(Color(0.035, 0.105, 0.10, 0.94), Color(0.55, 0.92, 0.68, 0.42), 12, 1, Vector4(12, 12, 9, 9)))
 	hud_root.add_child(missions_panel)
 	var v := VBoxContainer.new()
@@ -2177,14 +2194,15 @@ func _open_fish_chooser(mode: String) -> void:
 		if str(ind.get("sex", "F")) == "F" and str(ind.get("stage", "")) == "adult" and float(ind.get("gravid_days", 0.0)) > 0.0:
 			b.text += "  ·  GRAVID ~%.1f d to fry" % maxf(0.0, 3.0 - float(ind.get("gravid_days", 0.0)))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.custom_minimum_size.y = 62
+		b.custom_minimum_size.y = 76 if mobile_ui else 62
 		b.add_theme_font_size_override("font_size", 11)
 		b.pressed.connect(_on_fish_chosen.bind(str(ind.get("id", ""))))
 		fish_chooser_list.add_child(b)
 	if rows.is_empty():
 		fish_chooser_list.add_child(_make_label("No living fish in this tank.", 12, MUTED_COLOR))
+	_scale_ui_fonts(fish_chooser)
 	var vp := get_viewport().get_visible_rect().size
-	fish_chooser.size = Vector2(minf(580.0, vp.x - 24.0), minf(470.0, vp.y - 40.0))
+	fish_chooser.size = Vector2(minf(760.0 if mobile_ui else 580.0, vp.x - 24.0), minf(600.0 if mobile_ui else 470.0, vp.y - 40.0))
 	fish_chooser.position = Vector2((vp.x - fish_chooser.size.x) * 0.5, (vp.y - fish_chooser.size.y) * 0.5)
 	fish_chooser.visible = true
 	wake()
@@ -2254,7 +2272,7 @@ func _graphics_presets() -> Array:
 func _open_graphics_settings() -> void:
 	if graphics_overlay == null:
 		graphics_overlay = PanelContainer.new()
-		graphics_overlay.size = Vector2(380, 270)
+		graphics_overlay.size = Vector2(560, 410) if mobile_ui else Vector2(380, 270)
 		graphics_overlay.add_theme_stylebox_override("panel", _sb(Color(0.016, 0.078, 0.11, 0.98), Color(0.47, 0.86, 1.0, 0.45), 12, 1, Vector4(14, 14, 12, 12)))
 		hud_root.add_child(graphics_overlay)
 		var v := VBoxContainer.new()
@@ -2294,6 +2312,7 @@ func _open_graphics_settings() -> void:
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(note)
 	graphics_preset_btn.select(graphics_preset)
+	_scale_ui_fonts(graphics_overlay)
 	if audio_slider != null:
 		audio_slider.set_value_no_signal(audio_volume * 100.0)
 	_refresh_graphics_overlay()
@@ -2398,7 +2417,7 @@ func _on_fish_chosen(ind_id: String) -> void:
 func _build_care_panel() -> void:
 	care_panel = PanelContainer.new()
 	care_panel.visible = false
-	care_panel.custom_minimum_size = Vector2(336, 200)
+	care_panel.custom_minimum_size = Vector2(450 if mobile_ui else 336, 200)
 	hud_root.add_child(care_panel)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
@@ -2660,8 +2679,13 @@ func _layout_ui() -> void:
 	if hud_root != null:
 		hud_root.position = Vector2.ZERO
 		hud_root.size = vp
+	var top_y: float = 136.0 if mobile_ui else 84.0
 	if stats_panel != null and not stats_user_moved:
-		stats_panel.position = Vector2(16, 84)
+		stats_panel.position = Vector2(16, top_y)
+	var right_x: float = 286.0
+	if stats_panel != null:
+		var sw: float = maxf(stats_panel.size.x, stats_panel.get_combined_minimum_size().x)
+		right_x = stats_panel.position.x + sw + 10.0
 	if setup_panel != null and not setup_user_moved:
 		var setup_h: float = setup_panel.get_combined_minimum_size().y
 		var stats_h: float = maxf(stats_panel.size.y, stats_panel.get_combined_minimum_size().y) if stats_panel != null else 0.0
@@ -2671,12 +2695,13 @@ func _layout_ui() -> void:
 		else:
 			# Not enough vertical room on a 720p/phone layout: dock the setup
 			# panel to the right of the status panel instead of overlapping it.
-			setup_panel.position = Vector2(286, 84)
+			setup_panel.position = Vector2(right_x, top_y)
 	if missions_panel != null and not missions_user_moved:
-		missions_panel.position = Vector2(maxf(286.0, vp.x - 326.0), 84.0)
+		var mw: float = maxf(missions_panel.size.x, missions_panel.get_combined_minimum_size().x)
+		missions_panel.position = Vector2(maxf(right_x, vp.x - mw - 16.0), top_y)
 	if care_panel != null:
-		care_panel.position = Vector2(286, 84)
-		care_panel.size = Vector2(336, clampf(vp.y - 100.0, 180.0, 560.0))
+		care_panel.position = Vector2(right_x, top_y)
+		care_panel.size = Vector2(450 if mobile_ui else 336, clampf(vp.y - 100.0, 180.0, 800.0 if mobile_ui else 560.0))
 	if zoom_hbox != null:
 		var zsize: Vector2 = zoom_hbox.get_combined_minimum_size()
 		zoom_hbox.position = Vector2((vp.x - zsize.x) * 0.5, vp.y - 52.0)
@@ -2896,6 +2921,7 @@ func _open_library() -> void:
 		new_tank_form.visible = false
 	_show_lib_msg("")
 	_render_library()
+	_scale_ui_fonts(library_overlay)
 	wake()
 	_layout_ui.call_deferred()
 

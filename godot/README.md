@@ -748,3 +748,7 @@ These are visual/scope differences, not missing simulator logic:
 - Stage 50 (2026-12-22): Fish Card made compact (328×308), content-fitted,
   manually wrapped to avoid autowrap min-height blow-up. Details:
   [fish_card_compact_stage50.md](docs/fish_card_compact_stage50.md).
+- Stage 51 (2026-12-22): Android fonts scaled 1.55× recursively (incl. explicit
+  overrides), wider mobile panels/layout; fixed fish body holes by replacing
+  invalid `textureLod(...,1).a` on non-mipmapped atlas with base texture alpha.
+  Details: [android_fonts_body_fix_stage51.md](docs/android_fonts_body_fix_stage51.md).

@@ -333,7 +333,10 @@ void fragment() {
 	}
 	vec4 texel = texture(uDetailTex, UV);
 	float detail = dot(texel.rgb, vec3(0.299, 0.587, 0.114));
-	float soft_alpha = textureLod(uDetailTex, UV, 1.0).a;
+	// The detail atlas is imported without mipmaps (generate=false). Sampling
+	// an explicit LOD 1 is undefined on Android GLES and produced holes in the
+	// fish body; use the base-level alpha that exists on every renderer.
+	float soft_alpha = texture(uDetailTex, UV).a;
 	vec3 p = v_fish_pos;
 	bool is_core = uMeshMode > 1.5;
 	bool is_body = uMeshMode < 0.5 || is_core;

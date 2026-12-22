@@ -86,6 +86,7 @@ Previews:
 - [Stage-48 Care XP rewards: LEVEL UP overlay, care titles, live TANK GRADE](care_rewards_celebration_stage48.md)
 - [Stage-49 Fish Card (tap fish), rename/naming, 3D mood bubbles](fish_card_mood_stage49.md)
 - [Stage-50 compact Fish Card sized to content (328×308)](fish_card_compact_stage50.md)
+- [Stage-51 Android 1.55× font scaling + hybrid fish body alpha LOD fix](android_fonts_body_fix_stage51.md)
 
 ### Reference-led colour pass (after the first Phase 2 commit)
 
