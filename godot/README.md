@@ -616,3 +616,9 @@ These are visual/scope differences, not missing simulator logic:
   or emulator was attached, so new-APK phone testing is pending—the 60 FPS /
   touch / SAF evidence above is from the Dec-17 APK. Details:
   [android_stage22_verification.md](docs/android_stage22_verification.md).
+- Stage 23 release package (2026-12-22): rebuilt Windows export and packaged
+  `dist/TankSimGodot-0.2.3-windows-x64.zip` (47.65 MB, SHA-256 `f5339e60…ddf1c930`)
+  plus `dist/SHA256SUMS.txt`; smoke capture under fullSpectrum passed with
+  13 hybrid fish and no script/shader errors. See
+  [release_stage23.md](docs/release_stage23.md) for contents and remaining
+  device-validation/known limits.

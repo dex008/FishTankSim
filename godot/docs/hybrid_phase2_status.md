@@ -59,6 +59,7 @@ Previews:
 - [Stage-19 stress: tail variants](../docs/previews/molly_hybrid_stress_tail_stage19.png) / [dorsal](../docs/previews/molly_hybrid_stress_dorsal_stage19.png) / [pectoral+combo](../docs/previews/molly_hybrid_stress_pectoral_stage19.png) / [age & sex](../docs/previews/molly_hybrid_stress_age_sex_stage19.png)
 - [Stage-21 five-lamp highlight audit after tuning](../docs/previews/molly_hybrid_lamp_audit_stage21.png)
 - [Stage-22 Android APK rebuild & static verification](android_stage22_verification.md)
+- [Stage-23 release package notes](release_stage23.md)
 
 ### Reference-led colour pass (after the first Phase 2 commit)
 
