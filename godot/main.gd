@@ -216,6 +216,10 @@ var photo_hidden: Array = []
 var photo_auto_orbit := false
 var _photo_seq := 0
 var last_photo_path := ""
+var journal_panel: PanelContainer
+var journal_summary_label: Label
+var journal_entries_box: VBoxContainer
+var achievements_box: VBoxContainer
 
 var care_panel: PanelContainer
 var care_list_vbox: VBoxContainer
@@ -488,6 +492,7 @@ func _tick_active(step: bool) -> void:
 	if TSModel.ensure_daily_missions(active_record) and daily_panel != null and daily_panel.visible:
 		_refresh_daily_panel()
 	_update_stats_ui()
+	_check_achievements_now()
 	_refresh_fish_card()
 	if care_open:
 		_render_care_panel()
@@ -1451,6 +1456,12 @@ func _build_title() -> void:
 	btn_photo.add_theme_font_size_override("font_size", 12)
 	btn_photo.pressed.connect(_open_photo_mode)
 	tools.add_child(btn_photo)
+	var btn_journal := Button.new()
+	btn_journal.text = "Journal"
+	btn_journal.custom_minimum_size = Vector2(72, 28)
+	btn_journal.add_theme_font_size_override("font_size", 12)
+	btn_journal.pressed.connect(_open_journal_panel)
+	tools.add_child(btn_journal)
 	var help := _make_label("Drag to look · Scroll / pinch or ± to zoom · F fullscreen · S screensaver · idle 60s auto-hides", 11, MUTED_COLOR)
 	help.modulate.a = 0.85
 	title_block.add_child(help)
@@ -1934,6 +1945,7 @@ func _treat_fish_from_card() -> void:
 		_set_msg("Treatment: " + str(res.get("reason", "Cannot treat.")))
 	_refresh_fish_card()
 	_update_stats_ui()
+	_check_achievements_now()
 	_persist(true)
 
 func _wrap_card_text(txt: String, max_chars: int = 46) -> String:
@@ -2697,6 +2709,7 @@ func _on_daily_claim(index: int) -> void:
 		if sound != null: sound.play("ui_click")
 	_refresh_daily_panel()
 	_update_stats_ui()
+	_check_achievements_now()
 	_persist(true)
 
 func _on_daily_buy(item_id: String) -> void:
@@ -2711,6 +2724,7 @@ func _on_daily_buy(item_id: String) -> void:
 		active_world.sync_individuals(true)
 		_tick_active(false)
 	_refresh_daily_panel()
+	_check_achievements_now()
 	_persist(true)
 
 func _daily_after_action() -> void:
@@ -2819,12 +2833,103 @@ func _take_photo() -> void:
 		photo_bar.visible = true
 	if err == OK:
 		last_photo_path = path_abs
+		TSModel.bump_stat(active_record, "photos", 1)
+		TSModel.journal_add(active_record, "Saved photo: " + fname)
+		_check_achievements_now()
+		_persist(true)
 		if photo_status_label != null:
 			photo_status_label.text = "Photo saved: " + path_abs
 		print("[tanksim] photo saved: ", path_abs)
 	else:
 		if photo_status_label != null:
 			photo_status_label.text = "Photo capture failed (error %d)." % err
+
+func _open_journal_panel() -> void:
+	if active_record.is_empty():
+		return
+	_ensure_journal_panel()
+	TSModel.check_achievements(active_record)
+	_refresh_journal_panel()
+	var vp := get_viewport().get_visible_rect().size
+	journal_panel.size = Vector2(minf(860.0 if mobile_ui else 820.0, vp.x - 24.0), minf(640.0, vp.y - 30.0))
+	journal_panel.reset_size()
+	var actual: Vector2 = journal_panel.size
+	journal_panel.position = Vector2(maxf(4.0, (vp.x - actual.x) * 0.5), maxf(4.0, (vp.y - actual.y) * 0.5))
+	journal_panel.visible = true
+	wake()
+
+func _ensure_journal_panel() -> void:
+	if journal_panel != null:
+		return
+	journal_panel = PanelContainer.new()
+	journal_panel.visible = false
+	journal_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	journal_panel.add_theme_stylebox_override("panel", _sb(Color(0.025, 0.07, 0.105, 0.985), Color(0.60, 0.86, 1.0, 0.55), 12, 1, Vector4(14, 14, 12, 12)))
+	hud_root.add_child(journal_panel)
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 6); journal_panel.add_child(v)
+	var head := HBoxContainer.new(); v.add_child(head)
+	var title := _make_label("TANK JOURNAL & ACHIEVEMENTS", 16, Color(0.88, 0.96, 1.0))
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.mouse_filter = Control.MOUSE_FILTER_STOP; title.mouse_default_cursor_shape = Control.CURSOR_MOVE
+	title.gui_input.connect(_on_drag_header_gui_input.bind(journal_panel)); head.add_child(title)
+	var x := Button.new(); x.text = "Close"; x.custom_minimum_size = Vector2(68, 32); x.pressed.connect(func(): journal_panel.visible = false); head.add_child(x)
+	journal_summary_label = _make_label("", 12, Color(0.86, 0.95, 1.0))
+	v.add_child(journal_summary_label)
+	var cols := HBoxContainer.new(); cols.add_theme_constant_override("separation", 10); v.add_child(cols)
+	for spec in [["JOURNAL", "journal"], ["ACHIEVEMENTS", "achievements"]]:
+		var col := VBoxContainer.new(); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL; col.add_theme_constant_override("separation", 4); cols.add_child(col)
+		col.add_child(_make_label(str(spec[0]), 11, Color(0.74, 0.92, 1.0)))
+		var wrap := Control.new(); wrap.custom_minimum_size = Vector2(388, 410) if not mobile_ui else Vector2(440, 520); wrap.clip_contents = true; col.add_child(wrap)
+		var sc := ScrollContainer.new(); sc.position = Vector2.ZERO; sc.size = wrap.custom_minimum_size; sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		wrap.add_child(sc); sc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var box := VBoxContainer.new(); box.size_flags_horizontal = Control.SIZE_EXPAND_FILL; box.add_theme_constant_override("separation", 3); sc.add_child(box)
+		if str(spec[1]) == "journal": journal_entries_box = box
+		else: achievements_box = box
+	_scale_ui_fonts(journal_panel)
+
+func _refresh_journal_panel() -> void:
+	if journal_panel == null or active_record.is_empty():
+		return
+	var sim: Dictionary = active_record["sim"]
+	var j: Array = sim.get("journal", []) if sim.get("journal", null) is Array else []
+	var unlocked: Dictionary = sim.get("achievements", {}) if sim.get("achievements", null) is Dictionary else {}
+	var ach_n := 0
+	for a in TSModel.ACHIEVEMENTS:
+		if bool(unlocked.get(str(a["id"]), false)): ach_n += 1
+	journal_summary_label.text = "Achievements %d / %d  ·  Journal entries %d  ·  Coins %d" % [ach_n, TSModel.ACHIEVEMENTS.size(), j.size(), int(sim.get("coins", 0))]
+	for ch in journal_entries_box.get_children():
+		journal_entries_box.remove_child(ch); ch.queue_free()
+	if j.is_empty():
+		journal_entries_box.add_child(_make_label("No events yet. Feed, change water, breed, treat fish or save a photo.", 10, MUTED_COLOR))
+	else:
+		for i in range(j.size() - 1, maxi(-1, j.size() - 61), -1):
+			var e: Dictionary = j[i]
+			var lab := _make_label("Day %.1f  ·  %s" % [float(e.get("day", 0.0)), str(e.get("text", ""))], 10, Color(0.84, 0.94, 0.97))
+			lab.custom_minimum_size.x = 388 if not mobile_ui else 440
+			journal_entries_box.add_child(lab)
+	for ch in achievements_box.get_children():
+		achievements_box.remove_child(ch); ch.queue_free()
+	for a in TSModel.ACHIEVEMENTS:
+		var got: bool = bool(unlocked.get(str(a["id"]), false))
+		var lab := _make_label("%s %s  ·  +%d coins\n    %s" % ["✓" if got else "○", str(a["title"]), int(a["reward"]), str(a["desc"])], 10, Color(0.66, 1.0, 0.72) if got else Color(0.78, 0.88, 0.92))
+		lab.custom_minimum_size.x = 388 if not mobile_ui else 440
+		achievements_box.add_child(lab)
+	_scale_ui_fonts(journal_panel)
+
+func _check_achievements_now() -> void:
+	if active_record.is_empty():
+		return
+	var newly := TSModel.check_achievements(active_record)
+	if not newly.is_empty():
+		var names: Array = []
+		for a in newly:
+			names.append("%s (+%d coins)" % [str(a["title"]), int(a["reward"])])
+		_set_msg("Achievement unlocked: " + ", ".join(names))
+		if sound != null: sound.play("level_up")
+		_update_stats_ui()
+		if journal_panel != null and journal_panel.visible:
+			_refresh_journal_panel()
+		_persist(true)
 
 func _build_care_level_overlay() -> void:
 	care_level_overlay = PanelContainer.new()

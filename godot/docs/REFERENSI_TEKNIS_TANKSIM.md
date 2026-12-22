@@ -216,6 +216,20 @@ substep; mode 1s=6h adalah perkiraan.
   capture viewport image → simpan PNG ke `user://photos/` → restore bar dan
   status path. QA env `GODOT_UI_STATE=photo` memicu ini.
 
+### 5.8 Journal & Achievements (Stage 60)
+- `sim.journal` (maks150 `{day,text}`) via `TSModel.journal_add`; `sim.stats`
+  lifetime counters via `TSModel.bump_stat` (feeds, waters, added, treatments,
+  photos). Dipanggil dari model (feed/water_change/add_fish/treat/pair/births/
+  deaths/daily claim/shop) dan main (photo saved).
+- `ACHIEVEMENTS` 14 definisi `{id,title,desc,reward}`; `_achievement_met`
+  memeriksa syarat, `check_achievements` menandai `sim.achievements[id]`,
+  menambah `sim.coins`, journal, dan return daftar baru. Dipicu di
+  `_tick_active`, treatment, daily claim/buy, photo, dan saat membuka panel.
+- UI `_open_journal_panel` / `_ensure_journal_panel` / `_refresh_journal_panel`:
+  kolom journal & achievement dengan wrapper ScrollContainer fixed 388×410
+  (desktop) / 440×520 (mobile); `_check_achievements_now` menampilkan pesan,
+  SFX level_up, update stats, persist.
+
 ## 6. World 3D (`scripts/world.gd`)
 
 - `TSWorld.build(record)` membangun tank: kaca, substrat ber-height map

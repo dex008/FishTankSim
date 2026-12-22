@@ -59,6 +59,7 @@ Dokumen utama:
 - [Stage 57 — Daily Care, streak, koin, Care Shop](daily_economy_stage57.md)
 - [Stage 58 — Fish Health & Treatments](fish_health_stage58.md)
 - [Stage 59 — Photo Mode & Tank Snapshot](photo_mode_stage59.md)
+- [Stage 60 — Tank Journal & Achievements](journal_achievements_stage60.md)
 
 ## Audio & aliran filter
 - [Stage 42 — Sound manager + visible filter flow](sound_filterflow_stage42.md)

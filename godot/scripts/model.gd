@@ -16,6 +16,22 @@ const DISEASES := {
 	"dropsy": {"label": "Dropsy", "penalty": 0.065, "treat_days": 3.0}
 }
 const TREATMENT_COST := 15
+const ACHIEVEMENTS := [
+	{"id": "first_feed", "title": "First Meal", "desc": "Feed the fish once", "reward": 10},
+	{"id": "first_water", "title": "Fresh Water", "desc": "Do your first water change", "reward": 10},
+	{"id": "first_fry", "title": "New Life", "desc": "Welcome your first fry", "reward": 25},
+	{"id": "aquascaper", "title": "Aquascaper", "desc": "Reach Care Level 3", "reward": 25},
+	{"id": "breeder", "title": "Breeder", "desc": "Reach Care Level 4", "reward": 40},
+	{"id": "collector", "title": "Collector", "desc": "Discover 8 strains", "reward": 25},
+	{"id": "master_collector", "title": "Master Collector", "desc": "Discover all 13 strains", "reward": 60},
+	{"id": "streak7", "title": "Seven-Day Keeper", "desc": "Reach a 7-day care streak", "reward": 35},
+	{"id": "gentle", "title": "Gentle Keeper", "desc": "Keep 4+ fish alive above 80% health", "reward": 30},
+	{"id": "generous", "title": "Generous", "desc": "Rehome a fish", "reward": 15},
+	{"id": "healer", "title": "Fish Doctor", "desc": "Treat a sick fish", "reward": 20},
+	{"id": "shutterbug", "title": "Shutterbug", "desc": "Save a photo in Photo Mode", "reward": 15},
+	{"id": "rich", "title": "Coin Collector", "desc": "Hold 100 care coins", "reward": 25},
+	{"id": "veteran", "title": "Veteran Keeper", "desc": "Run a tank for 30 simulated days", "reward": 40}
+]
 const TEMPLATE_TRAITS := [
 	{"color": "platinum", "pattern": "solid", "tail": "round", "dorsal": "short", "body": "balloon"},
 	{"color": "blue", "pattern": "solid", "tail": "round", "dorsal": "short", "body": "balloon"},
@@ -802,6 +818,9 @@ static func feed(record: Dictionary, food_kind: String = "mix") -> float:
 			ind["growth_boost"] = clampf(float(ind.get("growth_boost", 0.0)) + float(eff["growth"]), 0.0, 1.0)
 			ind["health"] = minf(1.0, float(ind.get("health", 1.0)) + 0.015)
 			ind["satiety"] = minf(1.0, float(ind.get("satiety", 0.0)) + float(eff.get("satiety", 0.5)))
+	bump_stat(record, "feeds")
+	var f_label: String = str(TSData.FOODS[food_kind]["label"]) if TSData.FOODS.has(food_kind) else "Mixed variety"
+	journal_add(record, "Fed fish: %s" % f_label)
 	return ws
 
 static func water_change(record: Dictionary, percent: float) -> Dictionary:
@@ -814,6 +833,8 @@ static func water_change(record: Dictionary, percent: float) -> Dictionary:
 	sim["co2"] = lerpf(float(sim["co2"]), 3.0, frac * 0.75)
 	sim["ph"] = lerpf(float(sim["ph"]), 7.0, frac * 0.55)
 	sim["temp"] = lerpf(float(sim["temp"]), 25.2, frac * 0.65)
+	bump_stat(record, "waters")
+	journal_add(record, "Water change %.0f%%" % percent)
 	return {"percent": percent, "nh3_after": float(sim["nh3"]), "no3_after": float(sim["no3"])}
 
 static func remove_fish(record: Dictionary, mode: String = "rehome", target_id: String = "") -> Dictionary:
@@ -938,6 +959,8 @@ static func add_fish(record: Dictionary, template_index: int = -1, sex_override:
 		"lifespan_days": 88.0 + float(randi() % 14)
 	}
 	(record["individuals"] as Array).append(ind)
+	bump_stat(record, "added")
+	journal_add(record, "Added %s (%s, %.0f days)" % [str(ind["name"]), str(ind["stage"]), float(age)])
 	return ind
 
 static func advance_life(record: Dictionary, days: float) -> Dictionary:
@@ -1116,6 +1139,7 @@ static func advance_life(record: Dictionary, days: float) -> Dictionary:
 					if log.size() > 20:
 						log = log.slice(log.size() - 20)
 					sim["breedingLog"] = log
+					journal_add(record, "%d fry born — %s × %s" % [litter, str(ind.get("name", "female")), str(sire.get("name", "male"))])
 					(events["birth_details"] as Array).append({"dam": str(ind.get("name", "female")), "sire": str(sire.get("name", "male")), "litter": litter})
 					ind["gravid_days"] = 0.0
 					ind["breed_cooldown"] = 4.0
@@ -1141,6 +1165,8 @@ static func advance_life(record: Dictionary, days: float) -> Dictionary:
 	record["individuals"] = inds
 	record["births"] = int(record.get("births", 0)) + int(events["births"])
 	record["deaths"] = int(record.get("deaths", 0)) + int(events["deaths"])
+	if int(events["deaths"]) > 0:
+		journal_add(record, "%d fish died" % int(events["deaths"]))
 	update_discoveries(record)
 	return events
 
@@ -1170,6 +1196,7 @@ static func set_breed_pair(record: Dictionary, sire_id: String, dam_id: String) 
 		# Replacing a pair is allowed; the new pair takes effect for the next cycle.
 		pass
 	record["sim"]["breedPair"] = {"sire": sire_id, "dam": dam_id}
+	journal_add(record, "Breeding pair: %s × %s" % [str(dam.get("name", "dam")), str(sire.get("name", "sire"))])
 	var started := false
 	if float(dam.get("gravid_days", 0.0)) <= 0.0 and float(dam.get("breed_cooldown", 0.0)) <= 0.0:
 		dam["gravid_days"] = 0.001
@@ -1180,6 +1207,7 @@ static func set_breed_pair(record: Dictionary, sire_id: String, dam_id: String) 
 static func clear_breed_pair(record: Dictionary) -> void:
 	if record["sim"].get("breedPair", null) is Dictionary:
 		record["sim"].erase("breedPair")
+		journal_add(record, "Breeding pair cleared")
 
 # ------------------------------------------------------------------ daily care / economy
 
@@ -1191,6 +1219,61 @@ const SHOP_ITEMS := {
 
 static func daily_date() -> String:
 	return Time.get_date_string_from_system()
+
+static func bump_stat(record: Dictionary, key: String, amount: int = 1) -> void:
+	var sim: Dictionary = record["sim"]
+	var stats: Dictionary = sim.get("stats", {}) if sim.get("stats", null) is Dictionary else {}
+	stats[key] = int(stats.get(key, 0)) + amount
+	sim["stats"] = stats
+
+static func journal_add(record: Dictionary, text: String) -> void:
+	var sim: Dictionary = record["sim"]
+	var j: Array = sim.get("journal", []) if sim.get("journal", null) is Array else []
+	j.append({"day": float(record.get("simTimeHours", 0.0)) / 24.0, "text": text})
+	if j.size() > 150:
+		j = j.slice(j.size() - 150)
+	sim["journal"] = j
+
+static func _achievement_met(record: Dictionary, id: String) -> bool:
+	var sim: Dictionary = record["sim"]
+	var st: Dictionary = sim.get("stats", {}) if sim.get("stats", null) is Dictionary else {}
+	if id == "first_feed": return int(st.get("feeds", 0)) >= 1
+	if id == "first_water": return int(st.get("waters", 0)) >= 1
+	if id == "first_fry": return int(record.get("births", 0)) >= 1
+	if id == "aquascaper": return int(record.get("careLevel", 1)) >= 3
+	if id == "breeder": return int(record.get("careLevel", 1)) >= 4
+	if id == "collector": return (sim.get("discovered", {}) as Dictionary).size() >= 8 if sim.get("discovered", null) is Dictionary else false
+	if id == "master_collector": return (sim.get("discovered", {}) as Dictionary).size() >= 13 if sim.get("discovered", null) is Dictionary else false
+	if id == "streak7": return int(sim.get("careStreak", 0)) >= 7
+	if id == "gentle":
+		var alive := 0
+		for ind in record.get("individuals", []):
+			if ind is Dictionary and bool(ind.get("alive", true)):
+				if float(ind.get("health", 1.0)) < 0.80: return false
+				alive += 1
+		return alive >= 4
+	if id == "generous": return int(record.get("rehomed", 0)) >= 1
+	if id == "healer": return int(st.get("treatments", 0)) >= 1
+	if id == "shutterbug": return int(st.get("photos", 0)) >= 1
+	if id == "rich": return int(sim.get("coins", 0)) >= 100
+	if id == "veteran": return float(record.get("simTimeHours", 0.0)) >= 720.0
+	return false
+
+static func check_achievements(record: Dictionary) -> Array:
+	var sim: Dictionary = record["sim"]
+	var unlocked: Dictionary = sim.get("achievements", {}) if sim.get("achievements", null) is Dictionary else {}
+	var newly: Array = []
+	for a in ACHIEVEMENTS:
+		var id: String = str(a["id"])
+		if bool(unlocked.get(id, false)):
+			continue
+		if _achievement_met(record, id):
+			unlocked[id] = true
+			sim["coins"] = int(sim.get("coins", 0)) + int(a["reward"])
+			newly.append(a)
+			journal_add(record, "Achievement: %s (+%d coins)" % [str(a["title"]), int(a["reward"])])
+	sim["achievements"] = unlocked
+	return newly
 
 static func _log_health(sim: Dictionary, text: String, day: float = 0.0) -> void:
 	var log: Array = sim.get("healthLog", []) if sim.get("healthLog", null) is Array else []
@@ -1220,6 +1303,8 @@ static func treat_fish(record: Dictionary, ind_id: String) -> Dictionary:
 	ind["treatment_days"] = float(dinfo.get("treat_days", 2.0))
 	ind["disease_days"] = float(ind.get("disease_days", 0.0))
 	_log_health(sim, "treated %s for %s" % [str(ind.get("name", "fish")), str(dinfo["label"])], float(record.get("simTimeHours", 0.0)) / 24.0)
+	bump_stat(record, "treatments")
+	journal_add(record, "Treated %s for %s" % [str(ind.get("name", "fish")), str(dinfo["label"])])
 	return {"ok": true, "coins": int(sim["coins"]), "cost": TREATMENT_COST, "days": float(ind["treatment_days"]), "label": str(dinfo["label"])}
 
 static func ensure_daily_missions(record: Dictionary, date: String = "") -> bool:
@@ -1289,6 +1374,7 @@ static func daily_claim(record: Dictionary, index: int, date: String = "") -> Di
 		sim["dailyBonusClaimed"] = true
 		bonus = 20
 	sim["coins"] = int(sim.get("coins", 0)) + reward + bonus
+	journal_add(record, "Daily mission claimed: %s (+%d coins)" % [str(m.get("label", "mission")), reward + bonus])
 	return {"ok": true, "reward": reward, "bonus": bonus, "streak_bonus": streak_bonus, "coins": int(sim.get("coins", 0)), "streak": int(sim.get("careStreak", 0))}
 
 static func buy_shop_item(record: Dictionary, item_id: String) -> Dictionary:
@@ -1313,6 +1399,7 @@ static func buy_shop_item(record: Dictionary, item_id: String) -> Dictionary:
 			if ind is Dictionary and bool(ind.get("alive", true)):
 				ind["color_boost"] = clampf(float(ind.get("color_boost", 0.0)) + 0.05, 0.0, 1.0)
 				ind["growth_boost"] = clampf(float(ind.get("growth_boost", 0.0)) + 0.05, 0.0, 1.0)
+	journal_add(record, "Bought shop item: %s" % str(SHOP_ITEMS[item_id]["label"]))
 	return {"ok": true, "coins": int(sim["coins"]), "cost": cost}
 
 static func dose_liquid_fertilizer(record: Dictionary) -> void:

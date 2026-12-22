@@ -192,6 +192,13 @@ func _run() -> void:
 	_check(bool(tr.get("ok", false)) and int(sick["sim"]["coins"]) == 5 and float(patient["treatment_days"]) > 0.0, "treat_fish charges 15 coins and starts treatment")
 	TSModel.advance_life(sick, 2.1)
 	_check(str(patient["condition"]) == "" and float(patient["health"]) > 0.5 and (sick["sim"].get("healthLog", []) as Array).size() >= 1, "treatment completes and clears the disease with health log")
+	var ach := TSModel.create_tank_record("standard40")
+	TSModel.bump_stat(ach, "feeds", 1)
+	TSModel.journal_add(ach, "Test feed event")
+	var newly := TSModel.check_achievements(ach)
+	_check((newly as Array).size() >= 1 and bool(ach["sim"]["achievements"].get("first_feed", false)) and int(ach["sim"]["coins"]) >= 10, "achievements unlock once and award coins")
+	var again := TSModel.check_achievements(ach)
+	_check((again as Array).is_empty(), "already unlocked achievements are not rewarded twice")
 
 	print("[test_lifecycle] checks=%d fails=%d" % [checks, fails])
 	quit(1 if fails > 0 else 0)

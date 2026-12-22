@@ -112,7 +112,7 @@ func _run() -> void:
 	var nh3_before := float(sim["nh3"])
 	main._on_feed_pressed()
 	check(float(sim["nh3"]) > nh3_before and main.active_world.food_items.size() == 10, "feed adds ammonia and 10 food items")
-	check(main.msg_label.text.contains("Mission complete") or main.msg_label.text.begins_with("Fed!"), "feed / mission completion message shown")
+	check(main.msg_label.text.contains("Mission complete") or main.msg_label.text.begins_with("Fed!") or main.msg_label.text.contains("Achievement unlocked"), "feed / mission / achievement message shown")
 	check(main.missions_panel != null and main.missions_list.get_child_count() >= 5, "FIRST AQUARIUM mission panel lists 5 guided tasks plus FRY WATCH")
 	check(bool(main._missions_state().get("feed", false)), "feeding completes the Feed mission")
 	var gravid_name := ""
@@ -151,6 +151,10 @@ func _run() -> void:
 	check(str(main._find_ind_by_id(card_id).get("name", "")) == "Molly Test", "Rename fish updates individual name")
 	main._find_ind_by_id(card_id)["condition"] = "finrot"
 	main.active_record["sim"]["coins"] = 50
+	if not (main.active_record["sim"].get("achievements", null) is Dictionary):
+		main.active_record["sim"]["achievements"] = {}
+	for ach_def in TSModel.ACHIEVEMENTS:
+		main.active_record["sim"]["achievements"][str(ach_def["id"])] = true
 	main._refresh_fish_card()
 	check(main.fish_card_info.text.contains("Fin rot") and main.fish_card_treat_btn.visible, "Fish Card shows disease and Treat button")
 	main._treat_fish_from_card()
@@ -196,6 +200,10 @@ func _run() -> void:
 	main._on_daily_buy("polish")
 	check(int(main.active_record["sim"]["coins"]) == 70, "Care shop purchase deducts coins")
 	main.daily_panel.visible = false
+	main._open_journal_panel()
+	check(main.journal_panel.visible and main.achievements_box.get_child_count() == TSModel.ACHIEVEMENTS.size() and main.journal_summary_label.text.contains("Achievements"), "Journal panel shows journal entries and 14 achievements")
+	check(main.journal_entries_box.get_child_count() > 0 and main.journal_summary_label.text.contains("Journal entries"), "Journal records feed/water/daily events")
+	main.journal_panel.visible = false
 	main._open_photo_mode()
 	check(main.photo_mode and main.photo_bar.visible and not main.title_block.visible, "Photo mode hides HUD and shows photo toolbar")
 	main._photo_camera_preset("front")

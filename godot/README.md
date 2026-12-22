@@ -797,3 +797,8 @@ These are visual/scope differences, not missing simulator logic:
   simulation, camera presets Front/Side/Top/Close, auto orbit, and Take photo
   saves a HUD-free PNG to `user://photos/`. Details:
   [photo_mode_stage59.md](docs/photo_mode_stage59.md).
+- Stage 60 (2026-12-22): **Tank Journal & Achievements**—Journal button opens
+  event log + 14 achievements with one-time coin rewards; journal records
+  feeding, water changes, births/deaths, breeding, treatment, daily claims,
+  shop purchases and photos. Lifecycle 38/0. Details:
+  [journal_achievements_stage60.md](docs/journal_achievements_stage60.md).

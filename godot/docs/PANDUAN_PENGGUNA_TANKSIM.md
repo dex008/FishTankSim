@@ -471,7 +471,6 @@ Tombol **Graphics** di title bar membuka panel Settings:
 
 ## 15. Photo Mode & Tank Snapshot
 
-### Photo Mode
 Tombol **Photo** di title bar menyembunyikan seluruh HUD, menjeda simulasi
 (umur/satiety/kimia/breeding berhenti; ikan dan tanaman tetap beranimasi), dan
 menampilkan toolbar foto di bawah:
@@ -482,7 +481,20 @@ menampilkan toolbar foto di bawah:
   (`tanksim_<nama_tank>_<waktu>_<seq>.png`); path lengkap tampil di status.
 - **Exit** — memulihkan HUD dan melanjutkan simulasi.
 
-## 16. Tips bermain
+## 16. Journal & Achievements
+
+Tombol **Journal** di title bar membuka **TANK JOURNAL & ACHIEVEMENTS**:
+- Kolom kiri: 60 catatan terakhir `Day X · event` — pakan, water change, add
+  fish, pasangan breeding, kelahiran/kematian, pengobatan, klaim harian, belanja,
+  dan foto tersimpan.
+- Kolom kanan: 14 achievement dengan syarat & reward koin sekali-unlock:
+  First Meal, Fresh Water, New Life, Aquascaper (Lv3), Breeder (Lv4), Collector
+  (8 strain), Master Collector (13 strain), Seven-Day Keeper, Gentle Keeper
+  (4+ ikan hidup health ≥80%), Generous (rehome), Fish Doctor (treat), Shutterbug
+  (simpan foto), Coin Collector (100 koin), Veteran Keeper (30 hari simulasi).
+- Saat achievement terbuka: pesan + suara level-up dan koin reward ditambahkan.
+
+## 17. Tips bermain
 
 1. Mulai default 1m=1d; beri pakan tiap 1–2 hari simulasi. Jangan biarkan
    satiety di bawah 25%.
@@ -497,7 +509,7 @@ menampilkan toolbar foto di bawah:
 
 ---
 
-## 17. Batasan yang diketahui (jujur)
+## 18. Batasan yang diketahui (jujur)
 
 - Genetika v2 memakai 5 lokus + QTL ukuran dan forecast persentase; visual
   tetap template terdekat dari 13 tipe (belum model pigmen kontinu), belum ada
