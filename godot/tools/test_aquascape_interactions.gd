@@ -32,7 +32,7 @@ func _run() -> void:
 	await process_frame
 	_check(world.rock_colliders.size() == 6, "Iwagumi builds 6 rock colliders")
 	_check(world.plant_sway.size() >= 20, "Iwagumi has swaying plant clumps")
-	_check(world.fish_list.size() == 10, "Iwagumi roster has 10 fish")
+	_check(world.fish_list.size() == 4, "Iwagumi new-tank roster has 2 pairs = 4 fish")
 
 	# Put one fish exactly at the main stone's centre: hard correction must pop
 	# it outside, never leave it inside.
