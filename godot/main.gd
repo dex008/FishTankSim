@@ -106,6 +106,12 @@ var food_choice := "mix"
 var time_scale_index := 0
 var time_scale := 1.0
 var add_fish_dialog: ConfirmationDialog
+var water_pct_ids: Array = [10, 25, 50, 75]
+var water_pct := 25.0
+var water_opt: OptionButton
+var care_badge: Label
+var care_bar: ProgressBar
+var nutrition_label: Label
 
 var care_panel: PanelContainer
 var care_list_vbox: VBoxContainer
@@ -351,10 +357,14 @@ func _on_feed_pressed() -> void:
 	if active_record.is_empty():
 		return
 	wake()
-	var ws := TSModel.feed(active_record)
+	var ws := TSModel.feed(active_record, food_choice)
 	active_world.add_food(food_choice)
+	active_world.sync_individuals(true)
 	var fname: String = "Mixed variety (8 foods)" if food_choice == "mix" else str(TSData.FOODS.get(food_choice, {}).get("label", food_choice))
-	_set_msg("Fed! %s — watch NH₃. %d L of water means a bigger or smaller spike." % [fname, TSModel.water_liters(active_record)])
+	var eff: Dictionary = TSData.FOOD_EFFECTS.get(food_choice, {"color": 0.040, "growth": 0.045})
+	var reward := TSModel.add_care_xp(active_record, 12.0 if not bool(TSModel.stocking_status(active_record)["over"]) else 2.0)
+	var lvl_txt: String = " · LEVEL UP! Lv %d" % int(reward["level"]) if bool(reward["leveled_up"]) else ""
+	_set_msg("Fed! %s — colour +%.0f%%, growth potential +%.0f%% · +%d Care XP%s" % [fname, float(eff["color"]) * 100.0, float(eff["growth"]) * 100.0, 12 if not bool(TSModel.stocking_status(active_record)["over"]) else 2, lvl_txt])
 	_tick_active(false)
 	_persist(true)
 
@@ -367,7 +377,8 @@ func _on_time_pressed() -> void:
 	time_scale = float(TSData.TIME_SPEEDS[time_scale_index])
 	if btn_power.has("time"):
 		(btn_power["time"] as Button).text = "Time: %d×" % int(time_scale)
-	_set_msg("Simulation time speed: %d×. Fish grow, breed and age; poor water or overstocking kills them." % int(time_scale))
+	var speed_note: String = ["1 real second = 6 sim hours (1 day per 4 s)", "1 real second = 2 sim days", "1 real second = 8 sim days"][time_scale_index]
+	_set_msg("Simulation time %d×: %s. Fish grow, breed and age; poor water or overstocking kills them." % [int(time_scale), speed_note])
 
 func _on_add_fish_pressed() -> void:
 	if active_record.is_empty():
@@ -407,6 +418,45 @@ func _confirm_add_fish() -> void:
 	_tick_active(false)
 	var st := TSModel.stocking_status(active_record)
 	_set_msg("Added an adult molly. Stocking %.1f / %.1f — %s." % [float(st["load"]), float(st["capacity"]), str(st["label"])])
+	_persist(true)
+
+func _on_water_pct_selected(index: int) -> void:
+	if index >= 0 and index < water_pct_ids.size():
+		water_pct = float(water_pct_ids[index])
+
+func _on_water_change_pressed() -> void:
+	if active_record.is_empty():
+		return
+	TSModel.water_change(active_record, water_pct)
+	var reward := TSModel.add_care_xp(active_record, 18.0)
+	_tick_active(false)
+	var lvl_txt: String = " · LEVEL UP! Lv %d" % int(reward["level"]) if bool(reward["leveled_up"]) else ""
+	_set_msg("Water change %.0f%%: NH₃ %.3f, NO₃ %.2f · +18 Care XP%s" % [water_pct, float(active_record["sim"]["nh3"]), float(active_record["sim"]["no3"]), lvl_txt])
+	_persist(true)
+
+func _on_rehome_pressed() -> void:
+	if active_record.is_empty():
+		return
+	var gone := TSModel.remove_fish(active_record, "rehome")
+	if gone.is_empty():
+		_set_msg("No fish to rehome.")
+		return
+	active_world.sync_individuals(true)
+	var reward := TSModel.add_care_xp(active_record, 10.0)
+	_tick_active(false)
+	_set_msg("Rehomed %s. Stocking relieved · +10 Care XP" % str(gone.get("name", "a molly")))
+	_persist(true)
+
+func _on_remove_fish_pressed() -> void:
+	if active_record.is_empty():
+		return
+	var gone := TSModel.remove_fish(active_record, "remove")
+	if gone.is_empty():
+		_set_msg("No fish to remove.")
+		return
+	active_world.sync_individuals(true)
+	_tick_active(false)
+	_set_msg("Removed %s from the tank." % str(gone.get("name", "a molly")))
 	_persist(true)
 
 func _on_light_pressed() -> void:
@@ -467,7 +517,8 @@ func _on_fert_pressed() -> void:
 		return
 	wake()
 	TSModel.dose_liquid_fertilizer(active_record)
-	_set_msg("Liquid fertilizer dosed — water-column nutrients up.")
+	var rw := TSModel.add_care_xp(active_record, 8.0)
+	_set_msg("Liquid fertilizer dosed — nutrients up · +8 Care XP%s" % (" · LEVEL UP!" if bool(rw["leveled_up"]) else ""))
 	_tick_active(false)
 	_persist(true)
 
@@ -664,7 +715,8 @@ func _on_care_fert() -> void:
 		return
 	wake()
 	TSModel.dose_liquid_fertilizer(active_record)
-	_set_msg("Liquid fertilizer dosed — water-column nutrients up.")
+	var rw := TSModel.add_care_xp(active_record, 8.0)
+	_set_msg("Liquid fertilizer dosed — nutrients up · +8 Care XP%s" % (" · LEVEL UP!" if bool(rw["leveled_up"]) else ""))
 	_tick_active(false)
 	_persist(true)
 
@@ -673,7 +725,8 @@ func _on_care_root() -> void:
 		return
 	wake()
 	TSModel.add_root_tabs(active_record)
-	_set_msg("Root tabs pushed under the root feeders — root nutrient reserve up.")
+	var rw := TSModel.add_care_xp(active_record, 8.0)
+	_set_msg("Root tabs pushed under the root feeders — nutrients up · +8 Care XP%s" % (" · LEVEL UP!" if bool(rw["leveled_up"]) else ""))
 	_tick_active(false)
 	_persist(true)
 
@@ -1086,6 +1139,17 @@ func _build_stats_panel() -> void:
 	val_fish = _make_label("schooling", 12, STD_COLOR)
 	frow.add_child(val_fish)
 	stat_labels["fish"] = val_fish
+	care_badge = _make_label("CARE Lv 1 · 0 XP", 11, Color(0.714, 1.0, 0.62))
+	v.add_child(care_badge)
+	care_bar = ProgressBar.new()
+	care_bar.min_value = 0.0
+	care_bar.max_value = 100.0
+	care_bar.value = 0.0
+	care_bar.show_percentage = false
+	care_bar.custom_minimum_size.y = 8
+	v.add_child(care_bar)
+	nutrition_label = _make_label("Diet colour 0% · growth 0%", 10, MUTED_COLOR)
+	v.add_child(nutrition_label)
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 4)
@@ -1095,6 +1159,9 @@ func _build_stats_panel() -> void:
 		["feed", "Feed", _on_feed_pressed],
 		["addfish", "Add fish", _on_add_fish_pressed],
 		["time", "Time: 1×", _on_time_pressed],
+		["water", "Change water", _on_water_change_pressed],
+		["rehome", "Rehome fish", _on_rehome_pressed],
+		["remove", "Remove fish", _on_remove_fish_pressed],
 		["light", "Light: ON", _on_light_pressed],
 		["filter", "Filter: ON", _on_filter_pressed],
 		["air", "Aerator: ON", _on_air_pressed],
@@ -1231,6 +1298,23 @@ func _build_setup_panel() -> void:
 		food_labels.append(str(TSData.FOODS[fk]["label"]))
 	_fill_option(food_opt, food_ids, food_labels, food_choice)
 	food_opt.item_selected.connect(_on_food_selected)
+	var wrow := HBoxContainer.new()
+	wrow.add_theme_constant_override("separation", 5)
+	v.add_child(wrow)
+	var wl := _make_label("Water %", 11, MUTED_COLOR)
+	wl.custom_minimum_size.x = 68
+	wrow.add_child(wl)
+	water_opt = OptionButton.new()
+	water_opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	water_opt.custom_minimum_size.y = 24
+	water_opt.add_theme_font_size_override("font_size", 11)
+	wrow.add_child(water_opt)
+	var wlabels: Array = []
+	for p in water_pct_ids:
+		wlabels.append("%d%%" % int(p))
+	_fill_option(water_opt, water_pct_ids, wlabels, "25")
+	water_opt.select(1)
+	water_opt.item_selected.connect(_on_water_pct_selected)
 	var sep := HSeparator.new()
 	sep.modulate = Color(0.55, 0.86, 1.0, 0.18)
 	v.add_child(sep)
@@ -1419,6 +1503,24 @@ func _update_stats_ui() -> void:
 	if val_fish != null:
 		val_fish.text = str(fish_status.get("text", "schooling"))
 		val_fish.add_theme_color_override("font_color", fish_status.get("color", STD_COLOR))
+	if care_badge != null:
+		var cxp: float = float(active_record.get("careXP", 0.0))
+		care_badge.text = "CARE Lv %d · %d XP  ·  %d fish" % [int(active_record.get("careLevel", 1)), int(cxp), TSData.fish_count(active_record)]
+		if care_bar != null:
+			care_bar.value = cxp
+	if nutrition_label != null:
+		var cb := 0.0
+		var gb := 0.0
+		var nfish := 0
+		for ind in active_record.get("individuals", []):
+			if ind is Dictionary and bool(ind.get("alive", true)):
+				cb += float(ind.get("color_boost", 0.0))
+				gb += float(ind.get("growth_boost", 0.0))
+				nfish += 1
+		if nfish > 0:
+			cb /= float(nfish)
+			gb /= float(nfish)
+		nutrition_label.text = "Diet colour %d%% · growth %d%%" % [int(round(cb * 100.0)), int(round(gb * 100.0))]
 
 func _refresh_tank_select() -> void:
 	if tank_select == null or library.is_empty():

@@ -80,6 +80,31 @@ func _run() -> void:
 	# Individuals survive normalization/backup-style roundtrip.
 	var rt := TSModel.normalize_tank_record(fam)
 	_check((rt["individuals"] as Array).size() == (fam["individuals"] as Array).size() and int(rt["births"]) == int(fam["births"]), "individuals and birth count survive normalization")
+	# Water change dilutes pollution and restores oxygen.
+	var wc := TSModel.create_tank_record("standard40")
+	wc["sim"]["nh3"] = 0.2; wc["sim"]["no3"] = 20.0; wc["sim"]["o2"] = 5.0
+	TSModel.water_change(wc, 50.0)
+	_check(absf(float(wc["sim"]["nh3"]) - 0.1) < 0.001 and absf(float(wc["sim"]["no3"]) - 10.0) < 0.001 and float(wc["sim"]["o2"]) > 5.5, "50% water change halves NH3/NO3 and restores O2")
+	# Rehome / remove fish.
+	var mg := TSModel.create_tank_record("standard40")
+	var n0 := TSData.fish_count(mg)
+	var reh := TSModel.remove_fish(mg, "rehome")
+	_check(not reh.is_empty() and TSData.fish_count(mg) == n0 - 1 and int(mg["rehomed"]) == 1, "rehome removes one fish and counts rehomed")
+	var rm := TSModel.remove_fish(mg, "remove")
+	_check(not rm.is_empty() and TSData.fish_count(mg) == n0 - 2 and int(mg["removed"]) == 1, "remove fish reduces stocking")
+	# Care XP/levels and food nutrition.
+	var xr := TSModel.add_care_xp(mg, 105.0)
+	_check(int(xr["level"]) == 2 and bool(xr["leveled_up"]) and absf(float(mg["careXP"]) - 5.0) < 0.01, "Care XP triggers level-up at 100 XP")
+	var nu := TSModel.create_tank_record("standard40")
+	TSModel.feed(nu, "bloodworm")
+	var first_ind: Dictionary = nu["individuals"][0]
+	_check(absf(float(first_ind["color_boost"]) - 0.06) < 0.001 and absf(float(first_ind["growth_boost"]) - 0.05) < 0.001, "bloodworms add colour 6% + growth potential 5%")
+	var big := TSModel.create_tank_record("standard40")
+	var bfry := child.duplicate(true)
+	bfry["growth_boost"] = 1.0; bfry["health"] = 1.0; bfry["alive"] = true
+	big["individuals"] = [bfry]
+	TSModel.advance_life(big, 13.0)
+	_check(float(bfry["length"]) > 0.68, "nutrition growth boost increases adult size (%.2f)" % float(bfry["length"]))
 
 	print("[test_lifecycle] checks=%d fails=%d" % [checks, fails])
 	quit(1 if fails > 0 else 0)

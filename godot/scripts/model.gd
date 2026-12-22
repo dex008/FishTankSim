@@ -87,6 +87,7 @@ static func _make_starter_individuals(total: int) -> Array:
 			"age_days": float(TSData.STAGE_AGE_DAYS[st]), "length": float(a["length"]),
 			"adult_length": 0.62, "health": 1.0, "alive": true, "parents": [],
 			"generation": 0, "gravid_days": 0.0, "gravid_sire": "", "breed_cooldown": 0.0,
+			"color_boost": 0.0, "growth_boost": 0.0,
 			"lifespan_days": 80.0 + float((i * 7) % 20)
 		})
 	return out
@@ -124,6 +125,10 @@ static func create_tank_record(preset_id: String, opts: Dictionary = {}) -> Dict
 	record["simTimeHours"] = 0.0
 	record["births"] = 0
 	record["deaths"] = 0
+	record["careXP"] = 0.0
+	record["careLevel"] = 1
+	record["rehomed"] = 0
+	record["removed"] = 0
 	if record["sim"]["co2System"] == "none":
 		record["sim"]["co2On"] = false
 	return record
@@ -152,7 +157,8 @@ static func normalize_tank_record(raw: Variant) -> Dictionary:
 		"sim": base["sim"].duplicate(true),
 		"plantHealth": base["plantHealth"].duplicate(true),
 		"individuals": base["individuals"].duplicate(true),
-		"simTimeHours": base["simTimeHours"], "births": base["births"], "deaths": base["deaths"]
+		"simTimeHours": base["simTimeHours"], "births": base["births"], "deaths": base["deaths"],
+		"careXP": 0.0, "careLevel": 1, "rehomed": 0, "removed": 0
 	}
 	var raw_id = r.get("id", null)
 	if raw_id is String and not String(raw_id).is_empty():
@@ -189,6 +195,10 @@ static func normalize_tank_record(raw: Variant) -> Dictionary:
 	rec["simTimeHours"] = maxf(0.0, _num_or(r.get("simTimeHours", null), 0.0))
 	rec["births"] = maxi(0, int(_num_or(r.get("births", null), 0.0)))
 	rec["deaths"] = maxi(0, int(_num_or(r.get("deaths", null), 0.0)))
+	rec["careXP"] = maxf(0.0, _num_or(r.get("careXP", null), 0.0))
+	rec["careLevel"] = maxi(1, int(_num_or(r.get("careLevel", null), 1.0)))
+	rec["rehomed"] = maxi(0, int(_num_or(r.get("rehomed", null), 0.0)))
+	rec["removed"] = maxi(0, int(_num_or(r.get("removed", null), 0.0)))
 
 	# Sim: merge base + raw, then validate numerics/booleans.
 	var base_sim: Dictionary = base["sim"]
@@ -244,6 +254,8 @@ static func sanitize_record(record: Dictionary) -> Dictionary:
 			ind["lifespan_days"] = maxf(10.0, _num_or(ind.get("lifespan_days", 90.0), 90.0))
 			ind["gravid_days"] = maxf(0.0, _num_or(ind.get("gravid_days", 0.0), 0.0))
 			ind["breed_cooldown"] = maxf(0.0, _num_or(ind.get("breed_cooldown", 0.0), 0.0))
+			ind["color_boost"] = clampf(_num_or(ind.get("color_boost", 0.0), 0.0), 0.0, 1.0)
+			ind["growth_boost"] = clampf(_num_or(ind.get("growth_boost", 0.0), 0.0), 0.0, 1.0)
 			fixed.append(ind)
 		record["individuals"] = fixed if not fixed.is_empty() else _make_starter_individuals(_legacy_total(record))
 	var s: Dictionary = record["sim"]
@@ -544,13 +556,68 @@ static func tick_sim(record: Dictionary, tank_dims: Vector3, step: bool = true) 
 static func water_liters(record: Dictionary) -> int:
 	return int(TSData.tank_volumes(str(record["presetId"]))["water"])
 
-static func feed(record: Dictionary) -> float:
+static func feed(record: Dictionary, food_kind: String = "mix") -> float:
 	var sim: Dictionary = record["sim"]
 	var ws: float = clampf(36.0 / float(maxi(1, water_liters(record))), 0.45, 2.2)
 	sim["nh3"] = float(sim["nh3"]) + 0.03 * ws
 	sim["no3"] = float(sim["no3"]) + 0.3 * ws
 	sim["foodClock"] = 1.0
+	var eff: Dictionary = TSData.FOOD_EFFECTS.get(food_kind, {"color": 0.040, "growth": 0.045})
+	for ind in record.get("individuals", []):
+		if ind is Dictionary and bool(ind.get("alive", true)):
+			ind["color_boost"] = clampf(float(ind.get("color_boost", 0.0)) + float(eff["color"]), 0.0, 1.0)
+			ind["growth_boost"] = clampf(float(ind.get("growth_boost", 0.0)) + float(eff["growth"]), 0.0, 1.0)
+			ind["health"] = minf(1.0, float(ind.get("health", 1.0)) + 0.015)
 	return ws
+
+static func water_change(record: Dictionary, percent: float) -> Dictionary:
+	var frac: float = clampf(percent / 100.0, 0.05, 0.90)
+	var sim: Dictionary = record["sim"]
+	var keep: float = 1.0 - frac
+	for k in ["nh3", "no2", "no3", "fert", "rootTabs", "foodClock"]:
+		sim[k] = float(sim[k]) * keep
+	sim["o2"] = lerpf(float(sim["o2"]), 7.9, frac * 0.75)
+	sim["co2"] = lerpf(float(sim["co2"]), 3.0, frac * 0.75)
+	sim["ph"] = lerpf(float(sim["ph"]), 7.0, frac * 0.55)
+	sim["temp"] = lerpf(float(sim["temp"]), 25.2, frac * 0.65)
+	return {"percent": percent, "nh3_after": float(sim["nh3"]), "no3_after": float(sim["no3"])}
+
+static func remove_fish(record: Dictionary, mode: String = "rehome") -> Dictionary:
+	var inds: Array = record.get("individuals", [])
+	var pick := -1
+	var best_age := -1.0
+	for i in range(inds.size()):
+		var ind = inds[i]
+		if ind is Dictionary and bool(ind.get("alive", true)) and str(ind.get("stage", "")) == "adult" and float(ind.get("age_days", 0.0)) > best_age:
+			best_age = float(ind.get("age_days", 0.0))
+			pick = i
+	if pick < 0:
+		for i in range(inds.size()):
+			if inds[i] is Dictionary and bool(inds[i].get("alive", true)):
+				pick = i
+				break
+	if pick < 0:
+		return {}
+	var gone: Dictionary = inds[pick]
+	inds.remove_at(pick)
+	record["individuals"] = inds
+	if mode == "remove":
+		record["removed"] = int(record.get("removed", 0)) + 1
+	else:
+		record["rehomed"] = int(record.get("rehomed", 0)) + 1
+	return gone
+
+static func add_care_xp(record: Dictionary, amount: float) -> Dictionary:
+	var xp: float = float(record.get("careXP", 0.0)) + amount
+	var level: int = int(record.get("careLevel", 1))
+	var leveled := false
+	while xp >= 100.0:
+		xp -= 100.0
+		level += 1
+		leveled = true
+	record["careXP"] = xp
+	record["careLevel"] = level
+	return {"xp": xp, "level": level, "leveled_up": leveled}
 
 # ------------------------------------------------------------------ individuals / time
 
@@ -601,6 +668,7 @@ static func add_fish(record: Dictionary, template_index: int = -1, sex_override:
 		"sex": sex, "stage": "adult", "age_days": 30.0, "length": 0.60,
 		"adult_length": 0.62, "health": 0.95, "alive": true, "parents": [],
 		"generation": 0, "gravid_days": 0.0, "gravid_sire": "", "breed_cooldown": 0.0,
+		"color_boost": 0.0, "growth_boost": 0.0,
 		"lifespan_days": 88.0 + float(randi() % 14)
 	}
 	(record["individuals"] as Array).append(ind)
@@ -639,7 +707,7 @@ static func advance_life(record: Dictionary, days: float) -> Dictionary:
 			ind["stage"] = st_new
 			events["stage_ups"] = int(events["stage_ups"]) + 1
 			events["changed"] = true
-		var alen: float = float(ind.get("adult_length", 0.62))
+		var alen: float = float(ind.get("adult_length", 0.62)) * (1.0 + 0.12 * float(ind.get("growth_boost", 0.0)))
 		var target_len: float
 		if age < 3.0:
 			target_len = lerpf(0.165, 0.32, age / 3.0)
@@ -684,6 +752,7 @@ static func advance_life(record: Dictionary, days: float) -> Dictionary:
 							"health": 0.9, "alive": true, "parents": [str(ind["id"]), str(sire["id"])],
 							"generation": maxi(int(ind.get("generation", 0)), int(sire.get("generation", 0))) + 1,
 							"gravid_days": 0.0, "gravid_sire": "", "breed_cooldown": 0.0,
+							"color_boost": float(ind.get("color_boost", 0.0)) * 0.5, "growth_boost": float(ind.get("growth_boost", 0.0)) * 0.5,
 							"lifespan_days": 80.0 + float(hb % 20)
 						}
 						new_births.append(child)

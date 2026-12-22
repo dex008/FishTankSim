@@ -671,3 +671,10 @@ These are visual/scope differences, not missing simulator logic:
   death; substrate/hardscape/plants/light/filter now drive pH, NH3, NO3, CO2,
   O2. New lifecycle suite 15/0; all 14 suites green. Details:
   [lifecycle_capacity_stage31.md](docs/lifecycle_capacity_stage31.md).
+- Stage 32 (2026-12-22): **Water %** selector 10/25/50/75 + Change water
+  (dilutes NH3/NO2/NO3/fert, restores O2/CO2/pH/temp); **Rehome fish** and
+  **Remove fish**; visible **CARE Lv / XP bar** + diet colour/growth %;
+  food-specific nutrition boosts colour and adult size; time button explains
+  1×=6h/s (1 day per 4s), 8×=2d/s, 32×=8d/s. Lifecycle suite 21/0; all 14
+  suites green. Details:
+  [water_care_gamify_stage32.md](docs/water_care_gamify_stage32.md).

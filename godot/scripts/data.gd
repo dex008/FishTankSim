@@ -36,6 +36,17 @@ const STAGE_MATURITY := {"fry": 0.0, "juvenile": 0.45, "subadult": 0.80, "adult"
 const STAGE_SPEED := {"fry": 0.32, "juvenile": 0.64, "subadult": 0.86, "adult": 1.0}
 const STAGE_AGE_DAYS := {"fry": 0.8, "juvenile": 4.5, "subadult": 9.0, "adult": 30.0}
 const TIME_SPEEDS := [1.0, 8.0, 32.0]
+const TIME_SPEED_LABELS := ["1× · 6h/s", "8× · 2d/s", "32× · 8d/s"]
+const FOOD_EFFECTS := {
+	"flake": {"color": 0.040, "growth": 0.020},
+	"pellet": {"color": 0.015, "growth": 0.060},
+	"wafer": {"color": 0.010, "growth": 0.035},
+	"bloodworm": {"color": 0.060, "growth": 0.050},
+	"earthworm": {"color": 0.030, "growth": 0.080},
+	"mosquito": {"color": 0.045, "growth": 0.040},
+	"daphnia": {"color": 0.055, "growth": 0.035},
+	"brine_shrimp": {"color": 0.065, "growth": 0.030}
+}
 const STARTER_ARCHETYPES := [
 	{"stage": "adult", "sex": "F", "length": 0.64}, {"stage": "adult", "sex": "M", "length": 0.60},
 	{"stage": "adult", "sex": "F", "length": 0.62}, {"stage": "adult", "sex": "F", "length": 0.60},

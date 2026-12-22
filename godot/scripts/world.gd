@@ -1728,6 +1728,10 @@ func _spawn_fish() -> void:
 			if item.has("color_overrides"):
 				for ck in (item["color_overrides"] as Dictionary):
 					rr["color"][ck] = item["color_overrides"][ck]
+			var cb: float = clampf(float(ind.get("color_boost", 0.0)), 0.0, 1.0)
+			rr["color"]["xantho"] = clampf(float(rr["color"].get("xantho", 0.0)) + cb * 0.25, 0.0, 1.2)
+			rr["color"]["silver"] = clampf(float(rr["color"].get("silver", 0.0)) + cb * 0.10, 0.0, 1.0)
+			rr["color"]["saturation"] = clampf(float(rr["color"].get("saturation", 1.0)) + cb * 0.30, 0.0, 1.6)
 			rr["fins"]["gonopodium"] = sx == "M" and st == "adult"
 			item["recipe"] = rr
 			_make_hybrid_fish(item, idx)
