@@ -220,6 +220,19 @@ var journal_panel: PanelContainer
 var journal_summary_label: Label
 var journal_entries_box: VBoxContainer
 var achievements_box: VBoxContainer
+var orders_panel: PanelContainer
+var orders_list_box: VBoxContainer
+var orders_summary_label: Label
+var orders_hint_label: Label
+var goal_card: PanelContainer
+var goal_title_label: Label
+var goal_detail_label: Label
+var goal_deliver_btn: Button
+var order_deliver_index := -1
+var btn_orders: Button
+var goal_hidden := false
+var goal_user_moved := false
+var orders_rep_bar: ProgressBar
 
 var care_panel: PanelContainer
 var care_list_vbox: VBoxContainer
@@ -494,6 +507,7 @@ func _tick_active(step: bool) -> void:
 	_update_stats_ui()
 	_check_achievements_now()
 	_refresh_fish_card()
+	_refresh_goal_card()
 	if care_open:
 		_render_care_panel()
 	if step:
@@ -1462,6 +1476,12 @@ func _build_title() -> void:
 	btn_journal.add_theme_font_size_override("font_size", 12)
 	btn_journal.pressed.connect(_open_journal_panel)
 	tools.add_child(btn_journal)
+	btn_orders = Button.new()
+	btn_orders.text = "Orders"
+	btn_orders.custom_minimum_size = Vector2(68, 28)
+	btn_orders.add_theme_font_size_override("font_size", 12)
+	btn_orders.pressed.connect(_open_orders_panel)
+	tools.add_child(btn_orders)
 	var help := _make_label("Drag to look · Scroll / pinch or ± to zoom · F fullscreen · S screensaver · idle 60s auto-hides", 11, MUTED_COLOR)
 	help.modulate.a = 0.85
 	title_block.add_child(help)
@@ -2931,6 +2951,221 @@ func _check_achievements_now() -> void:
 			_refresh_journal_panel()
 		_persist(true)
 
+func _order_need(order: Dictionary) -> int:
+	return int((order.get("req", {}) as Dictionary).get("count", 1))
+
+func _order_done(order: Dictionary) -> bool:
+	return bool(order.get("delivered", false)) or int(order.get("delivered_count", 0)) >= _order_need(order)
+
+func _order_title_text(order: Dictionary) -> String:
+	var req: Dictionary = order.get("req", {}) if order.get("req", null) is Dictionary else {}
+	var sex: String = str(req.get("sex", ""))
+	var sex_txt: String = ("Male" if sex == "M" else ("Female" if sex == "F" else "any sex"))
+	var pattern: String = str(req.get("pattern", "solid"))
+	var pattern_txt: String = "" if pattern == "solid" else (" " + pattern)
+	return "%s wants %d× %s %s %s%s" % [str(order.get("customer", "Customer")), int(req.get("count", 1)), sex_txt, str(req.get("color", "")), str(req.get("body", "")), pattern_txt]
+
+func _order_req_text(order: Dictionary) -> String:
+	var req: Dictionary = order.get("req", {}) if order.get("req", null) is Dictionary else {}
+	var sex: String = str(req.get("sex", ""))
+	var sex_txt: String = (" Female" if sex == "F" else (" Male" if sex == "M" else ""))
+	var parts: Array = ["Adult" + sex_txt, str(req.get("color", "any")), str(req.get("pattern", "any")), str(req.get("body", "any"))]
+	if req.has("tail"): parts.append(str(req["tail"]) + " tail")
+	if req.has("dorsal"): parts.append(str(req["dorsal"]) + " dorsal")
+	return "%d× %s · health ≥%d%%" % [int(req.get("count", 1)), " / ".join(parts), int(round(float(req.get("min_health", 0.75)) * 100.0))]
+
+func _hide_goal_card() -> void:
+	goal_hidden = true
+	if goal_card != null:
+		goal_card.visible = false
+
+func _ensure_goal_card() -> void:
+	if goal_card != null:
+		return
+	goal_card = PanelContainer.new()
+	goal_card.mouse_filter = Control.MOUSE_FILTER_STOP
+	goal_card.add_theme_stylebox_override("panel", _sb(Color(0.035, 0.085, 0.085, 0.94), Color(1.0, 0.78, 0.36, 0.75), 13, 1, Vector4(12, 12, 9, 9)))
+	hud_root.add_child(goal_card)
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 3); goal_card.add_child(v)
+	var top := HBoxContainer.new(); v.add_child(top)
+	var cap := _make_label("NEXT CUSTOMER ORDER", 9, Color(1.0, 0.83, 0.48))
+	cap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cap.mouse_filter = Control.MOUSE_FILTER_STOP; cap.mouse_default_cursor_shape = Control.CURSOR_MOVE
+	cap.gui_input.connect(_on_drag_header_gui_input.bind(goal_card))
+	top.add_child(cap)
+	var hide := Button.new(); hide.text = "–"; hide.custom_minimum_size = Vector2(26, 24); hide.add_theme_font_size_override("font_size", 12)
+	hide.pressed.connect(_hide_goal_card); top.add_child(hide)
+	goal_title_label = _make_label("", 13, Color(1.0, 0.95, 0.80))
+	goal_title_label.custom_minimum_size = Vector2(372 if not mobile_ui else 440, 0)
+	v.add_child(goal_title_label)
+	goal_detail_label = _make_label("", 10, Color(0.84, 0.94, 0.94))
+	v.add_child(goal_detail_label)
+	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 6); v.add_child(row)
+	goal_deliver_btn = Button.new(); goal_deliver_btn.text = "Choose fish to deliver"; goal_deliver_btn.custom_minimum_size = Vector2(250, 34)
+	goal_deliver_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	goal_deliver_btn.add_theme_font_size_override("font_size", 11)
+	goal_deliver_btn.pressed.connect(_on_goal_deliver_pressed)
+	row.add_child(goal_deliver_btn)
+	var more := Button.new(); more.text = "All orders"; more.custom_minimum_size = Vector2(92, 34); more.add_theme_font_size_override("font_size", 10)
+	more.pressed.connect(_open_orders_panel); row.add_child(more)
+	_scale_ui_fonts(goal_card)
+
+func _goal_card_relayout() -> void:
+	if goal_card == null:
+		return
+	goal_card.reset_size()
+	if not goal_user_moved:
+		var vp := get_viewport().get_visible_rect().size
+		goal_card.position = Vector2(maxf(292.0, (vp.x - goal_card.size.x) * 0.5), 136.0 if mobile_ui else 84.0)
+
+func _refresh_goal_card() -> void:
+	if active_record.is_empty():
+		return
+	TSModel.ensure_orders(active_record)
+	_ensure_goal_card()
+	var panel_open: bool = orders_panel != null and orders_panel.visible
+	goal_card.visible = not goal_hidden and not photo_mode and not panel_open
+	if not goal_card.visible:
+		return
+	var sim: Dictionary = active_record["sim"]
+	var orders: Array = sim.get("orders", [])
+	var slots: int = TSModel.order_slots(active_record)
+	var pick := -1
+	for i in range(mini(slots, orders.size())):
+		if not _order_done(orders[i]):
+			pick = i
+			break
+	if pick < 0:
+		goal_title_label.text = "All orders delivered ✓"
+		goal_detail_label.text = _wrap_card_text("New customers arrive tomorrow. Feed, breed and discover new strains to prepare.", 48 if not mobile_ui else 58)
+		goal_deliver_btn.disabled = true
+		goal_deliver_btn.text = "Come back tomorrow"
+		_goal_card_relayout()
+		return
+	var order: Dictionary = orders[pick]
+	var need: int = _order_need(order)
+	var done_n: int = int(order.get("delivered_count", 0))
+	var eligible: int = TSModel.order_matches_count(active_record, order)
+	var remaining: int = maxi(0, need - done_n)
+	var lvl := TSModel.reputation_level(active_record)
+	goal_title_label.text = _wrap_card_text(_order_title_text(order), 48 if not mobile_ui else 60)
+	goal_detail_label.text = _wrap_card_text("%s\nReward +%d coins · +%d rep each · eligible fish %d/%d · REP %d (%s)" % [_order_req_text(order), int(order.get("reward_coins", 50)), int(order.get("reward_rep", 15)), eligible, remaining, int(lvl["rep"]), str(lvl["title"])], 52 if not mobile_ui else 62)
+	goal_deliver_btn.disabled = eligible < remaining
+	goal_deliver_btn.text = "Choose fish to deliver (%d/%d)" % [done_n, need] if eligible >= remaining else "Need %d more matching fish" % maxi(0, remaining - eligible)
+	goal_deliver_btn.set_meta("order_index", pick)
+	_goal_card_relayout()
+
+func _on_goal_deliver_pressed() -> void:
+	if goal_deliver_btn == null:
+		return
+	var idx: int = int(goal_deliver_btn.get_meta("order_index", -1))
+	if idx >= 0:
+		_start_order_delivery(idx)
+
+func _ensure_orders_panel() -> void:
+	if orders_panel != null:
+		return
+	orders_panel = PanelContainer.new()
+	orders_panel.visible = false
+	orders_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	orders_panel.add_theme_stylebox_override("panel", _sb(Color(0.03, 0.075, 0.085, 0.985), Color(1.0, 0.80, 0.42, 0.62), 13, 1, Vector4(14, 14, 12, 12)))
+	hud_root.add_child(orders_panel)
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 6); orders_panel.add_child(v)
+	var head := HBoxContainer.new(); v.add_child(head)
+	var title := _make_label("CUSTOMER ORDERS", 17, Color(1.0, 0.91, 0.66))
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.mouse_filter = Control.MOUSE_FILTER_STOP; title.mouse_default_cursor_shape = Control.CURSOR_MOVE
+	title.gui_input.connect(_on_drag_header_gui_input.bind(orders_panel)); head.add_child(title)
+	var x := Button.new(); x.text = "Close"; x.custom_minimum_size = Vector2(68, 32); x.pressed.connect(_close_orders_panel); head.add_child(x)
+	orders_summary_label = _make_label("", 11, Color(1.0, 0.92, 0.75)); v.add_child(orders_summary_label)
+	orders_rep_bar = ProgressBar.new(); orders_rep_bar.custom_minimum_size = Vector2(0, 14); orders_rep_bar.show_percentage = false; v.add_child(orders_rep_bar)
+	orders_hint_label = _make_label("Deliver matching adult fish. Each order pays coins + reputation; higher reputation unlocks more order slots and a Care Shop discount. New orders refresh each real day.", 9, MUTED_COLOR)
+	v.add_child(orders_hint_label)
+	orders_list_box = VBoxContainer.new(); orders_list_box.add_theme_constant_override("separation", 5); v.add_child(orders_list_box)
+	_scale_ui_fonts(orders_panel)
+
+func _open_orders_panel() -> void:
+	if active_record.is_empty():
+		return
+	TSModel.ensure_orders(active_record)
+	_ensure_orders_panel()
+	goal_hidden = false
+	if goal_card != null: goal_card.visible = false
+	_refresh_orders_panel()
+	orders_panel.visible = true
+	var vp := get_viewport().get_visible_rect().size
+	orders_panel.size = Vector2(minf(760.0 if mobile_ui else 620.0, vp.x - 20.0), minf(680.0, vp.y - 28.0))
+	orders_panel.reset_size()
+	var actual: Vector2 = orders_panel.size
+	orders_panel.position = Vector2(maxf(4.0, (vp.x - actual.x) * 0.5), maxf(4.0, (vp.y - actual.y) * 0.5))
+	orders_panel.visible = true
+	wake()
+
+func _close_orders_panel() -> void:
+	if orders_panel != null:
+		orders_panel.visible = false
+	goal_hidden = false
+	_refresh_goal_card()
+
+func _refresh_orders_panel() -> void:
+	if orders_panel == null or active_record.is_empty():
+		return
+	TSModel.ensure_orders(active_record)
+	var sim: Dictionary = active_record["sim"]
+	var orders: Array = sim.get("orders", [])
+	var slots: int = TSModel.order_slots(active_record)
+	var lvl := TSModel.reputation_level(active_record)
+	var next_txt: String = ("next level at %d REP" % int(lvl["next"])) if int(lvl["next"]) > 0 else "maximum reputation level reached"
+	var disc: int = int(round(TSModel.shop_discount(active_record) * 100.0))
+	orders_summary_label.text = "REPUTATION %d  ·  %s  ·  %s  ·  completed orders %d%s" % [int(lvl["rep"]), str(lvl["title"]), next_txt, int(sim.get("ordersCompleted", 0)), ("  ·  Care Shop −%d%%" % disc if disc > 0 else "")]
+	if orders_rep_bar != null:
+		orders_rep_bar.max_value = float(lvl["next"]) if int(lvl["next"]) > 0 else float(TSModel.REP_THRESHOLDS[TSModel.REP_THRESHOLDS.size() - 1])
+		orders_rep_bar.value = float(lvl["rep"])
+	for ch in orders_list_box.get_children():
+		orders_list_box.remove_child(ch); ch.queue_free()
+	for i in range(orders.size()):
+		var order: Dictionary = orders[i]
+		var locked: bool = i >= slots
+		var row_panel := PanelContainer.new()
+		row_panel.add_theme_stylebox_override("panel", _sb(Color(0.075, 0.12, 0.12, 0.92) if not locked else Color(0.055, 0.07, 0.08, 0.82), Color(0.45, 0.66, 0.64, 0.4) if not locked else Color(0.3, 0.38, 0.42, 0.35), 8, 1, Vector4(9, 9, 7, 7)))
+		orders_list_box.add_child(row_panel)
+		var row := VBoxContainer.new(); row.add_theme_constant_override("separation", 2); row_panel.add_child(row)
+		if locked:
+			var need_rep: int = int(TSModel.REP_THRESHOLDS[slots]) if slots < TSModel.REP_THRESHOLDS.size() else 300
+			row.add_child(_make_label("LOCKED ORDER SLOT — reach REP %d to unlock (%s)" % [need_rep, str(TSModel.REP_TITLES[mini(slots, TSModel.REP_TITLES.size() - 1)])], 10, Color(0.64, 0.72, 0.78)))
+			continue
+		var need: int = _order_need(order)
+		var done_n: int = int(order.get("delivered_count", 0))
+		var eligible: int = TSModel.order_matches_count(active_record, order)
+		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 8); row.add_child(h)
+		var info := VBoxContainer.new(); info.size_flags_horizontal = Control.SIZE_EXPAND_FILL; info.add_theme_constant_override("separation", 1); h.add_child(info)
+		var done_txt: String = "  ·  DELIVERED ✓" if _order_done(order) else "  ·  progress %d/%d" % [done_n, need]
+		info.add_child(_make_label(_order_title_text(order) + done_txt, 12, Color(1.0, 0.93, 0.72) if not _order_done(order) else Color(0.62, 0.95, 0.70)))
+		info.add_child(_make_label(_order_req_text(order), 10, Color(0.86, 0.95, 1.0)))
+		var discount_txt: String = "  (after −%d%% rep discount)" % disc if disc > 0 else ""
+		info.add_child(_make_label("Reward per fish: +%d coins · +%d REP  ·  matching fish: %d%s" % [int(order.get("reward_coins", 50)), int(order.get("reward_rep", 15)), eligible, discount_txt], 9, MUTED_COLOR))
+		var b := Button.new(); b.custom_minimum_size = Vector2(128, 42)
+		if _order_done(order):
+			b.text = "Delivered ✓"; b.disabled = true
+		elif eligible >= maxi(1, need - done_n):
+			b.text = "Choose fish\n(%d/%d)" % [done_n, need]
+			b.pressed.connect(_start_order_delivery.bind(i))
+		else:
+			b.text = "Need %d fish" % maxi(1, need - done_n - eligible); b.disabled = true
+		h.add_child(b)
+	_scale_ui_fonts(orders_panel)
+
+func _start_order_delivery(index: int) -> void:
+	if active_record.is_empty():
+		return
+	TSModel.ensure_orders(active_record)
+	var orders: Array = active_record["sim"].get("orders", [])
+	if index < 0 or index >= orders.size() or _order_done(orders[index]):
+		return
+	order_deliver_index = index
+	_close_orders_panel()
+	_open_fish_chooser("deliver")
+
 func _build_care_level_overlay() -> void:
 	care_level_overlay = PanelContainer.new()
 	care_level_overlay.visible = false
@@ -3268,13 +3503,22 @@ func _open_fish_chooser(mode: String) -> void:
 	if active_record.is_empty() or fish_chooser == null:
 		return
 	fish_chooser_mode = mode
-	fish_chooser_title.text = "Rehome fish — choose one" if mode == "rehome" else "Remove fish — choose one"
+	fish_chooser_title.text = "Rehome fish — choose one" if mode == "rehome" else ("Remove fish — choose one" if mode == "remove" else "Deliver fish — choose matching fish")
+	var deliver_order := {}
+	if mode == "deliver":
+		var ord_list: Array = active_record["sim"].get("orders", [])
+		if order_deliver_index < 0 or order_deliver_index >= ord_list.size():
+			return
+		deliver_order = ord_list[order_deliver_index]
+		fish_chooser_title.text = "Deliver to %s — %s" % [str(deliver_order.get("customer", "customer")), _order_req_text(deliver_order)]
 	for ch in fish_chooser_list.get_children():
 		ch.queue_free()
 	var inds: Array = active_record.get("individuals", [])
 	var rows: Array = []
 	for ind in inds:
 		if ind is Dictionary and bool(ind.get("alive", true)):
+			if mode == "deliver" and not TSModel.order_matches(ind, deliver_order.get("req", {})):
+				continue
 			rows.append(ind)
 	rows.sort_custom(func(a, b): return float(a.get("age_days", 0.0)) > float(b.get("age_days", 0.0)))
 	for ind in rows:
@@ -3294,7 +3538,7 @@ func _open_fish_chooser(mode: String) -> void:
 		b.pressed.connect(_on_fish_chosen.bind(str(ind.get("id", ""))))
 		fish_chooser_list.add_child(b)
 	if rows.is_empty():
-		fish_chooser_list.add_child(_make_label("No living fish in this tank.", 12, MUTED_COLOR))
+		fish_chooser_list.add_child(_make_label(("No matching fish. Breed or grow a suitable adult fish first." if mode == "deliver" else "No living fish in this tank."), 12, MUTED_COLOR))
 	_scale_ui_fonts(fish_chooser)
 	var vp := get_viewport().get_visible_rect().size
 	fish_chooser.size = Vector2(minf(760.0 if mobile_ui else 580.0, vp.x - 24.0), minf(600.0 if mobile_ui else 470.0, vp.y - 40.0))
@@ -3338,6 +3582,8 @@ func _mark_panel_moved(panel: Control) -> void:
 		setup_user_moved = true
 	elif panel == missions_panel:
 		missions_user_moved = true
+	elif panel == goal_card:
+		goal_user_moved = true
 
 func _toggle_stats_collapsed() -> void:
 	stats_collapsed = not stats_collapsed
@@ -3494,6 +3740,24 @@ func _on_fish_chosen(ind_id: String) -> void:
 	if active_record.is_empty():
 		return
 	var mode := fish_chooser_mode
+	if mode == "deliver":
+		var res := TSModel.deliver_order(active_record, order_deliver_index, ind_id)
+		_close_fish_chooser()
+		order_deliver_index = -1
+		if not bool(res.get("ok", false)):
+			_set_msg("Order: " + str(res.get("reason", "Cannot deliver this fish.")))
+			return
+		active_world.sync_individuals(true)
+		var msg: String = "Delivered %s to %s: +%d coins, +%d REP." % [str(res.get("name", "fish")), str(res.get("customer", "customer")), int(res.get("reward_coins", 0)), int(res.get("reward_rep", 0))]
+		if bool(res.get("all_done", false)): msg += " All current orders delivered!"
+		_set_msg(msg)
+		if sound != null: sound.play("level_up" if bool(res.get("all_done", false)) else "feed_plop")
+		_check_achievements_now()
+		if orders_panel != null and orders_panel.visible:
+			_refresh_orders_panel()
+		_refresh_goal_card()
+		_persist(true)
+		return
 	var gone := TSModel.remove_fish(active_record, mode, ind_id)
 	if gone.is_empty():
 		_close_fish_chooser()
@@ -3794,6 +4058,9 @@ func _layout_ui() -> void:
 	if missions_panel != null and not missions_user_moved:
 		var mw: float = maxf(missions_panel.size.x, missions_panel.get_combined_minimum_size().x)
 		missions_panel.position = Vector2(maxf(right_x, vp.x - mw - 16.0), top_y)
+	if goal_card != null and not goal_user_moved and goal_card.visible:
+		goal_card.reset_size()
+		goal_card.position = Vector2(maxf(292.0, (vp.x - goal_card.size.x) * 0.5), top_y)
 	if care_panel != null:
 		care_panel.position = Vector2(right_x, top_y)
 		care_panel.size = Vector2(450 if mobile_ui else 336, clampf(vp.y - 100.0, 180.0, 800.0 if mobile_ui else 560.0))

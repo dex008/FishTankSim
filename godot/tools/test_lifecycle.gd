@@ -199,6 +199,21 @@ func _run() -> void:
 	_check((newly as Array).size() >= 1 and bool(ach["sim"]["achievements"].get("first_feed", false)) and int(ach["sim"]["coins"]) >= 10, "achievements unlock once and award coins")
 	var again := TSModel.check_achievements(ach)
 	_check((again as Array).is_empty(), "already unlocked achievements are not rewarded twice")
+	var ord := TSModel.create_tank_record("standard40")
+	TSModel.ensure_orders(ord, "2026-12-22")
+	_check((ord["sim"]["orders"] as Array).size() == 4 and TSModel.order_slots(ord) == 2, "orders generate 4 offers with 2 unlocked slots at reputation 0")
+	var first_order: Dictionary = (ord["sim"]["orders"] as Array)[0]
+	var ord_fish_id := ""
+	for oi in ord["individuals"]:
+		if TSModel.order_matches(oi, first_order["req"]):
+			ord_fish_id = str(oi["id"]); break
+	_check(not ord_fish_id.is_empty() and TSModel.order_matches_count(ord, first_order) >= 1, "first order is fulfillable by a starter fish")
+	var dres := TSModel.deliver_order(ord, 0, ord_fish_id)
+	_check(bool(dres.get("ok", false)) and int(ord["sim"]["reputation"]) >= 15 and int(ord["sim"]["coins"]) >= 45, "delivering matching fish pays coins and reputation")
+	var locked_res := TSModel.deliver_order(ord, 2, str((ord["individuals"] as Array)[0]["id"]))
+	_check(not bool(locked_res.get("ok", false)), "third order slot is locked below reputation 40")
+	ord["sim"]["reputation"] = 40
+	_check(int(TSModel.reputation_level(ord)["level"]) == 2 and TSModel.order_slots(ord) == 3 and TSModel.discounted_cost(ord, 30) < 30, "reputation 40 unlocks slot 3 and Care Shop discount")
 
 	print("[test_lifecycle] checks=%d fails=%d" % [checks, fails])
 	quit(1 if fails > 0 else 0)

@@ -802,3 +802,9 @@ These are visual/scope differences, not missing simulator logic:
   feeding, water changes, births/deaths, breeding, treatment, daily claims,
   shop purchases and photos. Lifecycle 38/0. Details:
   [journal_achievements_stage60.md](docs/journal_achievements_stage60.md).
+- Stage 61 (2026-12-22): **Cozy Breeder Orders**—a persistent Goal Card shows
+  the next customer order; Orders panel has genetics-matched requests (colour,
+  pattern, tail, dorsal, body, sex, adult, health) across 2–4 reputation-gated
+  slots. Deliver matching fish via filtered chooser for coins + REP; reputation
+  unlocks slots and 15–35% Care Shop/medicine discounts. Lifecycle 43/0.
+  Details: [cozy_breeder_orders_stage61.md](docs/cozy_breeder_orders_stage61.md).

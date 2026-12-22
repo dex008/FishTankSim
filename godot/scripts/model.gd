@@ -32,6 +32,10 @@ const ACHIEVEMENTS := [
 	{"id": "rich", "title": "Coin Collector", "desc": "Hold 100 care coins", "reward": 25},
 	{"id": "veteran", "title": "Veteran Keeper", "desc": "Run a tank for 30 simulated days", "reward": 40}
 ]
+const ORDER_CUSTOMERS := ["Café Nautilus", "Dr. Anjani's Clinic", "Toko Hijau", "Sekolah Ceria", "Akira's Aquascape"]
+const REP_THRESHOLDS := [0, 40, 100, 180, 300]
+const REP_TITLES := ["New Keeper", "Local Supplier", "Trusted Breeder", "Aquascape Star", "Master Hatchery"]
+const ORDER_ALL_TARGETS := [3, 6, 7, 8, 9, 10, 5, 11, 12, 0, 1, 2, 4]
 const TEMPLATE_TRAITS := [
 	{"color": "platinum", "pattern": "solid", "tail": "round", "dorsal": "short", "body": "balloon"},
 	{"color": "blue", "pattern": "solid", "tail": "round", "dorsal": "short", "body": "balloon"},
@@ -1275,6 +1279,137 @@ static func check_achievements(record: Dictionary) -> Array:
 	sim["achievements"] = unlocked
 	return newly
 
+# ------------------------------------------------------------------ cozy breeder orders / reputation
+
+static func reputation_level(record: Dictionary) -> Dictionary:
+	var rep: int = int(record["sim"].get("reputation", 0))
+	var lvl := 1
+	for i in range(REP_THRESHOLDS.size()):
+		if rep >= int(REP_THRESHOLDS[i]):
+			lvl = i + 1
+	var next_rep: int = int(REP_THRESHOLDS[lvl]) if lvl < REP_THRESHOLDS.size() else -1
+	return {"level": lvl, "title": str(REP_TITLES[clampi(lvl - 1, 0, REP_TITLES.size() - 1)]), "rep": rep, "next": next_rep}
+
+static func order_slots(record: Dictionary) -> int:
+	return 2 + mini(2, int(reputation_level(record)["level"]) - 1)
+
+static func shop_discount(record: Dictionary) -> float:
+	var lvl: int = int(reputation_level(record)["level"])
+	return [0.0, 0.15, 0.25, 0.35][clampi(lvl - 1, 0, 3)] if lvl >= 2 else 0.0
+
+static func discounted_cost(record: Dictionary, base: int) -> int:
+	var d: float = shop_discount(record)
+	return maxi(1, int(round(float(base) * (1.0 - d))))
+
+static func _make_order(record: Dictionary, index: int, target_ti: int, seed_val: int) -> Dictionary:
+	var tr: Dictionary = TEMPLATE_TRAITS[clampi(target_ti, 0, TEMPLATE_TRAITS.size() - 1)]
+	var starter_map := {0: "F", 1: "M", 2: "F", 4: "M"}
+	var sex: String = str(starter_map[target_ti]) if starter_map.has(target_ti) else ""
+	var count: int = 1
+	if not starter_map.has(target_ti) and (seed_val + index) % 4 == 0:
+		count = 2
+	var req: Dictionary = {"color": str(tr["color"]), "pattern": str(tr["pattern"]), "body": str(tr["body"]), "stage": "adult", "sex": sex, "min_health": 0.75, "count": count}
+	if str(tr["tail"]) != "round": req["tail"] = str(tr["tail"])
+	if str(tr["dorsal"]) != "short": req["dorsal"] = str(tr["dorsal"])
+	var bonus := 0
+	if str(tr["pattern"]) == "calico": bonus += 20
+	elif str(tr["pattern"]) == "dalmatian": bonus += 15
+	if str(tr["tail"]) != "round": bonus += 15
+	if str(tr["dorsal"]) != "short": bonus += 10
+	var coins: int = 45 + (count - 1) * 20 + bonus
+	var rep: int = 15 + int((coins - 45) / 5.0)
+	return {
+		"id": "ord_%d_%d" % [seed_val % 100000, index],
+		"customer": str(ORDER_CUSTOMERS[(seed_val + index * 2) % ORDER_CUSTOMERS.size()]),
+		"template": target_ti, "req": req, "reward_coins": coins, "reward_rep": rep,
+		"delivered": false, "delivered_count": 0, "date": str(record["sim"].get("ordersDate", ""))
+	}
+
+static func ensure_orders(record: Dictionary, date: String = "") -> bool:
+	var d: String = date if not date.is_empty() else daily_date()
+	var sim: Dictionary = record["sim"]
+	if str(sim.get("ordersDate", "")) == d and sim.get("orders", null) is Array and (sim["orders"] as Array).size() >= 4:
+		return false
+	var seed_val: int = int(absf(float(hash(d + "|" + str(record.get("id", "tank"))))))
+	var starter_targets: Array = [0, 1, 2, 4]
+	var targets: Array = [int(starter_targets[seed_val % starter_targets.size()])]
+	var tries := 0
+	while targets.size() < 4 and tries < 40:
+		var ti: int = int(ORDER_ALL_TARGETS[(seed_val + tries * 3 + targets.size() * 5) % ORDER_ALL_TARGETS.size()])
+		if not targets.has(ti):
+			targets.append(ti)
+		tries += 1
+	var orders: Array = []
+	for i in range(4):
+		var ti2: int = int(targets[i % targets.size()])
+		orders.append(_make_order(record, i, ti2, seed_val + i * 17))
+	sim["ordersDate"] = d
+	sim["orders"] = orders
+	sim["reputation"] = int(sim.get("reputation", 0))
+	if not sim.has("ordersCompleted"): sim["ordersCompleted"] = 0
+	return true
+
+static func order_matches(ind: Dictionary, req: Dictionary) -> bool:
+	if not bool(ind.get("alive", true)):
+		return false
+	if str(ind.get("stage", "")) != str(req.get("stage", "adult")):
+		return false
+	var sex: String = str(req.get("sex", ""))
+	if not sex.is_empty() and str(ind.get("sex", "F")) != sex:
+		return false
+	if float(ind.get("health", 1.0)) < float(req.get("min_health", 0.0)):
+		return false
+	var tr := traits_from_loci(individual_loci(ind))
+	for key in ["color", "pattern", "tail", "dorsal", "body"]:
+		if req.has(key) and str(tr.get(key, "")) != str(req[key]):
+			return false
+	return true
+
+static func order_matches_count(record: Dictionary, order: Dictionary) -> int:
+	var n := 0
+	for ind in record.get("individuals", []):
+		if ind is Dictionary and order_matches(ind, order.get("req", {})):
+			n += 1
+	return n
+
+static func deliver_order(record: Dictionary, order_index: int, ind_id: String) -> Dictionary:
+	ensure_orders(record)
+	var sim: Dictionary = record["sim"]
+	var orders: Array = sim.get("orders", [])
+	if order_index < 0 or order_index >= orders.size() or order_index >= order_slots(record):
+		return {"ok": false, "reason": "Order slot is locked or invalid."}
+	var order: Dictionary = orders[order_index]
+	var need: int = int((order.get("req", {}) as Dictionary).get("count", 1))
+	if bool(order.get("delivered", false)) or int(order.get("delivered_count", 0)) >= need:
+		return {"ok": false, "reason": "Order already delivered."}
+	var ind := {}
+	for it in record.get("individuals", []):
+		if it is Dictionary and str(it.get("id", "")) == ind_id:
+			ind = it
+			break
+	if ind.is_empty() or not order_matches(ind, order.get("req", {})):
+		return {"ok": false, "reason": "This fish does not match the customer's requirement."}
+	ind["alive"] = false
+	ind["delivered"] = true
+	order["delivered_count"] = int(order.get("delivered_count", 0)) + 1
+	order["delivered"] = int(order["delivered_count"]) >= need
+	var rc: int = int(order.get("reward_coins", 50))
+	var rr: int = int(order.get("reward_rep", 15))
+	sim["coins"] = int(sim.get("coins", 0)) + rc
+	sim["reputation"] = int(sim.get("reputation", 0)) + rr
+	sim["ordersCompleted"] = int(sim.get("ordersCompleted", 0)) + 1
+	bump_stat(record, "delivered", 1)
+	journal_add(record, "Delivered %s to %s (+%d coins, +%d rep)" % [str(ind.get("name", "fish")), str(order.get("customer", "customer")), rc, rr])
+	return {"ok": true, "coins": int(sim["coins"]), "reputation": int(sim["reputation"]), "reward_coins": rc, "reward_rep": rr, "customer": str(order.get("customer", "customer")), "name": str(ind.get("name", "fish")), "all_done": order_matches_count(record, order) >= 0 and _unlocked_orders_all_done(record)}
+
+static func _unlocked_orders_all_done(record: Dictionary) -> bool:
+	var orders: Array = record["sim"].get("orders", [])
+	var slots: int = order_slots(record)
+	for i in range(mini(slots, orders.size())):
+		if not bool((orders[i] as Dictionary).get("delivered", false)):
+			return false
+	return true
+
 static func _log_health(sim: Dictionary, text: String, day: float = 0.0) -> void:
 	var log: Array = sim.get("healthLog", []) if sim.get("healthLog", null) is Array else []
 	log.append({"day": day, "text": text})
@@ -1296,16 +1431,17 @@ static func treat_fish(record: Dictionary, ind_id: String) -> Dictionary:
 	if float(ind.get("treatment_days", 0.0)) > 0.0:
 		return {"ok": false, "reason": "Already being treated (%.1f days left)." % float(ind.get("treatment_days", 0.0))}
 	var sim: Dictionary = record["sim"]
-	if int(sim.get("coins", 0)) < TREATMENT_COST:
-		return {"ok": false, "reason": "Need %d care coins for medicine." % TREATMENT_COST}
-	sim["coins"] = int(sim.get("coins", 0)) - TREATMENT_COST
+	var tcost: int = discounted_cost(record, TREATMENT_COST)
+	if int(sim.get("coins", 0)) < tcost:
+		return {"ok": false, "reason": "Need %d care coins for medicine." % tcost}
+	sim["coins"] = int(sim.get("coins", 0)) - tcost
 	var dinfo: Dictionary = DISEASES[cond]
 	ind["treatment_days"] = float(dinfo.get("treat_days", 2.0))
 	ind["disease_days"] = float(ind.get("disease_days", 0.0))
 	_log_health(sim, "treated %s for %s" % [str(ind.get("name", "fish")), str(dinfo["label"])], float(record.get("simTimeHours", 0.0)) / 24.0)
 	bump_stat(record, "treatments")
 	journal_add(record, "Treated %s for %s" % [str(ind.get("name", "fish")), str(dinfo["label"])])
-	return {"ok": true, "coins": int(sim["coins"]), "cost": TREATMENT_COST, "days": float(ind["treatment_days"]), "label": str(dinfo["label"])}
+	return {"ok": true, "coins": int(sim["coins"]), "cost": tcost, "days": float(ind["treatment_days"]), "label": str(dinfo["label"])}
 
 static func ensure_daily_missions(record: Dictionary, date: String = "") -> bool:
 	var d: String = date if not date.is_empty() else daily_date()
@@ -1381,7 +1517,7 @@ static func buy_shop_item(record: Dictionary, item_id: String) -> Dictionary:
 	if not SHOP_ITEMS.has(item_id):
 		return {"ok": false, "reason": "Unknown item"}
 	var sim: Dictionary = record["sim"]
-	var cost: int = int(SHOP_ITEMS[item_id]["cost"])
+	var cost: int = discounted_cost(record, int(SHOP_ITEMS[item_id]["cost"]))
 	if int(sim.get("coins", 0)) < cost:
 		return {"ok": false, "reason": "Not enough care coins"}
 	sim["coins"] = int(sim.get("coins", 0)) - cost

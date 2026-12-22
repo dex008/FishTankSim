@@ -494,7 +494,31 @@ Tombol **Journal** di title bar membuka **TANK JOURNAL & ACHIEVEMENTS**:
   (simpan foto), Coin Collector (100 koin), Veteran Keeper (30 hari simulasi).
 - Saat achievement terbuka: pesan + suara level-up dan koin reward ditambahkan.
 
-## 17. Tips bermain
+## 17. Cozy Breeder Orders — loop utama bermain
+
+**Goal Card** selalu tampil di atas tengah layar dan menunjukkan satu tujuan
+berikutnya: `<Pelanggan> wants N× <sex> <warna> <bentuk> <pola>` beserta
+syarat health, reward koin + REP, jumlah ikan cocok, dan REP/title saat ini.
+Tekan tombol besar **Choose fish to deliver** untuk membuka daftar ikan yang
+cocok, pilih satu, dan ikan langsung diserahkan.
+
+- Order pertama selalu bisa dipenuhi starter fish; tiga order lain berotasi
+  harian dan sering meminta sifat resesif (calico, dalmatian, veil, sail,
+  lyre) sebagai target breeding.
+- **Orders** di title bar membuka panel lengkap: REPUTATION, title, progress
+  bar, 4 baris order (slot terkunci bila REP belum cukup), reward per ikan,
+  dan tombol deliver.
+- Deliver memberi **koin + reputasi**. Reputasi naik mengikuti threshold:
+  0 New Keeper → 40 Local Supplier → 100 Trusted Breeder → 180 Aquascape Star
+  → 300 Master Hatchery.
+- Unlock: Level 1 = 2 slot order; Level 2 = 3 slot + diskon Care Shop/medicine
+  15%; Level 3 = 4 slot + diskon 25%; Level 4+ = diskon 35%.
+- Order baru muncul tiap tanggal nyata. Ikan yang dikirim ditandai delivered
+  dan hilang dari tank (tetap tersimpan untuk pedigree).
+- Goal Card bisa di-drag; tombol `–` menyembunyikannya (tekan Orders atau
+  selesaikan order untuk menampilkannya lagi).
+
+## 18. Tips bermain
 
 1. Mulai default 1m=1d; beri pakan tiap 1–2 hari simulasi. Jangan biarkan
    satiety di bawah 25%.
@@ -509,7 +533,7 @@ Tombol **Journal** di title bar membuka **TANK JOURNAL & ACHIEVEMENTS**:
 
 ---
 
-## 18. Batasan yang diketahui (jujur)
+## 19. Batasan yang diketahui (jujur)
 
 - Genetika v2 memakai 5 lokus + QTL ukuran dan forecast persentase; visual
   tetap template terdekat dari 13 tipe (belum model pigmen kontinu), belum ada
@@ -526,6 +550,8 @@ Tombol **Journal** di title bar membuka **TANK JOURNAL & ACHIEVEMENTS**:
 - Audio memakai synthesized/procedural WAV sederhana; belum musik.
 - Penyakit ikan v1 belum punya isolasi/karantina tank terpisah; pengobatan
   langsung per ikan di Fish Card.
+- HUD default masih cukup padat (Mode Simple/Fokus dan efek popup reward yang
+  lebih “juicy” direkomendasikan sebagai tahap polish berikutnya).
 - Untuk perubahan per tahap dan detail implementasi, lihat
   [REFERENSI_TEKNIS_TANKSIM.md](REFERENSI_TEKNIS_TANKSIM.md) dan
   [hybrid_phase2_status.md](hybrid_phase2_status.md).

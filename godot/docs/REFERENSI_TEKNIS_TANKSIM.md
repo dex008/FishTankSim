@@ -230,6 +230,33 @@ substep; mode 1s=6h adalah perkiraan.
   (desktop) / 440×520 (mobile); `_check_achievements_now` menampilkan pesan,
   SFX level_up, update stats, persist.
 
+### 5.9 Cozy Breeder Orders & Reputation (Stage 61)
+- `REP_THRESHOLDS [0,40,100,180,300]`, `REP_TITLES [New Keeper, Local
+  Supplier, Trusted Breeder, Aquascape Star, Master Hatchery]`;
+  `reputation_level(record)` → `{level,title,rep,next}`.
+- `order_slots(record) = 2 + min(2, level-1)`; `shop_discount` Lv2 .15,
+  Lv3 .25, Lv4+ .35; `discounted_cost(record,base)` dipakai `buy_shop_item`
+  dan `treat_fish`.
+- `ensure_orders(record,date)` membuat 4 order harian deterministik:
+  first order target starter `[0,1,2,4]`, sisanya rotasi
+  `ORDER_ALL_TARGETS`. `_make_order` menyusun `req` dari `TEMPLATE_TRAITS`
+  (warna, pola, body, tail/dorsal hanya jika non-default, sex untuk starter
+  map, stage adult, min_health .75, count 1/2) + reward coins/rep.
+- `order_matches(ind,req)` mencocokkan traits `traits_from_loci(individual_loci)`;
+  `deliver_order(record,index,ind_id)` validasi slot/ikan, set ikan
+  `alive=false, delivered=true`, tambah `delivered_count`, bayar coins+rep,
+  update `ordersCompleted`, `stats.delivered`, journal.
+- UI:
+  - `_ensure_goal_card`/`_refresh_goal_card`/`_goal_card_relayout`: Goal Card
+    persistent top-center (`goal_user_moved`, `goal_hidden`), tombol deliver
+    memakai meta `order_index`.
+  - `_ensure_orders_panel`/`_open_orders_panel`/`_close_orders_panel`/
+    `_refresh_orders_panel`: summary + ProgressBar `orders_rep_bar` + 4 baris
+    order, slot lock.
+  - `_start_order_delivery(index)` membuka fish chooser mode `deliver`;
+    `_open_fish_chooser` memfilter `order_matches`; `_on_fish_chosen` mode
+    deliver memanggil `deliver_order`, sync world, refresh UI, cek achievement.
+
 ## 6. World 3D (`scripts/world.gd`)
 
 - `TSWorld.build(record)` membangun tank: kaca, substrat ber-height map

@@ -338,6 +338,43 @@ func _run() -> void:
 	main.set_screen(false)
 	check(main.screen_mode == false and main.hud_root.visible, "screensaver exits")
 
+	# Cozy Breeder Orders: goal card, panel, filtered delivery via fish chooser, reputation unlock.
+	TSModel.ensure_orders(main.active_record, "2026-12-22")
+	var donor := {}
+	for di in main.active_record["individuals"]:
+		if di is Dictionary and bool(di.get("alive", true)):
+			donor = di; break
+	check(not donor.is_empty(), "UI test has a living fish for order delivery")
+	var dtr := TSModel.traits_from_loci(TSModel.individual_loci(donor))
+	var dreq := {"color": str(dtr["color"]), "pattern": str(dtr["pattern"]), "body": str(dtr["body"]), "stage": str(donor.get("stage", "adult")), "sex": str(donor.get("sex", "F")), "min_health": 0.0, "count": 1}
+	if str(dtr["tail"]) != "round": dreq["tail"] = str(dtr["tail"])
+	if str(dtr["dorsal"]) != "short": dreq["dorsal"] = str(dtr["dorsal"])
+	main.active_record["sim"]["orders"][0] = {"id": "ui_ord", "customer": "Café Nautilus", "template": int(donor.get("template", 0)), "req": dreq, "reward_coins": 55, "reward_rep": 20, "delivered": false, "delivered_count": 0, "date": "2026-12-22"}
+	main.active_record["sim"]["reputation"] = 0
+	main._refresh_goal_card()
+	check(main.goal_card != null and main.goal_card.visible and main.goal_title_label.text.length() > 3, "Goal Card is visible with next customer order")
+	main._open_orders_panel()
+	check(main.orders_panel.visible and main.orders_list_box.get_child_count() == 4 and main.orders_summary_label.text.contains("REPUTATION"), "Orders panel shows reputation summary and 4 order rows")
+	check(not main.goal_card.visible, "Goal Card hides while Orders panel is open")
+	var first_ord: Dictionary = main.active_record["sim"]["orders"][0]
+	var give_id := ""
+	for oi in main.active_record["individuals"]:
+		if oi is Dictionary and TSModel.order_matches(oi, first_ord["req"]):
+			give_id = str(oi["id"]); break
+	check(not give_id.is_empty(), "first customer order has a matching starter fish")
+	var pre_coins: int = int(main.active_record["sim"].get("coins", 0))
+	var pre_rep: int = int(main.active_record["sim"].get("reputation", 0))
+	main._start_order_delivery(0)
+	check(main.fish_chooser.visible and main.fish_chooser_mode == "deliver", "delivery opens filtered fish chooser")
+	main._on_fish_chosen(give_id)
+	check(not main.fish_chooser.visible and int(main.active_record["sim"]["reputation"]) > pre_rep and int(main.active_record["sim"]["coins"]) > pre_coins, "delivering fish pays coins and reputation")
+	check(bool(main.active_record["sim"]["orders"][0].get("delivered", false)) and main.goal_card.visible, "delivered order completes and Goal Card returns")
+	main.active_record["sim"]["reputation"] = 40
+	main._open_orders_panel()
+	main._refresh_orders_panel()
+	check(TSModel.order_slots(main.active_record) == 3 and main.orders_summary_label.text.contains("Local Supplier"), "reputation 40 unlocks third slot and Local Supplier title")
+	main._close_orders_panel()
+
 	# Backup / restore UI flow
 	main._open_library()
 	await process_frame
