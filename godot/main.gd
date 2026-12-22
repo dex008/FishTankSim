@@ -176,6 +176,18 @@ var _tap_pos := Vector2.ZERO
 var _tap_moved := false
 var _tap_candidate := false
 var ui_scale := 1.0
+var breed_panel: PanelContainer
+var breed_sire_list: VBoxContainer
+var breed_dam_list: VBoxContainer
+var breed_forecast_label: Label
+var breed_active_label: Label
+var breed_log_label: Label
+var breed_sire_id := ""
+var breed_dam_id := ""
+var breed_confirm_btn: Button
+var breed_strain_label: Label
+var pedigree_panel: PanelContainer
+var pedigree_info_label: Label
 
 var care_panel: PanelContainer
 var care_list_vbox: VBoxContainer
@@ -414,7 +426,14 @@ func _tick_active(step: bool) -> void:
 		if int(life["births"]) > 0 or int(life["deaths"]) > 0:
 			var bits: Array = []
 			if int(life["births"]) > 0:
-				bits.append("%d fry born" % int(life["births"]))
+				var details: Array = life.get("birth_details", [])
+				if not details.is_empty():
+					var parents_txt: Array = []
+					for dd in details:
+						parents_txt.append("%s × %s" % [str(dd.get("dam", "?")), str(dd.get("sire", "?"))])
+					bits.append("%d fry born — %s" % [int(life["births"]), ", ".join(parents_txt)])
+				else:
+					bits.append("%d fry born" % int(life["births"]))
 			if int(life["deaths"]) > 0:
 				bits.append("%d fish died" % int(life["deaths"]))
 			_set_msg("Life cycle: " + ", ".join(bits) + ". %s" % ("Water is foul from overstocking — reduce fish or upgrade filtration." if float(life["over"]) > 0.0 else ""))
@@ -1335,6 +1354,12 @@ func _build_title() -> void:
 	btn_missions.add_theme_font_size_override("font_size", 12)
 	btn_missions.pressed.connect(_toggle_missions_panel)
 	tools.add_child(btn_missions)
+	var btn_breed := Button.new()
+	btn_breed.text = "Breed"
+	btn_breed.custom_minimum_size = Vector2(68, 28)
+	btn_breed.add_theme_font_size_override("font_size", 12)
+	btn_breed.pressed.connect(_open_breed_panel)
+	tools.add_child(btn_breed)
 	var help := _make_label("Drag to look · Scroll / pinch or ± to zoom · F fullscreen · S screensaver · idle 60s auto-hides", 11, MUTED_COLOR)
 	help.modulate.a = 0.85
 	title_block.add_child(help)
@@ -1719,6 +1744,9 @@ func _ensure_fish_card() -> void:
 	var rename := Button.new(); rename.text = "Rename fish"; rename.custom_minimum_size.y = 28
 	rename.pressed.connect(_rename_fish_from_card)
 	right.add_child(rename)
+	var pedigree := Button.new(); pedigree.text = "Pedigree"; pedigree.custom_minimum_size.y = 28
+	pedigree.pressed.connect(_open_pedigree_for_card)
+	right.add_child(pedigree)
 	fish_card_info = _make_label("", 11, Color(0.82, 0.94, 0.96))
 	fish_card_info.autowrap_mode = TextServer.AUTOWRAP_OFF
 	fish_card_info.custom_minimum_size = Vector2(420 if mobile_ui else 300, 0)
@@ -1835,6 +1863,296 @@ func _rename_fish_from_card() -> void:
 	_refresh_fish_card(true)
 	_refresh_missions_panel()
 	_persist(true)
+
+func _open_breed_panel() -> void:
+	if active_record.is_empty():
+		return
+	_ensure_breed_panel()
+	_refresh_breed_panel()
+	var vp := get_viewport().get_visible_rect().size
+	breed_panel.size = Vector2(minf(880.0, vp.x - 24.0), minf(720.0, vp.y - 30.0))
+	breed_panel.reset_size()
+	var actual: Vector2 = breed_panel.size
+	breed_panel.position = Vector2(maxf(4.0, (vp.x - actual.x) * 0.5), maxf(4.0, (vp.y - actual.y) * 0.5))
+	breed_panel.visible = true
+	wake()
+
+func _ensure_breed_panel() -> void:
+	if breed_panel != null:
+		return
+	breed_panel = PanelContainer.new()
+	breed_panel.visible = false
+	breed_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	breed_panel.add_theme_stylebox_override("panel", _sb(Color(0.025, 0.07, 0.11, 0.985), Color(1.0, 0.75, 0.45, 0.6), 12, 1, Vector4(14, 14, 12, 12)))
+	hud_root.add_child(breed_panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	breed_panel.add_child(v)
+	var head := HBoxContainer.new()
+	v.add_child(head)
+	var title := _make_label("BREEDER MODE — choose a pair", 17, Color(1.0, 0.90, 0.74))
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.mouse_filter = Control.MOUSE_FILTER_STOP
+	title.mouse_default_cursor_shape = Control.CURSOR_MOVE
+	title.gui_input.connect(_on_drag_header_gui_input.bind(breed_panel))
+	head.add_child(title)
+	var x := Button.new(); x.text = "Close"; x.custom_minimum_size = Vector2(68, 32); x.pressed.connect(func(): breed_panel.visible = false); head.add_child(x)
+	breed_active_label = _make_label("", 12, Color(1.0, 0.84, 0.62))
+	breed_active_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	v.add_child(breed_active_label)
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 10)
+	v.add_child(cols)
+	var groups: Array = []
+	for side in [["MALE — sire", "sire"], ["FEMALE — dam", "dam"]]:
+		var col := VBoxContainer.new()
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cols.add_child(col)
+		col.add_child(_make_label(str(side[0]), 12, Color(0.78, 0.93, 1.0)))
+		var wrap := Control.new()
+		wrap.custom_minimum_size = Vector2(400, 178)
+		wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		wrap.clip_contents = true
+		col.add_child(wrap)
+		var sc := ScrollContainer.new()
+		sc.position = Vector2.ZERO; sc.size = Vector2(400, 178)
+		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		wrap.add_child(sc)
+		sc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var lst := VBoxContainer.new()
+		lst.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lst.add_theme_constant_override("separation", 3)
+		sc.add_child(lst)
+		groups.append(ButtonGroup.new())
+		if str(side[1]) == "sire":
+			breed_sire_list = lst
+		else:
+			breed_dam_list = lst
+	breed_forecast_label = _make_label("", 12, Color(0.86, 0.96, 1.0))
+	breed_forecast_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	breed_forecast_label.custom_minimum_size = Vector2(760, 112)
+	v.add_child(breed_forecast_label)
+	var btns := HBoxContainer.new(); btns.add_theme_constant_override("separation", 8)
+	v.add_child(btns)
+	breed_confirm_btn = Button.new(); breed_confirm_btn.text = "Pair these fish"; breed_confirm_btn.custom_minimum_size = Vector2(170, 38)
+	breed_confirm_btn.pressed.connect(_confirm_breed_pair)
+	btns.add_child(breed_confirm_btn)
+	var clear_b := Button.new(); clear_b.text = "Clear pair"; clear_b.custom_minimum_size = Vector2(110, 38)
+	clear_b.pressed.connect(_clear_breed_pair)
+	btns.add_child(clear_b)
+	breed_log_label = _make_label("", 11, Color(0.82, 0.92, 0.92))
+	breed_log_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	breed_log_label.custom_minimum_size = Vector2(760, 128)
+	v.add_child(breed_log_label)
+	breed_strain_label = _make_label("", 11, Color(0.78, 1.0, 0.82))
+	breed_strain_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	breed_strain_label.custom_minimum_size = Vector2(760, 48)
+	v.add_child(breed_strain_label)
+	_scale_ui_fonts(breed_panel)
+
+func _breed_fish_button(ind: Dictionary, is_sire: bool, group: ButtonGroup) -> Button:
+	var b := Button.new()
+	b.toggle_mode = true
+	b.button_group = group
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.custom_minimum_size.y = 50
+	b.add_theme_font_size_override("font_size", 11)
+	var ip := "res://assets/ui/fish_icons/fish_%02d.png" % (int(ind.get("template", 0)) + 1)
+	if ResourceLoader.exists(ip):
+		b.icon = load(ip)
+	var extra := ""
+	if not is_sire and float(ind.get("gravid_days", 0.0)) > 0.0:
+		extra = " · GRAVID due %.1fd" % maxf(0.0, 3.0 - float(ind.get("gravid_days", 0.0)))
+	elif float(ind.get("breed_cooldown", 0.0)) > 0.0:
+		extra = " · resting %.1fd" % float(ind.get("breed_cooldown", 0.0))
+	b.text = "%s  ·  health %d%%  ·  satiety %d%%  ·  gen %d%s" % [str(ind.get("name", "Molly")), int(round(float(ind.get("health", 1.0)) * 100.0)), int(round(float(ind.get("satiety", 1.0)) * 100.0)), int(ind.get("generation", 0)), extra]
+	b.pressed.connect(_on_breed_fish_selected.bind(str(ind.get("id", "")), is_sire))
+	return b
+
+func _on_breed_fish_selected(ind_id: String, is_sire: bool) -> void:
+	if is_sire:
+		breed_sire_id = ind_id
+	else:
+		breed_dam_id = ind_id
+	_refresh_breed_forecast()
+
+func _refresh_breed_panel() -> void:
+	if breed_panel == null or active_record.is_empty():
+		return
+	var males: Array = []
+	var females: Array = []
+	for ind in active_record.get("individuals", []):
+		if ind is Dictionary and bool(ind.get("alive", true)) and str(ind.get("stage", "")) == "adult":
+			if str(ind.get("sex", "F")) == "M":
+				males.append(ind)
+			else:
+				females.append(ind)
+	for lst in [breed_sire_list, breed_dam_list]:
+		for ch in lst.get_children():
+			lst.remove_child(ch)
+			ch.queue_free()
+	var mg: ButtonGroup = ButtonGroup.new()
+	var fg: ButtonGroup = ButtonGroup.new()
+	var sire_found := false
+	var dam_found := false
+	for ind in males:
+		var b := _breed_fish_button(ind, true, mg)
+		breed_sire_list.add_child(b)
+		if str(ind.get("id", "")) == breed_sire_id:
+			b.button_pressed = true; sire_found = true
+	for ind in females:
+		var b2 := _breed_fish_button(ind, false, fg)
+		breed_dam_list.add_child(b2)
+		if str(ind.get("id", "")) == breed_dam_id:
+			b2.button_pressed = true; dam_found = true
+	if not sire_found:
+		breed_sire_id = str(males[0].get("id", "")) if not males.is_empty() else ""
+		if not males.is_empty() and breed_sire_list.get_child_count() > 0:
+			(breed_sire_list.get_child(0) as Button).button_pressed = true
+	if not dam_found:
+		breed_dam_id = str(females[0].get("id", "")) if not females.is_empty() else ""
+		if not females.is_empty() and breed_dam_list.get_child_count() > 0:
+			(breed_dam_list.get_child(0) as Button).button_pressed = true
+	_scale_ui_fonts(breed_panel)
+	var pair: Dictionary = active_record["sim"].get("breedPair", {}) if active_record["sim"].get("breedPair", null) is Dictionary else {}
+	if pair.is_empty():
+		breed_active_label.text = "Active pair: NONE — select one adult male and one adult female, then Pair these fish."
+	else:
+		var s := _find_ind_by_id(str(pair.get("sire", "")))
+		var d := _find_ind_by_id(str(pair.get("dam", "")))
+		var due_txt := ""
+		if not d.is_empty() and float(d.get("gravid_days", 0.0)) > 0.0:
+			due_txt = " · fry due in ~%.1f days" % maxf(0.0, 3.0 - float(d.get("gravid_days", 0.0)))
+		breed_active_label.text = "Active pair: %s (M) × %s (F)%s" % [str(s.get("name", "?")), str(d.get("name", "?")), due_txt]
+	_refresh_breed_forecast()
+	_refresh_breed_log()
+
+func _refresh_breed_forecast() -> void:
+	if breed_forecast_label == null or active_record.is_empty():
+		return
+	var s := _find_ind_by_id(breed_sire_id)
+	var d := _find_ind_by_id(breed_dam_id)
+	if s.is_empty() or d.is_empty():
+		breed_forecast_label.text = "Choose one adult male and one adult female to see the breeding forecast."
+		if breed_confirm_btn != null:
+			breed_confirm_btn.disabled = true
+		return
+	var st := TSModel.stocking_status(active_record)
+	var over: float = maxf(0.0, float(st["ratio"]) - 1.0)
+	var litter: int = clampi(2 + int(float(d.get("health", 1.0)) * 4.0) - int(over * 5.0), 1, 7)
+	var due: float = 3.0
+	var gravid_note := "ready to conceive"
+	if float(d.get("gravid_days", 0.0)) > 0.0:
+		due = maxf(0.0, 3.0 - float(d.get("gravid_days", 0.0)))
+		gravid_note = "gravid — fry due ~%.1f days" % due
+	elif float(d.get("breed_cooldown", 0.0)) > 0.0:
+		gravid_note = "resting %.1f days after last brood" % float(d.get("breed_cooldown", 0.0))
+	var tpls: Array = active_world._hybrid_templates() if active_world != null else []
+	var sl := str(tpls[int(s.get("template", 0))].get("label", "sire")) if int(s.get("template", 0)) < tpls.size() else "sire"
+	var dl := str(tpls[int(d.get("template", 0))].get("label", "dam")) if int(d.get("template", 0)) < tpls.size() else "dam"
+	var raw := "Forecast: ~%d fry (litter 1–7) · dam %s\nColour/fin types: placeholder 50/50 between %s and %s; sex 50/50; balloon/fin/body mix from both parent kits.\nHealth %d%% × %d%% · satiety %d%% × %d%% · overstock %s" % [
+		litter, gravid_note, sl, dl, int(round(float(s.get("health", 1.0)) * 100.0)), int(round(float(d.get("health", 1.0)) * 100.0)),
+		int(round(float(s.get("satiety", 1.0)) * 100.0)), int(round(float(d.get("satiety", 1.0)) * 100.0)), ("YES — fry survival reduced" if over > 0.0 else "no")]
+	breed_forecast_label.text = _wrap_card_text(raw, 94)
+	if breed_confirm_btn != null:
+		breed_confirm_btn.disabled = false
+		breed_confirm_btn.text = "Replace active pair" if active_record["sim"].get("breedPair", null) is Dictionary and not (active_record["sim"]["breedPair"] as Dictionary).is_empty() else "Pair these fish"
+
+func _confirm_breed_pair() -> void:
+	if active_record.is_empty():
+		return
+	var res := TSModel.set_breed_pair(active_record, breed_sire_id, breed_dam_id)
+	_set_msg(str(res.get("reason", "Pair updated.")))
+	if bool(res.get("ok", false)):
+		if sound != null:
+			sound.play("ui_click")
+		_refresh_breed_panel()
+		_refresh_missions_panel()
+		_persist(true)
+
+func _clear_breed_pair() -> void:
+	if active_record.is_empty():
+		return
+	TSModel.clear_breed_pair(active_record)
+	_set_msg("Breeding pair cleared — automatic community pairing resumes.")
+	_refresh_breed_panel()
+	_persist(true)
+
+func _refresh_breed_log() -> void:
+	if breed_log_label == null or active_record.is_empty():
+		return
+	var log: Array = active_record["sim"].get("breedingLog", []) if active_record["sim"].get("breedingLog", null) is Array else []
+	var lines: Array = ["BREEDING LOG (latest 5):"]
+	if log.is_empty():
+		lines.append("No fry born yet. Pair a male + female and wait ~3 simulated days.")
+	else:
+		for i in range(maxi(0, log.size() - 5), log.size()):
+			var e: Dictionary = log[i]
+			lines.append("Day %.1f · %s × %s → %d fry (gen %d)" % [float(e.get("day", 0.0)), str(e.get("dam", "?")), str(e.get("sire", "?")), int(e.get("litter", 0)), int(e.get("generation", 1))])
+	breed_log_label.text = "\n".join(lines)
+	var seen := {}
+	for ind in active_record.get("individuals", []):
+		if ind is Dictionary and bool(ind.get("alive", true)):
+			seen[int(ind.get("template", 0))] = true
+	var names: Array = []
+	var tpls: Array = active_world._hybrid_templates() if active_world != null else []
+	for ti in seen.keys():
+		if ti >= 0 and ti < tpls.size():
+			names.append(str(tpls[ti].get("label", "Molly")))
+	names.sort()
+	breed_strain_label.text = _wrap_card_text("STRAIN COLLECTION: %d / 13 discovered — %s" % [seen.size(), ", ".join(names)], 94)
+
+func _open_pedigree_for_card() -> void:
+	if fish_card_id.is_empty() or active_record.is_empty():
+		return
+	var ind := _find_ind_by_id(fish_card_id)
+	if ind.is_empty():
+		return
+	if pedigree_panel == null:
+		pedigree_panel = PanelContainer.new()
+		pedigree_panel.visible = false
+		pedigree_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+		pedigree_panel.add_theme_stylebox_override("panel", _sb(Color(0.02, 0.075, 0.10, 0.99), Color(0.55, 0.88, 1.0, 0.6), 12, 1, Vector4(14, 14, 12, 12)))
+		hud_root.add_child(pedigree_panel)
+		var pv := VBoxContainer.new(); pedigree_panel.add_child(pv)
+		var ph := HBoxContainer.new(); pv.add_child(ph)
+		var pt := _make_label("PEDIGREE", 16, Color(0.88, 0.96, 1.0)); pt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pt.mouse_filter = Control.MOUSE_FILTER_STOP; pt.mouse_default_cursor_shape = Control.CURSOR_MOVE
+		pt.gui_input.connect(_on_drag_header_gui_input.bind(pedigree_panel)); ph.add_child(pt)
+		var px := Button.new(); px.text = "Close"; px.custom_minimum_size = Vector2(68, 32); px.pressed.connect(func(): pedigree_panel.visible = false); ph.add_child(px)
+		pedigree_info_label = _make_label("", 12, Color(0.86, 0.95, 1.0))
+		pedigree_info_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+		pedigree_info_label.custom_minimum_size = Vector2(420, 260)
+		pv.add_child(pedigree_info_label)
+		_scale_ui_fonts(pedigree_panel)
+	var parents: Array = ind.get("parents", [])
+	var lines: Array = ["%s · %s %s · generation %d" % [str(ind.get("name", "Molly")), str(ind.get("sex", "F")), str(ind.get("stage", "adult")), int(ind.get("generation", 0))]]
+	if parents.is_empty():
+		lines.append("Parents: unknown — this is a starter fish (generation 0).")
+	else:
+		lines.append("Parents:")
+		for pi in range(parents.size()):
+			var par := _find_ind_by_id(str(parents[pi]))
+			var pn: String = str(par.get("name", str(parents[pi]))) if not par.is_empty() else str(parents[pi])
+			lines.append("  %s  (%s %s, gen %d)" % [pn, str(par.get("sex", "?")), str(par.get("stage", "?")), int(par.get("generation", 0))])
+			var gps: Array = par.get("parents", []) if not par.is_empty() else []
+			if gps.is_empty():
+				lines.append("      grandparents: unknown (starter line)")
+			else:
+				for gi in gps:
+					var gp := _find_ind_by_id(str(gi))
+					lines.append("      grandparent: %s" % (str(gp.get("name", str(gi))) if not gp.is_empty() else str(gi)))
+	var sibs: Array = []
+	for other in active_record.get("individuals", []):
+		if other is Dictionary and str(other.get("id", "")) != str(ind.get("id", "")) and (other.get("parents", []) as Array) == parents and not parents.is_empty():
+			sibs.append(str(other.get("name", "?")))
+	lines.append("Siblings: " + (", ".join(sibs) if not sibs.is_empty() else "none recorded"))
+	pedigree_info_label.text = _wrap_card_text("\n".join(lines), 68)
+	var vp := get_viewport().get_visible_rect().size
+	pedigree_panel.size = Vector2(minf(520.0 if mobile_ui else 460.0, vp.x - 24.0), 0.0)
+	pedigree_panel.reset_size(); pedigree_panel.size = pedigree_panel.get_combined_minimum_size()
+	pedigree_panel.position = Vector2((vp.x - pedigree_panel.size.x) * 0.5, maxf(10.0, (vp.y - pedigree_panel.size.y) * 0.5))
+	pedigree_panel.visible = true
 
 func _build_care_level_overlay() -> void:
 	care_level_overlay = PanelContainer.new()

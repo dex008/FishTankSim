@@ -60,6 +60,19 @@ func _run() -> void:
 	var e1 := TSModel.advance_life(fam, 0.5)
 	var e2 := TSModel.advance_life(fam, 4.0)
 	_check(int(e2["births"]) > 0 and (fam["individuals"] as Array).size() > 4, "adult male+female produce live fry (%d births)" % int(e2["births"]))
+	var pr := TSModel.create_tank_record("standard40")
+	var pm := ""
+	var pf := ""
+	for ind in pr["individuals"]:
+		if str(ind.get("sex", "")) == "M" and pm.is_empty():
+			pm = str(ind["id"])
+		elif str(ind.get("sex", "")) == "F" and pf.is_empty():
+			pf = str(ind["id"])
+	var pr_res := TSModel.set_breed_pair(pr, pm, pf)
+	_check(bool(pr_res.get("ok", false)) and bool(pr_res.get("started", false)), "set_breed_pair starts chosen adult pair")
+	var pe := TSModel.advance_life(pr, 3.1)
+	var log: Array = pr["sim"].get("breedingLog", [])
+	_check(int(pe["births"]) > 0 and not log.is_empty() and str(log[log.size() - 1].get("sire_id", "")) == pm and str(log[log.size() - 1].get("dam_id", "")) == pf, "chosen sire/dam produce fry and breeding log records them")
 	var child: Dictionary = {}
 	for ind in fam["individuals"]:
 		if (ind["parents"] as Array).size() == 2:

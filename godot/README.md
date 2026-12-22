@@ -755,3 +755,7 @@ These are visual/scope differences, not missing simulator logic:
 - Stage 52 (2026-12-22): new/default tanks start with **2 pairs of adult
   mollies (4 fish: 2M + 2F)** instead of 13 mixed fish; Add fish 13 types
   unchanged. Details: [starter_two_pairs_stage52.md](docs/starter_two_pairs_stage52.md).
+- Stage 53 (2026-12-22): **Breeder Mode v1**—Breed panel with male/female
+  image lists, forecast, explicit pair saved to model, breeding log, strain
+  collection count, Pedigree button in Fish Card. Lifecycle 28/0. Details:
+  [breeder_mode_v1_stage53.md](docs/breeder_mode_v1_stage53.md).

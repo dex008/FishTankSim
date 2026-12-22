@@ -151,6 +151,17 @@ func _run() -> void:
 	check(str(main._find_ind_by_id(card_id).get("name", "")) == "Molly Test", "Rename fish updates individual name")
 	main._close_fish_card()
 	check(not main.fish_card.visible, "Close fish card hides it")
+	main._open_breed_panel()
+	check(main.breed_panel.visible and main.breed_sire_list.get_child_count() >= 1 and main.breed_dam_list.get_child_count() >= 1, "Breed opens panel with adult male and female lists")
+	check(main.breed_forecast_label.text.contains("Forecast") and main.breed_log_label.text.contains("BREEDING LOG") and main.breed_strain_label.text.contains("STRAIN COLLECTION"), "Breeder panel shows forecast, breeding log and strain collection")
+	main._confirm_breed_pair()
+	check(main.active_record["sim"].get("breedPair", null) is Dictionary and str(main.active_record["sim"]["breedPair"].get("sire", "")) == main.breed_sire_id and main.breed_active_label.text.contains("Active pair"), "Pair these fish saves active sire and dam")
+	main.breed_panel.visible = false
+	main._open_fish_card(card_id)
+	main._open_pedigree_for_card()
+	check(main.pedigree_panel.visible and main.pedigree_info_label.text.contains("Parents"), "Fish Card Pedigree opens parent tree")
+	main.pedigree_panel.visible = false
+	main._close_fish_card()
 	check(main.food_opt != null and main.food_opt.item_count == 9, "food selector lists Mixed variety + 8 foods")
 	main._on_food_selected(7)
 	check(main.food_choice == "daphnia" and str(main.food_ids[7]) == "daphnia", "selecting daphnia sets the next feed type")

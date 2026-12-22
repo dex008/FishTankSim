@@ -728,7 +728,7 @@ static func add_fish(record: Dictionary, template_index: int = -1, sex_override:
 	return ind
 
 static func advance_life(record: Dictionary, days: float) -> Dictionary:
-	var events := {"births": 0, "deaths": 0, "stage_ups": 0, "changed": false, "over": 0.0}
+	var events := {"births": 0, "deaths": 0, "stage_ups": 0, "changed": false, "over": 0.0, "birth_details": []}
 	if days <= 0.0:
 		return events
 	var inds: Array = record.get("individuals", [])
@@ -748,6 +748,14 @@ static func advance_life(record: Dictionary, days: float) -> Dictionary:
 	for ind in inds:
 		if ind is Dictionary and bool(ind.get("alive", true)) and str(ind.get("stage", "")) == "adult" and str(ind.get("sex", "F")) == "M" and float(ind.get("health", 1.0)) > 0.45:
 			adult_males.append(ind)
+	var pair: Dictionary = sim.get("breedPair", {}) if sim.get("breedPair", null) is Dictionary else {}
+	var pair_sire_id: String = str(pair.get("sire", ""))
+	var pair_dam_id: String = str(pair.get("dam", ""))
+	var pair_has_sire := false
+	for pm in adult_males:
+		if str(pm.get("id", "")) == pair_sire_id:
+			pair_has_sire = true
+			break
 	var new_births: Array = []
 	for ind in inds:
 		if not (ind is Dictionary) or not bool(ind.get("alive", true)):
@@ -804,7 +812,18 @@ static func advance_life(record: Dictionary, days: float) -> Dictionary:
 			if float(ind.get("gravid_days", 0.0)) > 0.0:
 				ind["gravid_days"] = float(ind["gravid_days"]) + days
 				if float(ind["gravid_days"]) >= 3.0 and not adult_males.is_empty():
-					var sire: Dictionary = adult_males[int(absf(float(hash(str(ind["id"]))))) % adult_males.size()]
+					var sire: Dictionary = {}
+					for mm in adult_males:
+						if str(mm.get("id", "")) == str(ind.get("gravid_sire", "")):
+							sire = mm
+							break
+					if sire.is_empty() and str(ind.get("id", "")) == pair_dam_id and pair_has_sire:
+						for mm in adult_males:
+							if str(mm.get("id", "")) == pair_sire_id:
+								sire = mm
+								break
+					if sire.is_empty():
+						sire = adult_males[int(absf(float(hash(str(ind["id"]))))) % adult_males.size()]
 					var litter: int = clampi(2 + int(health * 4.0) - int(over * 5.0), 1, 7)
 					for b in range(litter):
 						var hb: int = int(absf(float(hash(str(ind["id"]) + str(b) + str(int(record["simTimeHours"]))))))
@@ -824,21 +843,65 @@ static func advance_life(record: Dictionary, days: float) -> Dictionary:
 						}
 						new_births.append(child)
 					events["births"] = int(events["births"]) + litter
+					var log: Array = sim.get("breedingLog", []) if sim.get("breedingLog", null) is Array else []
+					log.append({"day": float(record.get("simTimeHours", 0.0)) / 24.0, "dam": str(ind.get("name", "female")), "sire": str(sire.get("name", "male")), "dam_id": str(ind.get("id", "")), "sire_id": str(sire.get("id", "")), "litter": litter, "generation": maxi(int(ind.get("generation", 0)), int(sire.get("generation", 0))) + 1})
+					if log.size() > 20:
+						log = log.slice(log.size() - 20)
+					sim["breedingLog"] = log
+					(events["birth_details"] as Array).append({"dam": str(ind.get("name", "female")), "sire": str(sire.get("name", "male")), "litter": litter})
 					ind["gravid_days"] = 0.0
 					ind["breed_cooldown"] = 4.0
 					ind["health"] = maxf(0.05, health - 0.06)
 					events["changed"] = true
 			elif float(ind.get("breed_cooldown", 0.0)) <= 0.0 and not adult_males.is_empty():
-				# Automatic livebearer pairing in a healthy community tank.
-				var sire2: Dictionary = adult_males[int(absf(float(hash(str(ind["id"]) + "sire")))) % adult_males.size()]
-				ind["gravid_days"] = 0.001
-				ind["gravid_sire"] = str(sire2["id"])
+				# If a breeder pair is selected, only its chosen dam/sire pair.
+				# With no explicit pair, healthy adults still pair automatically.
+				var sire2: Dictionary = {}
+				if not pair.is_empty():
+					if str(ind.get("id", "")) == pair_dam_id and pair_has_sire:
+						for mm in adult_males:
+							if str(mm.get("id", "")) == pair_sire_id:
+								sire2 = mm
+								break
+				else:
+					sire2 = adult_males[int(absf(float(hash(str(ind["id"]) + "sire")))) % adult_males.size()]
+				if not sire2.is_empty():
+					ind["gravid_days"] = 0.001
+					ind["gravid_sire"] = str(sire2["id"])
 	for child in new_births:
 		inds.append(child)
 	record["individuals"] = inds
 	record["births"] = int(record.get("births", 0)) + int(events["births"])
 	record["deaths"] = int(record.get("deaths", 0)) + int(events["deaths"])
 	return events
+
+static func set_breed_pair(record: Dictionary, sire_id: String, dam_id: String) -> Dictionary:
+	var sire := {}
+	var dam := {}
+	for ind in record.get("individuals", []):
+		if ind is Dictionary and bool(ind.get("alive", true)) and str(ind.get("stage", "")) == "adult":
+			if str(ind.get("id", "")) == sire_id and str(ind.get("sex", "F")) == "M":
+				sire = ind
+			elif str(ind.get("id", "")) == dam_id and str(ind.get("sex", "F")) == "F":
+				dam = ind
+	if sire.is_empty() or dam.is_empty():
+		return {"ok": false, "reason": "Choose one adult male and one adult female."}
+	if float(sire.get("health", 1.0)) <= 0.45 or float(dam.get("health", 1.0)) <= 0.55:
+		return {"ok": false, "reason": "Both parents need better health before breeding."}
+	if record["sim"].get("breedPair", null) is Dictionary and not (record["sim"]["breedPair"] as Dictionary).is_empty():
+		# Replacing a pair is allowed; the new pair takes effect for the next cycle.
+		pass
+	record["sim"]["breedPair"] = {"sire": sire_id, "dam": dam_id}
+	var started := false
+	if float(dam.get("gravid_days", 0.0)) <= 0.0 and float(dam.get("breed_cooldown", 0.0)) <= 0.0:
+		dam["gravid_days"] = 0.001
+		dam["gravid_sire"] = sire_id
+		started = true
+	return {"ok": true, "started": started, "reason": "Pair active — fry due in about 3 days." if started else "Pair saved; dam is already gravid or resting and will use this sire next cycle."}
+
+static func clear_breed_pair(record: Dictionary) -> void:
+	if record["sim"].get("breedPair", null) is Dictionary:
+		record["sim"].erase("breedPair")
 
 static func dose_liquid_fertilizer(record: Dictionary) -> void:
 	var sim: Dictionary = record["sim"]

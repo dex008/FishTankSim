@@ -88,6 +88,7 @@ Previews:
 - [Stage-50 compact Fish Card sized to content (328×308)](fish_card_compact_stage50.md)
 - [Stage-51 Android 1.55× font scaling + hybrid fish body alpha LOD fix](android_fonts_body_fix_stage51.md)
 - [Stage-52 default starter tank: 2 pairs of adult mollies (4 fish)](starter_two_pairs_stage52.md)
+- [Stage-53 Breeder Mode v1: pair selection, forecast, breeding log, strain collection, pedigree](breeder_mode_v1_stage53.md)
 
 ### Reference-led colour pass (after the first Phase 2 commit)
 
