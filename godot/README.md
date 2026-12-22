@@ -714,3 +714,6 @@ These are visual/scope differences, not missing simulator logic:
   with thumbnails, age slider 0–60 days (stage/length/bioload change), live
   capacity preview and overstock warning. Lifecycle 26/0. Details:
   [add_fish_type_age_stage40.md](docs/add_fish_type_age_stage40.md).
+- Stage 41 (2026-12-22): removed 1s=1d and 1s=8d time speeds; max is now
+  **1 real second = 6 simulated hours**. Ratios: 1m=1d (default), 1s=30m,
+  1s=60m, 1s=6h. Details: [time_cap_stage41.md](docs/time_cap_stage41.md).

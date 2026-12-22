@@ -35,11 +35,13 @@ const STAGE_WEIGHT := {"fry": 0.18, "juvenile": 0.45, "subadult": 0.76, "adult":
 const STAGE_MATURITY := {"fry": 0.0, "juvenile": 0.45, "subadult": 0.80, "adult": 1.0}
 const STAGE_SPEED := {"fry": 0.32, "juvenile": 0.64, "subadult": 0.86, "adult": 1.0}
 const STAGE_AGE_DAYS := {"fry": 0.8, "juvenile": 4.5, "subadult": 9.0, "adult": 30.0}
-const TIME_SPEEDS := [0.0166666667, 0.0416666667, 0.25, 1.0, 8.0]  # simulated days per real second
-const TIME_SPEED_LABELS := ["1m=1d", "1s=1h", "1s=6h", "1s=1d", "1s=8d"]
+const TIME_SPEEDS := [0.0166666667, 0.0208333333, 0.0416666667, 0.25]  # simulated days per real second; max = 6h/s
+const TIME_SPEED_LABELS := ["1m=1d", "1s=30m", "1s=60m", "1s=6h"]
 const TIME_SPEED_NOTES := [
-	"1 real minute = 1 simulated day (24 min for a 24-day month)", "1 real second = 1 simulated hour (1 day per 24 s)",
-	"1 real second = 6 simulated hours (1 day per 4 s)", "1 real second = 1 simulated day", "1 real second = 8 simulated days"
+	"1 real minute = 1 simulated day (slowest, safest for breeding)",
+	"1 real second = 30 simulated minutes (1 day per 48 s)",
+	"1 real second = 60 simulated minutes = 1 hour (1 day per 24 s)",
+	"1 real second = 6 simulated hours (1 day per 4 s) — MAXIMUM speed"
 ]
 const FOOD_EFFECTS := {
 	"flake": {"color": 0.040, "growth": 0.020, "satiety": 0.45},
