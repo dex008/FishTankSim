@@ -36,10 +36,11 @@ versionName `0.2.3-godot`. Added project icon (`godot/icon.png`) removed the
 Godot “No project icon specified” export error. Full static details are in
 `android_stage22_verification.md`.
 
-**Not verified on a physical Android phone in this release pass:** no ADB
-device or emulator was available. Phone install, touch, SAF, FPS and logcat
-must be re-run before treating the new APK as device-validated. Earlier
-Dec-17 phone evidence belongs to the older APK.
+**Android physical-device follow-up (2026-12-22):** after the initial package
+was built, the TECNO LJ8k became available via ADB. Installed the new APK
+(hash verified), cold launch 1730 ms, touch zoom/orbit verified, Godot log
+clean, settled SurfaceFlinger rate **60.0 FPS** (median 16.66 ms). Manual
+pinch and SAF UI flows were not repeated. See `android_stage22_verification.md`.
 
 ## Included production highlights
 

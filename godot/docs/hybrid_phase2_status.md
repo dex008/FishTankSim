@@ -407,10 +407,14 @@ source; 41,702,314 bytes, arm64-v8a, package `com.dex008.tanksimgodot`,
 versionName 0.2.3-godot, minSdk24/targetSdk36; apksigner v2+v3 verify and
 aapt2 badging exit 0. Added missing `godot/icon.png` and wired it into
 project + Android preset (removed Godot's “No project icon” export error).
-Copied APK to `dist/TankSimGodot-0.2.3-debug.apk`. **No ADB device/emulator
-available**, so physical-phone install/touch/FPS/logcat is pending and old
-Dec-17 device evidence does not validate this build. Full 11-suite regression
-green. See `android_stage22_verification.md` for hashes/signature/details.
+Copied APK to `dist/TankSimGodot-0.2.3-debug.apk`. **Device follow-up
+2026-12-22:** TECNO LJ8k became available via ADB; old Dec-17 APK was still
+installed, so installed the new APK (`install -r` Success), pulled installed
+APK hash matched, cold launch 1730 ms, landscape UI screenshot verified,
+touch zoom/orbit responded, Godot log clean (13 hybrid fish), and settled
+SurfaceFlinger rate **60.0 FPS** (median 16.66 ms; initial foreground warm-up
+sample transient 44 FPS). Manual pinch and SAF flows not repeated. Full
+11-suite regression green. See `android_stage22_verification.md`.
 
 ## Known limitations (read before calling Phase 2 finished)
 

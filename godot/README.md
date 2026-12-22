@@ -171,9 +171,9 @@ CO₂, NH₃, NO₂ and NO₃.
 | Headless world tests | **PASS** — all 8 presets built with expected fish counts (5–18), 22 plant clusters, 5 filter/CO₂/light groups, food spawning, lighting/substrate/equipment switches |
 | Headless UI tests | **PASS** — feed, light/filter/aerator/CO₂ toggles, all setup selectors + dimmer, 30 sim ticks, care panel + dosing buttons, new tank form, duplicate/rename/two-tap delete, tank switch, screensaver, backup/paste preview/confirm restore, persistence |
 | Android device | TECNO **LJ8k**, Android 16, **OpenGL ES 3.2**, ARM Mali-G615 MC2 |
-| Android APK | Debug, **34.6 MB**, arm64-v8a, package `com.dex008.tanksimgodot`, versionName `0.2.3-godot` |
-| Android runtime | **60 FPS** measured on phone with a temporary `--print-fps` build (`Project FPS: 60 (16.66 mspf)`); 13 fish / 11 variants logged; 0 Godot errors in logcat |
-| Android touch UI | Tap **My Tanks**, **+ New tank**, **Create tank** (became active “Normal 40 L”), **Plants care**, **Backup all tanks**, **Restore from file**, restore preview + confirm; touch-drag orbit and **+** zoom button verified with before/after screenshots |
+| Android APK | Stage-22 debug, **41.7 MB**, arm64-v8a, package `com.dex008.tanksimgodot`, versionName `0.2.3-godot`, SHA-256 `96baae21…03feb4` |
+| Android runtime | Stage-22 APK installed/verified on TECNO LJ8k (2026-12-22): cold launch 1730 ms; settled SurfaceFlinger **60.0 FPS** (median 16.66 ms; transient warm-up 44 FPS); 13 fish / 13 hybrid variants logged; Godot log clean |
+| Android touch UI | Stage-22: on-screen **−** zoom and drag-orbit responded via ADB touch. Earlier Dec-17 APK flows below (My Tanks, SAF backup/restore) are historical and were not repeated on the new build. |
 | Android SAF backup | System picker opened in **Download**; saved `fishtanksim-backup-20261217-1425.json` (2 tanks, 2870 bytes), green status shown; keyboard hidden after returning from the picker |
 | Android SAF restore | Picked the same file from Download via picker search; preview showed “Replace my tanks with this backup (2)”; confirm showed “Restored 2 tanks — active: Normal 40 L” and the persisted library retained both tanks |
 
@@ -612,9 +612,13 @@ These are visual/scope differences, not missing simulator logic:
   versionCode 2, versionName `0.2.3-godot`).
 - Stage 22 Android rebuild (2026-12-22): `dist/TankSimGodot-0.2.3-debug.apk`
   refreshed (41.7 MB, SHA-256 `96baae21…03feb4`, apksigner v2/v3 OK);
-  `godot/icon.png` added and wired to project + Android preset. No ADB device
-  or emulator was attached, so new-APK phone testing is pending—the 60 FPS /
-  touch / SAF evidence above is from the Dec-17 APK. Details:
+  `godot/icon.png` added and wired to project + Android preset. Device
+  follow-up 2026-12-22: old Dec-17 APK was still installed; installed the new
+  APK via ADB (`install -r` Success), pulled installed-APK SHA-256 matched,
+  cold launch 1730 ms, landscape screenshot verified, touch zoom/orbit
+  responded, Godot log clean (13 hybrid fish), settled SurfaceFlinger
+  **60.0 FPS** (median 16.66 ms; transient warm-up sample 44 FPS). Manual
+  pinch and SAF flows were not repeated. Details:
   [android_stage22_verification.md](docs/android_stage22_verification.md).
 - Stage 23 release package (2026-12-22): rebuilt Windows export and packaged
   `dist/TankSimGodot-0.2.3-windows-x64.zip` (47.65 MB, SHA-256 `f5339e60…ddf1c930`)

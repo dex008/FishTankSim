@@ -48,19 +48,41 @@ APK (above hash/size) has no export `No project icon` error. `aapt2` still
 prints a non-fatal warning about the Godot template's `themed_icon` resource;
 package badging reports normal icons and signature verification passes.
 
-## Device test status — NOT run
+## Device test — RUN on 2026-12-22
 
-`adb devices -l` listed **no attached devices**. No Android emulator is
-installed (`emulator.exe -list-avds` unavailable / no emulator binary). So
-physical-phone verification of the new APK is still **pending**:
+The phone was initially not attached during export, then became visible via
+ADB. First check showed the **old Dec-17 APK** was still installed
+(`lastUpdateTime=2026-12-17 14:35:33`). Installed the Stage-22 APK with
+`adb install -r` → `Success`; package lastUpdateTime became
+`2026-12-22 09:38:45`. Pulled the installed base APK and its SHA-256 matched
+the new build exactly (`96baae21…03feb4`).
 
-- install/launch on TECNO LJ8k or another ARM64 Android phone;
-- confirm Stage 14–18 swim motion renders correctly under GL ES 3.2 / Mali;
-- touch orbit/pinch, UI panels, SAF backup/restore;
-- FPS measurement and logcat error count.
+Device: **TECNO LJ8k** (`LJ8k-OP`, Android 16, Mali-G615 MC2, GL ES 3.2).
 
-Earlier device evidence in README (60 FPS, touch/SAF) belongs to the
-2026-12-17 APK and must not be treated as validation of this new build.
+- Cold launch `am start -W`: Status ok, TotalTime **1730 ms**.
+- Godot log: OpenGL ES 3.2 / Mali-G615 MC2; `molly roster: 13 fish, 1.7–6.4 cm,
+  13 variants (13 hybrid)`; no Godot script/shader error lines in the filtered
+  `logcat -s godot` capture.
+- Screenshot verified landscape TankSim UI + tank with the new icon/package:
+  [Android Stage-22 screenshot](../docs/previews/molly_hybrid_tank_android_stage22.png).
+- Touch zoom: two taps on the on-screen `−` button visibly zoomed the tank out
+  (before/after screenshots). Touch orbit: `adb input swipe` on the tank
+  visibly rotated the camera. (ADB input exercises the same touch path; manual
+  two-finger pinch and full SAF backup/restore UI flow were not repeated in
+  this pass.)
+- FPS: `dumpsys gfxinfo` is not meaningful for the Godot native SurfaceView
+  (0 HWUI frames). Used `dumpsys SurfaceFlinger --latency` on the BLAST
+  SurfaceView layer while TankSim was confirmed foreground. First foreground
+  sample was a transient ~44 FPS (127 desired frames / 2856 ms); after warm-up
+  the settled sample was **60.0 FPS** — 126 actual frames / 2083.1 ms, median
+  actual-present interval **16.66 ms**, max **16.81 ms**. Low-power was 0,
+  thermal status normal (~64°C), so the earlier 44 FPS was warm-up/transient,
+  not a steady-state regression.
+
+Earlier Dec-17 device evidence (touch UI/SAF backup-restore) still belongs to
+the old APK; this pass revalidated install/hash, cold launch, landscape
+render, touch zoom/orbit, logcat and settled 60 FPS on the new build. Manual
+pinch and SAF flows remain worth a human spot-check.
 
 ## Automated regression after icon/config changes
 
