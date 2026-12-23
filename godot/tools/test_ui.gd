@@ -32,6 +32,12 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	await process_frame
+	# Existing regressions exercise the full (Pro) HUD; Focus/guided path is tested at the end.
+	main._set_focus_mode(false, false)
+	var legacy_guide: Array = []
+	for gs in TSModel.GUIDE_STEPS:
+		legacy_guide.append(str(gs["id"]))
+	main.active_record["sim"]["guideDone"] = legacy_guide
 
 	check(main.library["tanks"].size() == 1, "starts with one default tank")
 	check(main.active_world != null and main.active_id == main.library["activeTankId"], "active world bound")
@@ -339,7 +345,8 @@ func _run() -> void:
 	check(main.screen_mode == false and main.hud_root.visible, "screensaver exits")
 
 	# Cozy Breeder Orders: goal card, panel, filtered delivery via fish chooser, reputation unlock.
-	TSModel.ensure_orders(main.active_record, "2026-12-22")
+	var orders_today := TSModel.daily_date()
+	TSModel.ensure_orders(main.active_record, orders_today)
 	var donor := {}
 	for di in main.active_record["individuals"]:
 		if di is Dictionary and bool(di.get("alive", true)):
@@ -349,7 +356,7 @@ func _run() -> void:
 	var dreq := {"color": str(dtr["color"]), "pattern": str(dtr["pattern"]), "body": str(dtr["body"]), "stage": str(donor.get("stage", "adult")), "sex": str(donor.get("sex", "F")), "min_health": 0.0, "count": 1}
 	if str(dtr["tail"]) != "round": dreq["tail"] = str(dtr["tail"])
 	if str(dtr["dorsal"]) != "short": dreq["dorsal"] = str(dtr["dorsal"])
-	main.active_record["sim"]["orders"][0] = {"id": "ui_ord", "customer": "Café Nautilus", "template": int(donor.get("template", 0)), "req": dreq, "reward_coins": 55, "reward_rep": 20, "delivered": false, "delivered_count": 0, "date": "2026-12-22"}
+	main.active_record["sim"]["orders"][0] = {"id": "ui_ord", "customer": "Café Nautilus", "template": int(donor.get("template", 0)), "req": dreq, "reward_coins": 55, "reward_rep": 20, "delivered": false, "delivered_count": 0, "date": orders_today}
 	main.active_record["sim"]["reputation"] = 0
 	main._refresh_goal_card()
 	check(main.goal_card != null and main.goal_card.visible and main.goal_title_label.text.length() > 3, "Goal Card is visible with next customer order")
@@ -425,6 +432,51 @@ func _run() -> void:
 	await process_frame
 	check(main.library["tanks"].size() == 2 and main.active_world != null, "restore replaces library and rebuilds active world")
 	check(main.backup_status_label.text.begins_with("Restored"), "restore status")
+	main._close_library()
+	# Focus mode + guided path: one coach card, one compact dock, Tools drawer for every hidden panel.
+	var fs: Dictionary = main.active_record["sim"]
+	fs["guideDone"] = []
+	fs["guideFlags"] = {}
+	fs["ownedOrnaments"] = []
+	fs["ordersCompleted"] = 0
+	if fs.get("breedPair", null) is Dictionary:
+		fs.erase("breedPair")
+	var guide_stats: Dictionary = fs.get("stats", {}) if fs.get("stats", null) is Dictionary else {}
+	for sk in ["feeds", "waters", "daily_claims", "bought_fish", "bought_ornaments", "ornaments_placed", "photos"]:
+		guide_stats[sk] = 0
+	fs["stats"] = guide_stats
+	fs["coins"] = 0
+	main._set_focus_mode(true, false)
+	main.guide_hidden = false
+	main._check_guide_now()
+	check(main.focus_mode and main.focus_dock.visible and main.guide_card.visible, "Focus mode shows compact dock and guided coach card")
+	check(not main.stats_panel.visible and not main.setup_panel.visible and not main.missions_panel.visible, "Focus mode hides dense stats, setup and missions panels")
+	check(not main.title_full_buttons[0].visible and not main.zoom_hbox.visible, "Focus mode hides extra title buttons and zoom widgets")
+	check(main.guide_step_label.text.contains("1 /") and main.guide_title_label.text.contains("Beri makan"), "Guide starts at step 1 (feed) for a fresh path")
+	main._on_guide_cta_pressed()
+	check(main.guide_title_label.text.contains("Segarkan air") and int(main.active_record["sim"]["coins"]) >= 20, "Guide CTA feeds fish, awards coins and advances to water step")
+	main._on_guide_cta_pressed()
+	check(main.guide_title_label.text.contains("Kenali ikanmu"), "Guide CTA changes water and advances to Fish Card step")
+	main._on_guide_cta_pressed()
+	check(main.fish_card.visible and main.guide_title_label.text.contains("Daily"), "Guide CTA opens Fish Card, flags tutorial and advances to Daily step")
+	main._close_fish_card()
+	main._toggle_focus_tools()
+	check(main.focus_tools_panel.visible and not main.guide_card.visible and main.focus_tools_box.get_child_count() >= 6, "Tools drawer opens grouped hidden tools and hides coach card")
+	main._focus_tools_action("stats")
+	check(main.stats_panel.visible and not main.focus_tools_panel.visible and not main.guide_card.visible, "Tools can temporarily show Water Lab stats in Focus mode")
+	main._toggle_focus_tools()
+	main._focus_tools_action("stats")
+	check(not main.stats_panel.visible and main.guide_card.visible, "Hiding optional stats brings the coach card back")
+	main._hide_guide_card()
+	check(not main.guide_card.visible, "Nanti hides the guide card")
+	main._toggle_focus_tools()
+	main._focus_tools_action("guide")
+	check(main.guide_card.visible, "Tools > Tampilkan Panduan restores the guide card")
+	main._set_focus_mode(false, false)
+	check(not main.focus_dock.visible and main.stats_panel.visible and main.setup_panel.visible and main.title_full_buttons[0].visible and not main.guide_card.visible, "Switching to Full mode restores all panels and title buttons")
+	main._set_focus_mode(true, false)
+	check(main.focus_dock.visible and not main.stats_panel.visible and main.guide_card.visible, "Switching back to Focus mode hides the dense HUD again")
+	main._set_focus_mode(false, false)
 
 	# Persistence roundtrip through temp file
 	main._persist(true)

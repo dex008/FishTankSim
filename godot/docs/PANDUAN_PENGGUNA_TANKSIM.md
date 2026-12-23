@@ -524,7 +524,49 @@ cocok, pilih satu, dan ikan langsung diserahkan.
 - Goal Card bisa di-drag; tombol `–` menyembunyikannya (tekan Orders atau
   selesaikan order untuk menampilkannya lagi).
 
-## 18. Fish Shop, Ornament Shop & ekonomi koin
+## 18. Mode Fokus, Tools & Panduan Bertahap
+
+Default sekarang **Mode Fokus** agar layar terasa seperti game, bukan dashboard:
+- Title bar hanya berisi **pilihan tank + Tools ▾**.
+- **Goal Card** order pelanggan tetap di atas tengah.
+- **Coach Card Panduan** di kiri atas mengajarkan satu aktivitas berikutnya.
+- **Dock bawah** berisi tombol besar **Feed, Water, Orders, Shop, Tools** dan
+  baris pesan terakhir.
+- Panel stats kimia, Tank Setup, Missions, zoom, dan tombol judul lainnya
+  **disembunyikan**. Semua fitur tetap dapat dibuka dari **Tools ▾**:
+  - Care & Critters: Feed, ganti air, Fish Shop, Daily, Orders, Ornament Shop,
+    Plant/equipment care.
+  - Tank & Breeding: Water Lab (stats), Tank Setup, Panduan/Missions, Editor,
+    Breeder Mode, Journal, Photo.
+  - App: Graphics & Sound, My Tanks, Tampilkan Panduan, dan toggle
+    **Tampilan: Fokus ↔ Lengkap**.
+- **Water Lab / Tank Setup** bisa dinyalakan lalu dimatikan lagi; saat panel
+  disembunyikan, Coach Card muncul kembali.
+- Tombol **Nanti** menyembunyikan coach sementara; buka Tools → **Tampilkan
+  Panduan** untuk memunculkannya lagi.
+- Pilihan mode disimpan di `user://tanksim_ui.cfg`. Mode Lengkap mengembalikan
+  semua tombol/panel HUD sebelumnya.
+
+### Panduan bertahap (11 langkah)
+Coach Card menampilkan `PANDUAN 1 / 11 · +20 koin`, judul, penjelasan, dan satu
+tombol CTA. Panduan maju berurutan dan tiap langkah memberi koin:
+
+1. **Beri makan pertama** — CTA Feed (+20).
+2. **Segarkan air** — CTA Water (+20).
+3. **Kenali ikanmu** — CTA membuka Fish Card; tap ikan di tank juga dihitung (+15).
+4. **Ambil hadiah Daily** — selesaikan misi di Daily lalu Claim (+25).
+5. **Kirim ikan ke pelanggan** — selesaikan satu order (+25).
+6. **Beli ikan pertama** — beli ikan di Fish Shop (+35).
+7. **Dapatkan ornamen** — terima gift dari order atau beli di Decor (+25).
+8. **Pasang ornamenmu** — taruh ornamen ★ di Editor (+30).
+9. **Pilih pasangan breeding** — Pair di Breed atau dapatkan fry (+35).
+10. **Abadikan akuariummu** — Take photo di Photo Mode (+20).
+11. **Lihat perjalananmu** — buka Journal (+15).
+
+Total hadiah panduan 265 koin. Setelah selesai, Coach Card menampilkan pesan
+bebas bermain dan pintasan ke Journal. Progres tersimpan di `sim.guideDone`.
+
+## 19. Fish Shop, Ornament Shop & ekonomi koin
 
 **Sumber koin:** misi harian + streak, achievement, reward customer order,
 bonus +35 jika gift ornamen sudah dimiliki. **Penggunaan koin:** membeli ikan,
@@ -557,7 +599,7 @@ prosedural 3D:
 - Order pelanggan yang selesai penuh memberi ornamen gift; bila sudah punya,
   diganti +35 koin. Goal Card & Orders menampilkan gift yang akan didapat.
 
-## 19. Tips bermain
+## 20. Tips bermain
 
 1. Mulai default 1m=1d; beri pakan tiap 1–2 hari simulasi. Jangan biarkan
    satiety di bawah 25%.
@@ -574,7 +616,7 @@ prosedural 3D:
 
 ---
 
-## 20. Batasan yang diketahui (jujur)
+## 21. Batasan yang diketahui (jujur)
 
 - Genetika v2 memakai 5 lokus + QTL ukuran dan forecast persentase; visual
   tetap template terdekat dari 13 tipe (belum model pigmen kontinu), belum ada
@@ -591,8 +633,9 @@ prosedural 3D:
 - Audio memakai synthesized/procedural WAV sederhana; belum musik.
 - Penyakit ikan v1 belum punya isolasi/karantina tank terpisah; pengobatan
   langsung per ikan di Fish Card.
-- HUD default masih cukup padat (Mode Simple/Fokus dan efek popup reward yang
-  lebih “juicy” direkomendasikan sebagai tahap polish berikutnya).
+- Mode Fokus mengurangi kepadatan HUD; efek popup reward / animasi koin yang
+  lebih “juicy” dan variasi spesies/ornamen lanjutan direkomendasikan sebagai
+  tahap polish berikutnya.
 - Untuk perubahan per tahap dan detail implementasi, lihat
   [REFERENSI_TEKNIS_TANKSIM.md](REFERENSI_TEKNIS_TANKSIM.md) dan
   [hybrid_phase2_status.md](hybrid_phase2_status.md).

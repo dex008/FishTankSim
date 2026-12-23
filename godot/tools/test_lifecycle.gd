@@ -200,7 +200,8 @@ func _run() -> void:
 	var again := TSModel.check_achievements(ach)
 	_check((again as Array).is_empty(), "already unlocked achievements are not rewarded twice")
 	var ord := TSModel.create_tank_record("standard40")
-	TSModel.ensure_orders(ord, "2026-12-22")
+	var today_orders := TSModel.daily_date()
+	TSModel.ensure_orders(ord, today_orders)
 	_check((ord["sim"]["orders"] as Array).size() == 4 and TSModel.order_slots(ord) == 2, "orders generate 4 offers with 2 unlocked slots at reputation 0")
 	var first_order: Dictionary = (ord["sim"]["orders"] as Array)[0]
 	var ord_fish_id := ""
@@ -232,6 +233,16 @@ func _run() -> void:
 	_check(bool(ores.get("ok", false)) and TSModel.owns_ornament(shopper, "amphora") and int(shopper["sim"]["coins"]) == 300 - ornprice, "buy_ornament deducts coins and adds the ornament to ownership")
 	var odouble := TSModel.buy_ornament(shopper, "amphora")
 	_check(not bool(odouble.get("ok", false)) and int(shopper["sim"]["coins"]) == 300 - ornprice, "already owned ornament cannot be bought twice")
+	var guided := TSModel.create_tank_record("standard40")
+	_check(TSModel.check_guide(guided).is_empty() and str(TSModel.guide_current(guided).get("id", "")) == "feed", "guided path starts at feed and awards nothing before completion")
+	TSModel.bump_stat(guided, "feeds", 1)
+	var gnew := TSModel.check_guide(guided)
+	_check((gnew as Array).size() == 1 and str(gnew[0].get("id", "")) == "feed" and int(guided["sim"]["coins"]) == 20, "guided path feed step awards 20 coins once")
+	TSModel.guide_flag(guided, "fishcard")
+	_check(TSModel.check_guide(guided).is_empty() and str(TSModel.guide_current(guided).get("id", "")) == "water", "guided path waits at water and does not skip ahead")
+	TSModel.bump_stat(guided, "waters", 1)
+	var gnew2 := TSModel.check_guide(guided)
+	_check((gnew2 as Array).size() == 2 and int(guided["sim"]["coins"]) == 20 + 20 + 15 and str(TSModel.guide_current(guided).get("id", "")) == "daily", "guided path completes water and previously-flagged Fish Card in order")
 
 	print("[test_lifecycle] checks=%d fails=%d" % [checks, fails])
 	quit(1 if fails > 0 else 0)

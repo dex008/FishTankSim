@@ -814,3 +814,11 @@ These are visual/scope differences, not missing simulator logic:
   completed orders now also grant a customer-gift ornament (or +35 coins if
   already owned). Lifecycle 48/0. Details:
   [tank_economy_stage62.md](docs/tank_economy_stage62.md).
+- Stage 63 (2026-12-23): **Focus Mode + Guided Path**—default HUD now only
+  shows tank selector + Tools, Goal Card, a left Coach Card, and a bottom dock
+  (Feed/Water/Orders/Shop/Tools); all dense panels live in a Tools drawer and
+  can be shown/hidden. Guided Path teaches 11 steps in order (feed → water →
+  Fish Card → Daily → Orders → Fish Shop → Decor → Editor → Breed → Photo →
+  Journal), awarding coins per step. Full mode toggles everything back.
+  Lifecycle 52/0. Details:
+  [focus_mode_guide_stage63.md](docs/focus_mode_guide_stage63.md).

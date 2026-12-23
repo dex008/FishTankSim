@@ -235,6 +235,25 @@ var btn_orders: Button
 var goal_hidden := false
 var goal_user_moved := false
 var orders_rep_bar: ProgressBar
+var focus_mode := true
+var title_full_buttons: Array = []
+var title_tools_box: HBoxContainer
+var title_help_label: Label
+var focus_tools_btn: Button
+var focus_dock: PanelContainer
+var focus_msg_label: Label
+var focus_tools_panel: PanelContainer
+var focus_tools_box: VBoxContainer
+var guide_card: PanelContainer
+var guide_step_label: Label
+var guide_title_label: Label
+var guide_desc_label: Label
+var guide_cta_btn: Button
+var guide_hidden := false
+var guide_current_action := ""
+var toggle_focus_btn: Button
+var title_decor_btn: Button
+var title_photo_btn: Button
 var ornament_panel: PanelContainer
 var ornament_list_box: VBoxContainer
 var ornament_summary_label: Label
@@ -307,6 +326,7 @@ func _ready() -> void:
 	_setup_ui()
 	_setup_dialogs()
 	_load_graphics_settings()
+	_load_ui_prefs()
 	sound = TSSound.new()
 	add_child(sound)
 	sound.set_enabled(audio_enabled)
@@ -341,6 +361,7 @@ func _ready() -> void:
 	_refresh_missions_panel()
 	if bool(_missions_state().get("guide_closed", false)):
 		missions_panel.visible = false
+	_set_focus_mode(focus_mode, false)
 	last_active_ms = Time.get_ticks_msec()
 	last_tick_ms = Time.get_ticks_msec()
 
@@ -513,6 +534,7 @@ func _tick_active(step: bool) -> void:
 	_check_achievements_now()
 	_refresh_fish_card()
 	_refresh_goal_card()
+	_check_guide_now()
 	if care_open:
 		_render_care_panel()
 	if step:
@@ -522,6 +544,9 @@ func _set_msg(text: String) -> void:
 	if msg_label != null:
 		msg_label.text = text
 		msg_label.tooltip_text = text
+	if focus_msg_label != null:
+		focus_msg_label.text = text
+		focus_msg_label.tooltip_text = text
 
 func _on_feed_pressed() -> void:
 	if active_record.is_empty():
@@ -1326,6 +1351,8 @@ func _apply_ui_state() -> void:
 				{"id": "demo_chest", "kind": "ornament", "type": "chest", "x": 0.55, "z": -0.55, "yaw": -0.55, "scale": 0.66, "seed": 157}
 			]
 			active_world.rebuild_custom_aquascape()
+		"tools":
+			_toggle_focus_tools.call_deferred()
 
 # ------------------------------------------------------------------ UI helpers / theme
 
@@ -1419,6 +1446,7 @@ func _setup_ui() -> void:
 	_build_care_panel()
 	_build_fish_chooser()
 	_build_missions_panel()
+	_build_focus_ui()
 	_build_care_level_overlay()
 	_build_zoom_controls()
 	_build_wake_label()
@@ -1464,6 +1492,7 @@ func _build_title() -> void:
 	top_row.add_child(title_tank_label)
 	var tools := HBoxContainer.new()
 	tools.add_theme_constant_override("separation", 6)
+	title_tools_box = tools
 	title_block.add_child(tools)
 	tank_select = OptionButton.new()
 	tank_select.custom_minimum_size = Vector2(230, 28)
@@ -1472,6 +1501,13 @@ func _build_title() -> void:
 	tank_select.add_theme_font_size_override("font_size", 12)
 	tank_select.item_selected.connect(_on_tank_selected)
 	tools.add_child(tank_select)
+	focus_tools_btn = Button.new()
+	focus_tools_btn.text = "Tools ▾"
+	focus_tools_btn.tooltip_text = "Buka semua alat, toko, pengaturan, dan mode tampilan"
+	focus_tools_btn.custom_minimum_size = Vector2(78, 28)
+	focus_tools_btn.add_theme_font_size_override("font_size", 12)
+	focus_tools_btn.pressed.connect(_toggle_focus_tools)
+	tools.add_child(focus_tools_btn)
 	btn_my_tanks = Button.new()
 	btn_my_tanks.text = "My Tanks"
 	btn_my_tanks.custom_minimum_size = Vector2(84, 28)
@@ -1532,9 +1568,10 @@ func _build_title() -> void:
 	btn_decor.add_theme_font_size_override("font_size", 12)
 	btn_decor.pressed.connect(_open_ornament_shop)
 	tools.add_child(btn_decor)
-	var help := _make_label("Drag to look · Scroll / pinch or ± to zoom · F fullscreen · S screensaver · idle 60s auto-hides", 11, MUTED_COLOR)
-	help.modulate.a = 0.85
-	title_block.add_child(help)
+	title_full_buttons = [btn_my_tanks, btn_gfx, btn_missions, btn_breed, btn_editor, btn_daily, btn_photo, btn_journal, btn_orders, btn_decor]
+	title_help_label = _make_label("Drag to look · Scroll / pinch or ± to zoom · F fullscreen · S screensaver · idle 60s auto-hides", 11, MUTED_COLOR)
+	title_help_label.modulate.a = 0.85
+	title_block.add_child(title_help_label)
 
 func _add_stat_row(parent: VBoxContainer, key: String, label: String, initial: String) -> void:
 	var row := HBoxContainer.new()
@@ -1948,12 +1985,15 @@ func _open_fish_card(ind_id: String) -> void:
 	fish_card.position = Vector2(maxf(4.0, (vp.x - actual.x) * 0.5), maxf(4.0, (vp.y - actual.y) * 0.5))
 	fish_card.visible = true
 	_refresh_fish_card(true)
+	TSModel.guide_flag(active_record, "fishcard")
+	_check_guide_now()
 	wake()
 
 func _close_fish_card() -> void:
 	fish_card_id = ""
 	if fish_card != null:
 		fish_card.visible = false
+	_refresh_guide_card()
 
 func _refresh_fish_card(force_name := false) -> void:
 	if fish_card == null or not fish_card.visible or fish_card_id.is_empty():
@@ -2302,6 +2342,7 @@ func _confirm_breed_pair() -> void:
 			sound.play("ui_click")
 		_refresh_breed_panel()
 		_refresh_missions_panel()
+		_check_guide_now()
 		_persist(true)
 
 func _clear_breed_pair() -> void:
@@ -2448,6 +2489,10 @@ func _open_editor() -> void:
 		if p != null and p.visible:
 			editor_hidden_panels.append(p)
 			p.visible = false
+	for p in [focus_dock, guide_card, focus_tools_panel]:
+		if p != null and p.visible:
+			editor_hidden_panels.append(p)
+			p.visible = false
 	var vp := get_viewport().get_visible_rect().size
 	editor_panel.size = Vector2(minf(350.0 if not mobile_ui else 460.0, vp.x - 24.0), 0.0)
 	editor_panel.reset_size()
@@ -2467,6 +2512,8 @@ func _close_editor() -> void:
 		if p != null:
 			p.visible = true
 	editor_hidden_panels.clear()
+	_refresh_guide_card()
+	_layout_ui()
 	_set_msg("Aquascape editor closed. Layout saved.")
 	_persist(true)
 
@@ -2601,7 +2648,10 @@ func _editor_add_item(kind: String, type_name: String, x: float, z: float) -> St
 	editor_selected_type = type_name
 	active_world.rebuild_custom_aquascape()
 	_refresh_editor_ui()
+	if kind == "ornament":
+		TSModel.bump_stat(active_record, "ornaments_placed", 1)
 	_persist(true)
+	_check_guide_now()
 	return id
 
 func _editor_press(screen_pos: Vector2) -> bool:
@@ -2795,6 +2845,7 @@ func _on_daily_claim(index: int) -> void:
 	_refresh_daily_panel()
 	_update_stats_ui()
 	_check_achievements_now()
+	_check_guide_now()
 	_persist(true)
 
 func _on_daily_buy(item_id: String) -> void:
@@ -2874,6 +2925,8 @@ func _close_photo_mode() -> void:
 			(ch as CanvasItem).visible = true
 	photo_hidden.clear()
 	_set_msg("Photo mode closed — simulation resumed.")
+	_refresh_guide_card()
+	_layout_ui()
 	_persist(false)
 
 func _toggle_photo_orbit() -> void:
@@ -2921,6 +2974,7 @@ func _take_photo() -> void:
 		TSModel.bump_stat(active_record, "photos", 1)
 		TSModel.journal_add(active_record, "Saved photo: " + fname)
 		_check_achievements_now()
+		_check_guide_now()
 		_persist(true)
 		if photo_status_label != null:
 			photo_status_label.text = "Photo saved: " + path_abs
@@ -2932,6 +2986,8 @@ func _take_photo() -> void:
 func _open_journal_panel() -> void:
 	if active_record.is_empty():
 		return
+	TSModel.guide_flag(active_record, "journal")
+	_check_guide_now()
 	_ensure_journal_panel()
 	TSModel.check_achievements(active_record)
 	_refresh_journal_panel()
@@ -3305,6 +3361,7 @@ func _on_buy_ornament(oid: String) -> void:
 		_set_msg("Ornament shop: " + str(res.get("reason", "Cannot buy.")))
 	_refresh_ornament_shop()
 	_check_achievements_now()
+	_check_guide_now()
 	_persist(true)
 
 func _build_care_level_overlay() -> void:
@@ -3895,9 +3952,10 @@ func _on_fish_chosen(ind_id: String) -> void:
 		elif int(res.get("bonus_extra_coins", 0)) > 0:
 			msg += " Customer thank-you: +%d extra coins!" % int(res["bonus_extra_coins"])
 		if bool(res.get("all_done", false)): msg += " All current orders delivered!"
-		_set_msg(msg)
 		if sound != null: sound.play("level_up" if bool(res.get("all_done", false)) else "feed_plop")
 		_check_achievements_now()
+		_check_guide_now()
+		_set_msg(msg)
 		if orders_panel != null and orders_panel.visible:
 			_refresh_orders_panel()
 		_refresh_goal_card()
@@ -4174,6 +4232,257 @@ func _sync_tank_ui() -> void:
 
 # ------------------------------------------------------------------ layout
 
+# ------------------------------------------------------------------ Focus mode / guided path
+
+func _load_ui_prefs() -> void:
+	focus_mode = true
+	var cf := ConfigFile.new()
+	if cf.load("user://tanksim_ui.cfg") == OK:
+		focus_mode = bool(cf.get_value("ui", "focus_mode", true))
+
+func _save_ui_prefs() -> void:
+	var cf := ConfigFile.new()
+	cf.set_value("ui", "focus_mode", focus_mode)
+	cf.save("user://tanksim_ui.cfg")
+
+func _build_focus_ui() -> void:
+	focus_dock = PanelContainer.new()
+	focus_dock.visible = false
+	focus_dock.add_theme_stylebox_override("panel", _sb(Color(0.025, 0.07, 0.085, 0.94), Color(0.50, 0.86, 1.0, 0.45), 14, 1, Vector4(12, 10, 8, 9)))
+	hud_root.add_child(focus_dock)
+	var dv := VBoxContainer.new(); dv.add_theme_constant_override("separation", 4); focus_dock.add_child(dv)
+	focus_msg_label = _make_label(TANK_DEFAULT_MSG, 10, Color(0.86, 0.95, 1.0))
+	focus_msg_label.custom_minimum_size.x = 468 if not mobile_ui else 520
+	focus_msg_label.max_lines_visible = 1
+	focus_msg_label.clip_text = true
+	focus_msg_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	dv.add_child(focus_msg_label)
+	var drow := HBoxContainer.new(); drow.add_theme_constant_override("separation", 6); dv.add_child(drow)
+	for spec in [["Feed", "feed", _on_feed_pressed], ["Water", "water", _on_water_change_pressed], ["Orders", "", _open_orders_panel], ["Shop", "addfish", _on_add_fish_pressed], ["Tools", "", _toggle_focus_tools]]:
+		var b := Button.new(); b.text = str(spec[0]); b.custom_minimum_size = Vector2(96, 40); b.add_theme_font_size_override("font_size", 12)
+		var ikey: String = str(spec[1])
+		if not ikey.is_empty():
+			var ip := "res://assets/ui/action_icons/%s.png" % ikey
+			if ResourceLoader.exists(ip): b.icon = load(ip)
+		b.pressed.connect(spec[2] as Callable)
+		drow.add_child(b)
+	_scale_ui_fonts(focus_dock)
+
+	guide_card = PanelContainer.new()
+	guide_card.visible = false
+	guide_card.mouse_filter = Control.MOUSE_FILTER_STOP
+	guide_card.add_theme_stylebox_override("panel", _sb(Color(0.035, 0.085, 0.10, 0.94), Color(0.58, 0.95, 0.76, 0.58), 13, 1, Vector4(13, 12, 10, 10)))
+	hud_root.add_child(guide_card)
+	var gv := VBoxContainer.new(); gv.add_theme_constant_override("separation", 4); guide_card.add_child(gv)
+	var gh := HBoxContainer.new(); gv.add_child(gh)
+	guide_step_label = _make_label("PANDUAN 1 / 10", 9, Color(1.0, 0.86, 0.56))
+	guide_step_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gh.add_child(guide_step_label)
+	var later := Button.new(); later.text = "Nanti"; later.custom_minimum_size = Vector2(48, 24); later.add_theme_font_size_override("font_size", 9)
+	later.pressed.connect(_hide_guide_card); gh.add_child(later)
+	guide_title_label = _make_label("", 15, Color(0.88, 1.0, 0.90))
+	gv.add_child(guide_title_label)
+	guide_desc_label = _make_label("", 10, Color(0.82, 0.93, 0.95))
+	gv.add_child(guide_desc_label)
+	var grow := HBoxContainer.new(); gv.add_child(grow)
+	guide_cta_btn = Button.new(); guide_cta_btn.text = "Mulai"; guide_cta_btn.custom_minimum_size = Vector2(230, 36); guide_cta_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	guide_cta_btn.add_theme_font_size_override("font_size", 11)
+	guide_cta_btn.pressed.connect(_on_guide_cta_pressed)
+	grow.add_child(guide_cta_btn)
+	_scale_ui_fonts(guide_card)
+
+	focus_tools_panel = PanelContainer.new()
+	focus_tools_panel.visible = false
+	focus_tools_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	focus_tools_panel.add_theme_stylebox_override("panel", _sb(Color(0.025, 0.07, 0.10, 0.985), Color(0.55, 0.86, 1.0, 0.52), 13, 1, Vector4(14, 12, 12, 12)))
+	hud_root.add_child(focus_tools_panel)
+	var tv := VBoxContainer.new(); tv.add_theme_constant_override("separation", 6); focus_tools_panel.add_child(tv)
+	var th := HBoxContainer.new(); tv.add_child(th)
+	var tt := _make_label("SEMUA ALAT", 15, Color(0.88, 0.97, 1.0)); tt.size_flags_horizontal = Control.SIZE_EXPAND_FILL; th.add_child(tt)
+	var tx := Button.new(); tx.text = "Close"; tx.custom_minimum_size = Vector2(64, 30); tx.pressed.connect(_close_focus_tools); th.add_child(tx)
+	tv.add_child(_make_label("Panel disembunyikan agar akuarium tetap lega. Pilih hanya yang kamu butuhkan sekarang.", 9, MUTED_COLOR))
+	var tw := Control.new(); tw.custom_minimum_size = Vector2(420, 430) if not mobile_ui else Vector2(500, 520); tw.clip_contents = true; tv.add_child(tw)
+	var tsc := ScrollContainer.new(); tsc.position = Vector2.ZERO; tsc.size = tw.custom_minimum_size; tsc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; tw.add_child(tsc); tsc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	focus_tools_box = VBoxContainer.new(); focus_tools_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL; focus_tools_box.add_theme_constant_override("separation", 4); tsc.add_child(focus_tools_box)
+	_scale_ui_fonts(focus_tools_panel)
+
+func _add_focus_tool_section(title: String, specs: Array) -> void:
+	focus_tools_box.add_child(_make_label(title, 9, Color(1.0, 0.86, 0.58)))
+	var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 5); g.add_theme_constant_override("v_separation", 4); focus_tools_box.add_child(g)
+	for spec in specs:
+		var b := Button.new(); b.text = str(spec[0]); b.custom_minimum_size = Vector2(206, 34); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_theme_font_size_override("font_size", 10)
+		b.pressed.connect(_focus_tools_action.bind(str(spec[1])))
+		g.add_child(b)
+
+func _refresh_focus_tools() -> void:
+	if focus_tools_box == null:
+		return
+	for ch in focus_tools_box.get_children():
+		focus_tools_box.remove_child(ch); ch.queue_free()
+	_add_focus_tool_section("CARE & CRITTERS", [["Feed sekarang", "feed"], ["Ganti air 25%", "water"], ["Fish Shop (beli ikan)", "fishshop"], ["Daily missions", "daily"], ["Customer Orders", "orders"], ["Ornament Shop", "decor"], ["Plant / equipment care", "care"]])
+	_add_focus_tool_section("TANK & BREEDING", [["Water Lab (stats)", "stats"], ["Tank Setup", "setup"], ["Panduan / Missions", "missions"], ["Aquascape Editor", "editor"], ["Breeder Mode", "breed"], ["Journal & Achievements", "journal"], ["Photo Mode", "photo"]])
+	_add_focus_tool_section("APP", [["Graphics & Sound", "gfx"], ["My Tanks", "mytanks"], ["Tampilkan Panduan", "guide"], [("Tampilan: Fokus — ganti ke Lengkap" if focus_mode else "Tampilan: Lengkap — ganti ke Fokus"), "mode"]])
+	_scale_ui_fonts(focus_tools_panel)
+
+func _toggle_focus_tools() -> void:
+	if focus_tools_panel == null:
+		return
+	if focus_tools_panel.visible:
+		_close_focus_tools()
+		return
+	_refresh_focus_tools()
+	focus_tools_panel.reset_size()
+	var vp := get_viewport().get_visible_rect().size
+	focus_tools_panel.position = Vector2(16, maxf(8.0, minf(vp.y - focus_tools_panel.size.y - 10.0, 136.0 if mobile_ui else 84.0)))
+	focus_tools_panel.visible = true
+	if goal_card != null:
+		goal_card.visible = false
+	_refresh_guide_card()
+	wake()
+
+func _close_focus_tools() -> void:
+	if focus_tools_panel != null:
+		focus_tools_panel.visible = false
+	_refresh_goal_card()
+	_refresh_guide_card()
+
+func _focus_tools_action(kind: String) -> void:
+	if focus_tools_panel != null:
+		focus_tools_panel.visible = false
+	match kind:
+		"stats":
+			stats_panel.visible = not stats_panel.visible
+			if stats_panel.visible: wake()
+		"setup":
+			setup_panel.visible = not setup_panel.visible
+		"missions": _toggle_missions_panel()
+		"feed": _on_feed_pressed()
+		"water": _on_water_change_pressed()
+		"fishshop": _on_add_fish_pressed()
+		"daily": _open_daily_panel()
+		"orders": _open_orders_panel()
+		"decor": _open_ornament_shop()
+		"care": _toggle_care()
+		"editor": _open_editor()
+		"breed": _open_breed_panel()
+		"journal": _open_journal_panel()
+		"photo": _open_photo_mode()
+		"gfx": _open_graphics_settings()
+		"mytanks": _on_my_tanks_pressed()
+		"guide":
+			guide_hidden = false
+			_refresh_guide_card()
+		"mode": _set_focus_mode(not focus_mode)
+	_refresh_goal_card()
+	_refresh_guide_card()
+
+func _set_focus_mode(on: bool, save: bool = true) -> void:
+	if editor_active:
+		_close_editor()
+	focus_mode = on
+	if focus_tools_panel != null:
+		focus_tools_panel.visible = false
+	for b in title_full_buttons:
+		if b != null and is_instance_valid(b):
+			(b as CanvasItem).visible = not on
+	if not photo_mode:
+		if on:
+			if stats_panel != null: stats_panel.visible = false
+			if setup_panel != null: setup_panel.visible = false
+			if missions_panel != null: missions_panel.visible = false
+			if zoom_hbox != null: zoom_hbox.visible = false
+			if focus_dock != null: focus_dock.visible = true
+		else:
+			if stats_panel != null: stats_panel.visible = true
+			if setup_panel != null: setup_panel.visible = true
+			if missions_panel != null: missions_panel.visible = not bool(_missions_state().get("guide_closed", false))
+			if zoom_hbox != null: zoom_hbox.visible = true
+			if focus_dock != null: focus_dock.visible = false
+	if title_help_label != null:
+		title_help_label.text = "Drag untuk melihat · scroll / pinch zoom · tekan Tools untuk semua panel" if on else "Drag to look · Scroll / pinch or ± to zoom · F fullscreen · S screensaver · idle 60s auto-hides"
+	guide_hidden = false
+	_refresh_guide_card()
+	_layout_ui()
+	if save:
+		_save_ui_prefs()
+
+func _hide_guide_card() -> void:
+	guide_hidden = true
+	if guide_card != null:
+		guide_card.visible = false
+
+func _guide_blocked() -> bool:
+	if photo_mode or editor_active or library_open:
+		return true
+	for p in [stats_panel, setup_panel, focus_tools_panel]:
+		if p != null and p.visible:
+			return true
+	return false
+
+func _refresh_guide_card() -> void:
+	if guide_card == null or active_record.is_empty():
+		return
+	var show: bool = focus_mode and not guide_hidden and not _guide_blocked()
+	guide_card.visible = show
+	var current := TSModel.guide_current(active_record)
+	var gdone: Array = active_record["sim"].get("guideDone", []) if active_record["sim"].get("guideDone", null) is Array else []
+	var done_n: int = gdone.size() if current.is_empty() else gdone.size() + 1
+	if current.is_empty():
+		guide_step_label.text = "PANDUAN SELESAI  ·  %d / %d" % [TSModel.GUIDE_STEPS.size(), TSModel.GUIDE_STEPS.size()]
+		guide_title_label.text = "Kamu sudah siap menjelajah!"
+		guide_desc_label.text = _wrap_card_text("Sekarang bebas bermain: kumpulkan 13 strain, kejar customer order, dan capai Master Hatchery.", 48 if not mobile_ui else 58)
+		guide_cta_btn.text = "Buka Journal"
+		guide_current_action = "journal"
+	else:
+		guide_step_label.text = "PANDUAN  %d / %d  ·  +%d koin" % [done_n, TSModel.GUIDE_STEPS.size(), int(current.get("reward", 0))]
+		guide_title_label.text = str(current.get("title", "Langkah berikutnya"))
+		guide_desc_label.text = _wrap_card_text(str(current.get("desc", "")), 48 if not mobile_ui else 58)
+		guide_cta_btn.text = str(current.get("cta", "Lanjut"))
+		guide_current_action = str(current.get("action", ""))
+	guide_card.reset_size()
+
+func _on_guide_cta_pressed() -> void:
+	if active_record.is_empty():
+		return
+	var act: String = guide_current_action
+	match act:
+		"feed": _on_feed_pressed()
+		"water": _on_water_change_pressed()
+		"fishcard":
+			for ind in active_record.get("individuals", []):
+				if ind is Dictionary and bool(ind.get("alive", true)):
+					_open_fish_card(str(ind.get("id", "")))
+					break
+		"daily": _open_daily_panel()
+		"orders": _open_orders_panel()
+		"fishshop": _on_add_fish_pressed()
+		"decor": _open_ornament_shop()
+		"editor": _open_editor()
+		"breed": _open_breed_panel()
+		"photo": _open_photo_mode()
+		"journal": _open_journal_panel()
+	_refresh_guide_card()
+
+func _check_guide_now() -> void:
+	if active_record.is_empty():
+		return
+	var newly := TSModel.check_guide(active_record)
+	if newly.is_empty():
+		_refresh_guide_card()
+		return
+	var total := 0
+	var names: Array = []
+	for st in newly:
+		total += int(st.get("reward", 0))
+		names.append(str(st.get("title", "Langkah")))
+	_set_msg("Panduan selesai: %s (+%d koin)" % [", ".join(names), total])
+	if sound != null: sound.play("level_up")
+	_update_stats_ui()
+	_refresh_guide_card()
+	_refresh_goal_card()
+	_persist(true)
+
 func _layout_ui() -> void:
 	if ui_root == null:
 		return
@@ -4209,6 +4518,12 @@ func _layout_ui() -> void:
 	if care_panel != null:
 		care_panel.position = Vector2(right_x, top_y)
 		care_panel.size = Vector2(450 if mobile_ui else 336, clampf(vp.y - 100.0, 180.0, 800.0 if mobile_ui else 560.0))
+	if guide_card != null and guide_card.visible:
+		guide_card.reset_size()
+		guide_card.position = Vector2(16, top_y)
+	if focus_dock != null and focus_dock.visible:
+		focus_dock.reset_size()
+		focus_dock.position = Vector2(maxf(6.0, (vp.x - focus_dock.size.x) * 0.5), maxf(8.0, vp.y - focus_dock.size.y - 14.0))
 	if zoom_hbox != null:
 		var zsize: Vector2 = zoom_hbox.get_combined_minimum_size()
 		zoom_hbox.position = Vector2((vp.x - zsize.x) * 0.5, vp.y - 52.0)

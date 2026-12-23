@@ -62,6 +62,7 @@ Dokumen utama:
 - [Stage 60 — Tank Journal & Achievements](journal_achievements_stage60.md)
 - [Stage 61 — Cozy Breeder Orders, Goal Card & Reputation](cozy_breeder_orders_stage61.md)
 - [Stage 62 — Tank Economy: Fish Shop, Ornament Shop & Customer Gifts](tank_economy_stage62.md)
+- [Stage 63 — Mode Fokus, Tools Drawer & Panduan Bertahap](focus_mode_guide_stage63.md)
 
 ## Audio & aliran filter
 - [Stage 42 — Sound manager + visible filter flow](sound_filterflow_stage42.md)

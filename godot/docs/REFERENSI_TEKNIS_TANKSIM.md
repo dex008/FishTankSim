@@ -288,6 +288,35 @@ substep; mode 1s=6h adalah perkiraan.
 - QA `GODOT_UI_STATE`: `fishshop`, `ornaments`, `ornamentdemo` (5 ornamen
   ditempatkan via customLayout) untuk screenshot desktop.
 
+### 5.11 Focus Mode & Guided Path (Stage 63)
+- Preferensi `focus_mode` disimpan di `user://tanksim_ui.cfg` via
+  `_load_ui_prefs`/`_save_ui_prefs` (default true bila belum ada file).
+- `_build_focus_ui` membuat: `focus_dock` (message `focus_msg_label` + Feed/
+  Water/Orders/Shop/Tools), `guide_card` (`guide_step_label`, `guide_title_label`,
+  `guide_desc_label`, `guide_cta_btn`, Nanti), dan `focus_tools_panel`
+  (`focus_tools_box`). `_set_msg` juga memperbarui `focus_msg_label`.
+- `_set_focus_mode(on, save)`:
+  Fokus → sembunyikan `title_full_buttons` (10 tombol judul lama), `stats_panel`,
+  `setup_panel`, `missions_panel`, `zoom_hbox`; tampilkan dock. Lengkap →
+  sebaliknya; missions ikut `sim.missions.guide_closed`. `focus_tools_btn` dan
+  Tools drawer tetap tersedia di kedua mode.
+- `_toggle_focus_tools`, `_refresh_focus_tools` (3 bagian:
+  `_add_focus_tool_section`), `_focus_tools_action(kind)`: stats/setup toggle;
+  all existing handlers; `mode` memanggil `_set_focus_mode(not focus_mode)`.
+- `_guide_blocked` true saat photo/editor/library atau stats/setup/tools tampil.
+  `_refresh_guide_card` selalu memperbarui label/langkah/reward; visibilitas
+  hanya saat Fokus, tidak `guide_hidden`, dan tidak terblokir.
+  `_on_guide_cta_pressed` menjalankan aksi CTA; `_hide_guide_card`.
+- Model: `GUIDE_STEPS` (11 `{id,title,desc,cta,action,reward}`), `guide_flag`,
+  `_guide_met`, `guide_current`, `check_guide` (berurutan; tambah coins,
+  `stats.guide_steps`, journal). Field: `sim.guideDone`, `sim.guideFlags`.
+- Hook: `_tick_active` memanggil `_check_guide_now`; flag fishcard di
+  `_open_fish_card`; journal di `_open_journal_panel`; `stats.daily_claims` di
+  `TSModel.daily_claim`; delivery order; buy ornament; `stats.ornaments_placed`
+  di `_editor_add_item` kind ornament; `_confirm_breed_pair`; photo saved.
+  `_open_editor`/Photo ikut menyembunyikan dan memulihkan dock/guide.
+- QA `GODOT_UI_STATE=tools` memanggil `_toggle_focus_tools.call_deferred()`.
+
 ## 6. World 3D (`scripts/world.gd`)
 
 - `TSWorld.build(record)` membangun tank: kaca, substrat ber-height map

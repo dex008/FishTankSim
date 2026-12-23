@@ -33,6 +33,19 @@ const ACHIEVEMENTS := [
 	{"id": "rich", "title": "Coin Collector", "desc": "Hold 100 care coins", "reward": 25},
 	{"id": "veteran", "title": "Veteran Keeper", "desc": "Run a tank for 30 simulated days", "reward": 40}
 ]
+const GUIDE_STEPS := [
+	{"id": "feed", "title": "Beri makan pertama", "desc": "Tekan Feed di dock bawah. Ikan yang makan akan lebih berwarna dan bertumbuh.", "cta": "Feed sekarang", "action": "feed", "reward": 20},
+	{"id": "water", "title": "Segarkan air", "desc": "Tekan Water untuk mengganti 25% air dan menurunkan limbah.", "cta": "Ganti air", "action": "water", "reward": 20},
+	{"id": "fishcard", "title": "Kenali ikanmu", "desc": "Buka Fish Card untuk melihat health, sifat, dan genome ikan. Di tank, kamu juga bisa tap ikan langsung.", "cta": "Lihat ikan pertama", "action": "fishcard", "reward": 15},
+	{"id": "daily", "title": "Ambil hadiah Daily", "desc": "Buka Daily, selesaikan misi harian, lalu tekan Claim untuk mendapatkan koin.", "cta": "Buka Daily", "action": "daily", "reward": 25},
+	{"id": "orders", "title": "Kirim ikan ke pelanggan", "desc": "Lihat Goal Card di atas. Tekan Choose fish to deliver, lalu pilih ikan yang cocok.", "cta": "Buka Orders", "action": "orders", "reward": 25},
+	{"id": "fishshop", "title": "Beli ikan pertama", "desc": "Koin dari order dan Daily bisa dipakai di Fish Shop. Pilih tipe, sex, umur, lalu beli.", "cta": "Buka Fish Shop", "action": "fishshop", "reward": 35},
+	{"id": "decor", "title": "Dapatkan ornamen", "desc": "Order yang selesai memberi gift ornamen, atau kamu bisa membeli ornamen di Decor.", "cta": "Buka Decor", "action": "decor", "reward": 25},
+	{"id": "editor", "title": "Pasang ornamenmu", "desc": "Buka Editor, pilih ornamen ★ di palet, lalu tap tank untuk menempatkannya.", "cta": "Buka Editor", "action": "editor", "reward": 30},
+	{"id": "breed", "title": "Pilih pasangan breeding", "desc": "Buka Breed, pilih Male dan Female sehat, lalu tekan Pair these fish. Fry lahir setelah ~3 hari.", "cta": "Buka Breed", "action": "breed", "reward": 35},
+	{"id": "photo", "title": "Abadikan akuariummu", "desc": "Buka Photo, atur kamera, lalu Take photo untuk menyimpan PNG tanpa HUD.", "cta": "Buka Photo Mode", "action": "photo", "reward": 20},
+	{"id": "journal", "title": "Lihat perjalananmu", "desc": "Buka Journal untuk membaca catatan tank dan melihat 14 achievement yang bisa dikejar.", "cta": "Buka Journal", "action": "journal", "reward": 15}
+]
 const ORDER_CUSTOMERS := ["Café Nautilus", "Dr. Anjani's Clinic", "Toko Hijau", "Sekolah Ceria", "Akira's Aquascape"]
 const REP_THRESHOLDS := [0, 40, 100, 180, 300]
 const REP_TITLES := ["New Keeper", "Local Supplier", "Trusted Breeder", "Aquascape Star", "Master Hatchery"]
@@ -1322,6 +1335,58 @@ static func check_achievements(record: Dictionary) -> Array:
 	sim["achievements"] = unlocked
 	return newly
 
+static func guide_flag(record: Dictionary, key: String) -> void:
+	var sim: Dictionary = record["sim"]
+	var flags: Dictionary = sim.get("guideFlags", {}) if sim.get("guideFlags", null) is Dictionary else {}
+	flags[key] = true
+	sim["guideFlags"] = flags
+
+static func _guide_met(record: Dictionary, step: Dictionary) -> bool:
+	var sim: Dictionary = record["sim"]
+	var st: Dictionary = sim.get("stats", {}) if sim.get("stats", null) is Dictionary else {}
+	var flags: Dictionary = sim.get("guideFlags", {}) if sim.get("guideFlags", null) is Dictionary else {}
+	var id: String = str(step.get("id", ""))
+	if id == "feed": return int(st.get("feeds", 0)) >= 1
+	if id == "water": return int(st.get("waters", 0)) >= 1
+	if id == "fishcard": return bool(flags.get("fishcard", false))
+	if id == "daily": return int(st.get("daily_claims", 0)) >= 1
+	if id == "orders": return int(sim.get("ordersCompleted", 0)) >= 1
+	if id == "fishshop": return int(st.get("bought_fish", 0)) >= 1
+	if id == "decor":
+		var owned: Array = sim.get("ownedOrnaments", []) if sim.get("ownedOrnaments", null) is Array else []
+		return not owned.is_empty() or int(st.get("bought_ornaments", 0)) >= 1
+	if id == "editor": return int(st.get("ornaments_placed", 0)) >= 1
+	if id == "breed": return sim.get("breedPair", null) is Dictionary and not (sim["breedPair"] as Dictionary).is_empty() or int(record.get("births", 0)) >= 1
+	if id == "photo": return int(st.get("photos", 0)) >= 1
+	if id == "journal": return bool(flags.get("journal", false))
+	return false
+
+static func guide_current(record: Dictionary) -> Dictionary:
+	var sim: Dictionary = record["sim"]
+	var done: Array = sim.get("guideDone", []) if sim.get("guideDone", null) is Array else []
+	for step in GUIDE_STEPS:
+		if not done.has(str(step["id"])):
+			return step
+	return {}
+
+static func check_guide(record: Dictionary) -> Array:
+	var sim: Dictionary = record["sim"]
+	var done: Array = sim.get("guideDone", []) if sim.get("guideDone", null) is Array else []
+	var newly: Array = []
+	for step in GUIDE_STEPS:
+		var id: String = str(step["id"])
+		if done.has(id):
+			continue
+		if not _guide_met(record, step):
+			break
+		done.append(id)
+		sim["coins"] = int(sim.get("coins", 0)) + int(step.get("reward", 0))
+		bump_stat(record, "guide_steps", 1)
+		journal_add(record, "Panduan selesai: %s (+%d koin)" % [str(step["title"]), int(step.get("reward", 0))])
+		newly.append(step)
+	sim["guideDone"] = done
+	return newly
+
 # ------------------------------------------------------------------ cozy breeder orders / reputation
 
 static func reputation_level(record: Dictionary) -> Dictionary:
@@ -1569,6 +1634,7 @@ static func daily_claim(record: Dictionary, index: int, date: String = "") -> Di
 		sim["dailyBonusClaimed"] = true
 		bonus = 20
 	sim["coins"] = int(sim.get("coins", 0)) + reward + bonus
+	bump_stat(record, "daily_claims")
 	journal_add(record, "Daily mission claimed: %s (+%d coins)" % [str(m.get("label", "mission")), reward + bonus])
 	return {"ok": true, "reward": reward, "bonus": bonus, "streak_bonus": streak_bonus, "coins": int(sim.get("coins", 0)), "streak": int(sim.get("careStreak", 0))}
 
