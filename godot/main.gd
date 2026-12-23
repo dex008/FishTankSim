@@ -1353,6 +1353,43 @@ func _apply_ui_state() -> void:
 			active_world.rebuild_custom_aquascape()
 		"tools":
 			_toggle_focus_tools.call_deferred()
+		"orders":
+			_open_orders_panel()
+		"daily":
+			_open_daily_panel()
+		"journal":
+			_open_journal_panel()
+		"breed":
+			_open_breed_panel()
+		"fishcard":
+			for qi in active_record.get("individuals", []):
+				if qi is Dictionary and bool(qi.get("alive", true)):
+					_open_fish_card(str(qi.get("id", "")))
+					break
+		"photomode":
+			_open_photo_mode.call_deferred()
+		"editordemo":
+			active_record["sim"]["ownedOrnaments"] = TSData.ORNAMENT_ORDER.duplicate()
+			active_record["customLayout"] = [
+				{"id": "demo_amphora", "kind": "ornament", "type": "amphora", "x": -1.05, "z": 0.32, "yaw": 0.45, "scale": 0.78, "seed": 137},
+				{"id": "demo_lantern", "kind": "ornament", "type": "lantern", "x": -0.42, "z": 0.08, "yaw": -0.3, "scale": 0.72, "seed": 142},
+				{"id": "demo_bridge", "kind": "ornament", "type": "bridge", "x": 0.34, "z": 0.25, "yaw": 0.35, "scale": 0.74, "seed": 149},
+				{"id": "demo_crystal", "kind": "ornament", "type": "crystal", "x": 1.0, "z": 0.12, "yaw": 0.2, "scale": 0.70, "seed": 153},
+				{"id": "demo_chest", "kind": "ornament", "type": "chest", "x": 0.55, "z": -0.55, "yaw": -0.55, "scale": 0.66, "seed": 157}
+			]
+			active_world.rebuild_custom_aquascape()
+			_open_editor.call_deferred()
+		"ornamentphoto":
+			active_record["sim"]["ownedOrnaments"] = TSData.ORNAMENT_ORDER.duplicate()
+			active_record["customLayout"] = [
+				{"id": "demo_amphora", "kind": "ornament", "type": "amphora", "x": -1.05, "z": 0.32, "yaw": 0.45, "scale": 0.78, "seed": 137},
+				{"id": "demo_lantern", "kind": "ornament", "type": "lantern", "x": -0.42, "z": 0.08, "yaw": -0.3, "scale": 0.72, "seed": 142},
+				{"id": "demo_bridge", "kind": "ornament", "type": "bridge", "x": 0.34, "z": 0.25, "yaw": 0.35, "scale": 0.74, "seed": 149},
+				{"id": "demo_crystal", "kind": "ornament", "type": "crystal", "x": 1.0, "z": 0.12, "yaw": 0.2, "scale": 0.70, "seed": 153},
+				{"id": "demo_chest", "kind": "ornament", "type": "chest", "x": 0.55, "z": -0.55, "yaw": -0.55, "scale": 0.66, "seed": 157}
+			]
+			active_world.rebuild_custom_aquascape()
+			_open_photo_mode.call_deferred()
 
 # ------------------------------------------------------------------ UI helpers / theme
 
@@ -3145,7 +3182,7 @@ func _refresh_goal_card() -> void:
 	TSModel.ensure_orders(active_record)
 	_ensure_goal_card()
 	var panel_open: bool = orders_panel != null and orders_panel.visible
-	goal_card.visible = not goal_hidden and not photo_mode and not panel_open
+	goal_card.visible = not goal_hidden and not photo_mode and not panel_open and not (focus_tools_panel != null and focus_tools_panel.visible)
 	if not goal_card.visible:
 		return
 	var sim: Dictionary = active_record["sim"]

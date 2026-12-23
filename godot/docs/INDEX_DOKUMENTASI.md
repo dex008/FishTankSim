@@ -1,6 +1,8 @@
 # Indeks Dokumentasi TankSim
 
 Dokumen utama:
+- [PDF — TankSim Dokumentasi Pengguna & Referensi (v0.2.3, 34 halaman)](../../dist/TankSim-Dokumentasi-Pengguna-v0.2.3.pdf)
+- [PDF — TankSim Walkthrough & Panduan Bermain (v0.2.3, 22 halaman)](../../dist/TankSim-Walkthrough-v0.2.3.pdf)
 - [Panduan Pengguna TankSim (Bahasa Indonesia)](PANDUAN_PENGGUNA_TANKSIM.md)
 - [Referensi Teknis TankSim](REFERENSI_TEKNIS_TANKSIM.md)
 - [Status & riwayat semua stage](hybrid_phase2_status.md)

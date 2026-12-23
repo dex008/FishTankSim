@@ -8,6 +8,9 @@ equipment, lighting, plant care, screensaver, autosave and backup/restore.
 
 ## Dokumentasi lengkap (Bahasa Indonesia)
 
+- **PDF final (Stage 63)**:
+  - [TankSim — Dokumentasi Pengguna & Referensi (34 halaman)](../dist/TankSim-Dokumentasi-Pengguna-v0.2.3.pdf)
+  - [TankSim — Walkthrough & Panduan Bermain (22 halaman)](../dist/TankSim-Walkthrough-v0.2.3.pdf)
 - **[Panduan Pengguna TankSim](docs/PANDUAN_PENGGUNA_TANKSIM.md)** — semua fitur
   yang bisa dimainkan: starter 2 pasang, pakan/satiety, waktu, breeding &
   genetika, Breeding Mode, Fish Card, misi, Care XP, grafis/audio, mobile,
